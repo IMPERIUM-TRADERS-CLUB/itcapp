@@ -1,0 +1,28 @@
+/* ITC passcode lock + logout toggle. Dark source colours; light mode inverts them like the rest of the app. */
+html.itc-locked body{visibility:hidden}
+html.itc-locked #itcLock{visibility:visible}
+#itcLock,#itcPassModal{position:fixed;inset:0;z-index:100000;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(5,6,7,.96);backdrop-filter:blur(8px);color:#ecf3fc;font-family:inherit}
+#itcLock.open,#itcPassModal.open{display:flex}
+#itcPassModal{background:rgba(5,6,7,.82);z-index:99990}
+.itc-pass-card{width:min(340px,100%);text-align:center;background:#0e1420;border:1px solid #2a3140;border-radius:20px;padding:26px 22px 20px;box-shadow:0 24px 60px #000a}
+.itc-pass-logo{width:54px;height:54px;border-radius:14px;object-fit:cover;margin:0 auto 12px;display:block}
+.itc-pass-card h2{margin:0 0 4px;font-size:19px;color:#f6d37b}
+.itc-pass-card p{margin:0 0 16px;font-size:13px;color:#9aa6bb;min-height:18px}
+.itc-pass-card p.err{color:#ff6b73}
+.itc-dots{display:flex;justify-content:center;gap:14px;margin:4px 0 20px}
+.itc-dots i{width:14px;height:14px;border-radius:50%;border:2px solid #4a5568;transition:background .12s,border-color .12s,transform .12s}
+.itc-dots i.on{background:#f6d37b;border-color:#f6d37b;transform:scale(1.08)}
+.itc-dots.shake{animation:itcShake .35s}
+@keyframes itcShake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+.itc-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.itc-pad button{height:54px;border-radius:14px;border:1px solid #2a3140;background:#151b27;color:#ecf3fc;font-size:21px;font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.itc-pad button:active{background:#302719;border-color:#d9ad4b}
+.itc-pad button:disabled{opacity:.4}
+.itc-pad .ghost{background:transparent;border-color:transparent;font-size:14px;color:#9aa6bb}
+.itc-pass-links{display:flex;justify-content:space-between;gap:10px;margin-top:14px}
+.itc-pass-links button{background:none;border:0;color:#9aa6bb;font-size:12.5px;cursor:pointer;padding:6px 4px;text-decoration:underline}
+.itc-pass-cancel{margin-top:14px}
+/* settings rows */
+.settings-row .itc-state-note{font-size:12px;color:#9aa6bb;margin-right:8px}
+.switch input:disabled+span{opacity:.45;cursor:not-allowed}
+#passcodeChange[hidden]{display:none!important}

@@ -1,0 +1,194 @@
+// ITC bot runner: executes bots with real Deriv contracts on the selected account, driven by live ticks.
+(() => {
+  'use strict';
+  const O = (side, barrier, extra) => ({ contract: 'overunder', side, barrier, ...extra });
+  // Strategy specs for the bundled bots (same rules as their descriptions).
+  const SPECS = {
+    itc_runs: { contract: 'runs', hedge: true, side: 'RUNHIGH', duration: 5 },
+    itc_diff: { contract: 'matchesdiffers', side: 'DIFFER', randomBarrier: [0, 9] },
+    itc_under: O('UNDER', 8, { randomBarrier: [7, 9], recovery: { barrier: 7 } }),
+    itc_over: O('OVER', 1, { randomBarrier: [0, 2], recovery: { barrier: 2 } }),
+    itc_over_recovery: O('OVER', 2, { recovery: { barrier: 4 }, recoveryEntry: { kind: 'streak', count: 3, test: 'above', threshold: 4 } }),
+    signal_autobot: { contract: 'evenodd', side: 'EVEN', entry: { kind: 'streak', count: 3, test: 'odd', then: 'even' } },
+    my_phoenix: O('OVER', 1, {}),
+    my_over1: O('OVER', 1, { recovery: { barrier: 3 } }),
+    my_under8: O('UNDER', 8, { recovery: { barrier: 7 } }),
+    my_evenodd: { contract: 'evenodd', side: 'EVEN' },
+    my_entry: O('UNDER', 8, { entry: { kind: 'digit', digit: 9 }, ui: ['side', 'digit', 'entry'] }),
+    my_scannerbot: { contract: 'overunder', side: 'OVER', barrier: 2, ui: ['side', 'digit', 'bulk'], bulkN: 3, bulkDefault: false },
+    my_markettype: { contract: 'overunder', side: 'OVER', barrier: 1, ui: ['side', 'digit', 'bulk'], bulkN: 2, bulkDefault: true }
+  };
+  const KIND = { 'Even / Odd': 'evenodd', 'Over / Under': 'overunder', 'Rise / Fall': 'risefall', 'Matches / Differs': 'matchesdiffers' };
+  const CT = { OVER: 'DIGITOVER', UNDER: 'DIGITUNDER', EVEN: 'DIGITEVEN', ODD: 'DIGITODD', MATCH: 'DIGITMATCH', DIFFER: 'DIGITDIFF', RISE: 'CALL', FALL: 'PUT' };
+  const custom = {};
+  let run = null;
+
+  // Market type / side the person changed on the builder (boxes or canvas blocks) apply to EVERY bot, not only the two scanner bots.
+  const SIDE_KIND = { RUNHIGH: 'runs', RUNLOW: 'runs', BOTH: 'runs', OVER: 'overunder', UNDER: 'overunder', EVEN: 'evenodd', ODD: 'evenodd', MATCH: 'matchesdiffers', DIFFER: 'matchesdiffers', RISE: 'risefall', FALL: 'risefall' };
+  const FIRST_SIDE = { runs: 'RUNHIGH', overunder: 'OVER', evenodd: 'EVEN', risefall: 'RISE', matchesdiffers: 'MATCH' };
+  const MIRROR = { OVER: 'UNDER', UNDER: 'OVER', EVEN: 'ODD', ODD: 'EVEN' };
+  function applyOverride(spec, ov) {
+    if (!ov) return;
+    if (ov.kind === 'runs') {   // Only Ups / Only Downs (or both together)
+      spec.contract = 'runs'; ['recovery', 'recoveryEntry', 'randomBarrier', 'entry', 'barrier'].forEach(k => { delete spec[k]; });
+      spec.hedge = ov.side === 'BOTH'; spec.side = ov.side === 'RUNLOW' ? 'RUNLOW' : 'RUNHIGH'; spec.duration = Math.max(2, Math.min(5, Math.floor(spec.duration) || 5)); return;
+    }
+    if (spec.contract === 'runs' && !(ov.kind && FIRST_SIDE[ov.kind])) return;
+    const m9 = d => 9 - d;
+    if (ov.kind && ov.kind !== spec.contract && FIRST_SIDE[ov.kind]) {   // different market type: start clean for that type
+      spec.contract = ov.kind;
+      ['recovery', 'recoveryEntry', 'randomBarrier', 'hedge'].forEach(k => { delete spec[k]; });
+      if (spec.entry && spec.entry.kind !== 'digit') delete spec.entry;
+      spec.side = ov.side && SIDE_KIND[ov.side] === ov.kind ? ov.side : FIRST_SIDE[ov.kind];
+      spec.duration = ov.kind === 'risefall' ? 5 : 1;
+      spec.barrier = ov.kind === 'overunder' ? (spec.side === 'UNDER' ? 8 : 1) : ov.kind === 'matchesdiffers' ? 5 : undefined;
+      if (Number.isFinite(ov.digit) && (ov.kind === 'overunder' || ov.kind === 'matchesdiffers')) spec.barrier = ov.kind === 'overunder' ? (spec.side === 'UNDER' ? Math.max(1, Math.min(9, ov.digit)) : Math.max(0, Math.min(8, ov.digit))) : Math.max(0, Math.min(9, ov.digit));   // the prediction digit you picked, not the default
+      return;
+    }
+    if (ov.side && SIDE_KIND[ov.side] === spec.contract && ov.side !== spec.side) {   // same type, other side (Over <-> Under, Even <-> Odd): mirror the bot's digits
+      if (MIRROR[ov.side] === spec.side) {
+        if (Number.isFinite(spec.barrier)) spec.barrier = m9(spec.barrier);
+        if (Array.isArray(spec.randomBarrier)) spec.randomBarrier = [m9(spec.randomBarrier[1]), m9(spec.randomBarrier[0])];
+        if (spec.recovery && Number.isFinite(spec.recovery.barrier)) spec.recovery = { ...spec.recovery, barrier: m9(spec.recovery.barrier) };
+        if (spec.recoveryEntry) spec.recoveryEntry = { ...spec.recoveryEntry, test: spec.recoveryEntry.test === 'above' ? 'below' : spec.recoveryEntry.test === 'below' ? 'above' : spec.recoveryEntry.test, threshold: Number.isFinite(spec.recoveryEntry.threshold) ? m9(spec.recoveryEntry.threshold) : spec.recoveryEntry.threshold };
+        if (spec.entry && spec.entry.kind === 'digit') spec.entry = { ...spec.entry, digit: m9(spec.entry.digit) };
+        if (spec.entry && spec.entry.kind === 'streak' && spec.contract === 'evenodd') { const f = t => (t === 'odd' ? 'even' : t === 'even' ? 'odd' : t); spec.entry = { ...spec.entry, test: f(spec.entry.test), then: spec.entry.then ? f(spec.entry.then) : spec.entry.then }; }
+      }
+      spec.side = ov.side;
+    }
+    if (Number.isFinite(ov.digit) && (spec.contract === 'overunder' || spec.contract === 'matchesdiffers')) {   // the digit you typed is the one that trades
+      const d = Math.floor(ov.digit);
+      spec.barrier = spec.contract === 'overunder' ? (spec.side === 'UNDER' ? Math.max(1, Math.min(9, d)) : Math.max(0, Math.min(8, d))) : Math.max(0, Math.min(9, d));
+      delete spec.randomBarrier;
+    }
+  }
+
+  function entryOk(e, digits) {
+    if (!e) return true;
+    const last = digits[digits.length - 1];
+    if (e.kind === 'digit') return last === e.digit;
+    if (e.kind === 'streak') {
+      const n = e.count, then = e.then, need = then ? n + 1 : n;
+      if (digits.length < need) return false;
+      const seq = then ? digits.slice(-need, -1) : digits.slice(-need);
+      const pass = d => e.test === 'above' ? d > e.threshold : e.test === 'below' ? d < e.threshold : e.test === 'odd' ? d % 2 === 1 : d % 2 === 0;
+      if (!seq.every(pass)) return false;
+      return !then || (then === 'even' ? last % 2 === 0 : last % 2 === 1);
+    }
+    return true;
+  }
+
+  function start(o) {
+    const T = window.ITC_TRADE, A = window.ITC_DERIV_ACCOUNT;
+    if (run) return { error: 'A bot is already running.' };
+    if (!T || !T.ready()) return { error: 'Log in with Deriv to run a bot.' };
+    const base = SPECS[o.botId] || custom[o.botId];
+    const spec = base ? { ...base } : null;
+    if (!spec) return { error: 'This bot is imported XML. It can be viewed but not executed. Use a library bot or build one with the AI bot maker.' };
+    if (o.botId === 'my_markettype' || o.botId === 'my_scannerbot') {
+      const k = KIND[o.contract] || 'evenodd'; spec.contract = k; spec.side = o.side || spec.side;
+      spec.barrier = (k === 'overunder' || k === 'matchesdiffers') ? Number(o.digit) : undefined; spec.duration = k === 'risefall' ? 5 : 1;
+    } else if (o.side && spec.ui && spec.ui.includes('side')) { spec.side = o.side; if (o.digit !== undefined) spec.barrier = Number(o.digit); }
+    if (o.override && o.botId !== 'my_markettype' && o.botId !== 'my_scannerbot') applyOverride(spec, o.override);
+    // Prediction digits you changed on the canvas (normal and recovery) replace the bot's built-in ones.
+    if (Array.isArray(o.predictionRange) && (spec.contract === 'overunder' || spec.contract === 'matchesdiffers')) { spec.randomBarrier = [o.predictionRange[0], o.predictionRange[1]]; }
+    if (Number.isFinite(o.prediction) && (spec.contract === 'overunder' || spec.contract === 'matchesdiffers')) { spec.barrier = o.prediction; delete spec.randomBarrier; }
+    if (Number.isFinite(o.recoveryPrediction) && spec.recovery) spec.recovery = { ...spec.recovery, barrier: o.recoveryPrediction };
+    if (o.entryDigit !== undefined && spec.entry && spec.entry.kind === 'digit') spec.entry = { ...spec.entry, digit: Number(o.entryDigit) };
+    if (Number.isFinite(o.duration)) { if (spec.contract === 'risefall') spec.duration = Math.max(1, Math.min(10, Math.floor(o.duration))); else if (spec.contract === 'runs') spec.duration = Math.max(2, Math.min(5, Math.floor(o.duration))); }
+    const bulkN = o.bulk ? Math.max(2, Math.min(10, Math.floor(o.bulkN) || 3)) : 1;
+    const rb = spec.randomBarrier; if (rb && !Array.isArray(rb)) spec.randomBarrier = [rb.from, rb.to];
+    const sym = o.symbol || spec.symbol || '1HZ100V';
+    const st = { spec, base: Math.max(0.35, Number(o.stake) || 1), mult: (o.martingale === false || spec.contract === 'runs') ? 1 : (Number(o.multiplier) || spec.martingale || 2), entered: false, maxLosses: Math.max(1, Math.floor(Number(o.maxLosses)) || 3), lossRun: 0, tp: Number(o.tp) || 0, sl: Number(o.sl) || 0, stake: 0, profit: 0, n: 0, recovering: false, busy: false, stopped: false, digits: [] };
+    st.stake = st.base;
+    const log = (m, s) => o.log && o.log(m, s || 'LIVE');
+    const finish = why => {
+      if (st.stopped) return; st.stopped = true; run = null; window.removeEventListener('itc:trade-halt', st.haltFn); if (window.ITC_LOCK) window.ITC_LOCK.release('Bot Runner');
+      if (st.subId) try { A.request({ forget: st.subId }); } catch (_) {}
+      log(why + ' · ' + st.n + ' runs · P/L ' + st.profit.toFixed(2), 'STOPPED'); o.done && o.done(why);
+      const kind = /^Take profit/.test(why) ? 'win' : /^Stop loss/.test(why) ? 'loss' : (/^Consecutive losses/.test(why) ? 'loss' : '');
+      if (kind && window.ITC_BOTMSG) window.ITC_BOTMSG.show({ kind, why, profit: st.profit, bot: o.name || '' });
+    };
+    const pick = () => {
+      const sp = st.spec, rec = st.recovering && sp.recovery;
+      let b = rec && sp.recovery.barrier !== undefined ? sp.recovery.barrier : sp.barrier;
+      if (!rec && sp.randomBarrier) b = sp.randomBarrier[0] + Math.floor(Math.random() * (sp.randomBarrier[1] - sp.randomBarrier[0] + 1));
+      const side = rec && sp.recovery.side ? sp.recovery.side : sp.side;
+      return { side, barrier: b };
+    };
+    async function onTick(msg) {
+      if (st.stopped) return true;
+      const t = msg.tick; if (!t) return false;
+      st.subId = st.subId || (msg.subscription && msg.subscription.id);
+      st.digits.push(Number(Number(t.quote).toFixed(t.pip_size).slice(-1))); st.digits = st.digits.slice(-20);
+      if (st.paused) return false;   // paused: no new trades; a contract that is already open still finishes
+      if (st.busy) return false;
+      const sp = st.spec, e = st.recovering ? (sp.recoveryEntry || null) : (sp.entry || null);
+      if (e && e.kind === 'digit' && !st.recovering) {
+        // Entry digit is a one-time trigger: the moment it appears the bot starts trading and keeps trading.
+        if (!st.entered) { if (st.digits[st.digits.length - 1] !== e.digit) return false; st.entered = true; log('Entry digit ' + e.digit + ' appeared. Trading now.', 'LIVE'); }
+      } else if (!entryOk(e, st.digits)) return false;
+      st.busy = true;
+      const { side, barrier } = pick();
+      try {
+        // Only Ups / Only Downs: both contracts (5 ticks) are bought together right after a tick; the round ends when both have finished.
+        const runSides = sp.contract === 'runs' ? (sp.hedge ? ['RUNHIGH', 'RUNLOW'] : [sp.side]) : null, runDur = Math.max(2, Math.min(5, Math.floor(sp.duration) || 5));
+        const params = { symbol: sym, contract_type: CT[side], amount: st.stake, duration: sp.duration || 1, barrier: sp.contract === 'evenodd' || sp.contract === 'risefall' ? undefined : barrier };
+        const settled = runSides ? await Promise.allSettled(runSides.map(ct => T.trade({ symbol: sym, contract_type: ct, amount: st.stake, duration: runDur }))) : await Promise.allSettled(Array.from({ length: bulkN }, () => T.trade(params)));
+        const placed = settled.filter(x => x.status === 'fulfilled').map(x => x.value);
+        if (!placed.length) throw settled[0].reason;
+        const results = await Promise.all(placed.map(c => c.settled));
+        const runProfit = results.reduce((s, x) => s + x.profit, 0), won = runProfit > 0;
+        st.n++; st.profit += runProfit;
+        log((won ? 'WIN ' : 'LOSS ') + runProfit.toFixed(2) + ' · ' + (runSides ? (runSides.length > 1 ? 'Only Ups + Only Downs · ' + runDur + ' ticks' : (runSides[0] === 'RUNHIGH' ? 'Only Ups' : 'Only Downs')) : side + (sp.contract === 'evenodd' || sp.contract === 'risefall' ? '' : ' ' + barrier)) + (bulkN > 1 ? ' · bulk ' + placed.length + '/' + bulkN : '') + ' · stake ' + st.stake.toFixed(2) + ' · total ' + st.profit.toFixed(2) + ' · run ' + st.n, won ? 'WON' : 'LOST');
+        if (won) { st.stake = st.base; st.recovering = false; st.lossRun = 0; } else { st.lossRun++; st.stake = Math.round(st.stake * st.mult * 100) / 100; st.recovering = Boolean(sp.recovery) || st.recovering; }
+        o.onResult && o.onResult(results[0], st);
+        if (st.tp && st.profit >= st.tp) return finish('Take profit reached'), true;
+        if (st.sl && st.profit <= -st.sl) return finish('Stop loss reached'), true;
+        if (sp.contract !== 'runs' && st.lossRun >= st.maxLosses) return finish('Consecutive losses limit reached (' + st.maxLosses + ' in a row)'), true;
+      } catch (err) { log('Error: ' + (err.message || err), 'ERROR'); finish('Stopped on error'); return true; }
+      st.busy = false; return false;
+    }
+    { const g = window.ITC_LOCK && window.ITC_LOCK.acquire('Bot Runner'); if (g && !g.ok) return { error: g.by + ' is running. Stop it first: only one bot can trade at a time.' }; }
+    st.haltFn = e => finish('Stopped: ' + ((e.detail && e.detail.message) || 'trading halted.'));   // low balance or wrong account: stop and stay stopped
+    window.addEventListener('itc:trade-halt', st.haltFn);
+    { const chk = T.accountCheck && T.accountCheck(); if (chk && !chk.ok) { window.removeEventListener('itc:trade-halt', st.haltFn); if (window.ITC_LOCK) window.ITC_LOCK.release('Bot Runner'); return { error: chk.message }; } }
+    run = { stop: () => finish('Stopped by you'), paused: () => Boolean(st.paused), togglePause: () => { st.paused = !st.paused; log(st.paused ? 'Paused \u00B7 no new trades until you resume' : 'Resumed \u00B7 trading again', 'LIVE'); return st.paused; } };
+    try {
+      A.subscribe({ ticks: sym, subscribe: 1 }, m => { onTick(m); return st.stopped; });
+    }
+    catch (e) { run = null; if (window.ITC_LOCK) window.ITC_LOCK.release('Bot Runner'); return { error: e.message || String(e) }; }
+    const desc = spec.contract === 'runs' ? 'Only Ups / Downs' : spec.side + (spec.contract === 'overunder' || spec.contract === 'matchesdiffers' ? ' ' + (spec.randomBarrier ? spec.randomBarrier[0] + '-' + spec.randomBarrier[1] : spec.barrier) + (spec.recovery && spec.recovery.barrier !== undefined ? ' (recovery ' + spec.recovery.barrier + ')' : '') : '');
+    log('Running ' + (o.name || o.botId) + ' on ' + sym + ' · ' + desc + ' with ' + (A.getStatus().account.account_type === 'real' ? 'REAL account' : 'DEMO account') + ' · stake ' + st.base + ' · take profit ' + (st.tp || 'off') + ' · stop loss ' + (st.sl || 'off'), 'LIVE');
+    return { ok: true };
+  }
+  window.ITC_RUNNER = { start, stop: () => run && run.stop(), running: () => Boolean(run), togglePause: () => (run ? run.togglePause() : false), paused: () => Boolean(run && run.paused()), specs: SPECS, custom };
+})();
+
+// ---- Win / loss messages shown by every bot ----
+(() => {
+  const WIN = [
+    'Great discipline. You hit your target. Lock it in and keep earning in dollars, one smart trade at a time.',
+    'Target reached. This is what a plan looks like. Stay patient, stay consistent and keep building.',
+    'Profit secured. Consistency beats luck. Well done, and trade again when you are ready.'
+  ];
+  const LOSS = [
+    'Losing rounds are part of trading. Take a breath, review your settings and come back stronger.',
+    'You stayed in control and the stop loss did its job. Reset, adjust and try again when you are ready.',
+    'Not this time. Every trader has these rounds. Keep your discipline and try again.'
+  ];
+  function show(d) {
+    const A = window.ITC_DERIV_ACCOUNT, acc = A && A.getStatus().account, cur = (acc && acc.currency) || 'USD';
+    const win = d.kind === 'win', amt = (d.profit >= 0 ? '+' : '-') + Math.abs(d.profit).toFixed(2) + ' ' + cur;
+    const title = win ? (/^Take profit/.test(d.why) ? 'Take profit reached!' : 'Run complete: you are in profit!') : (/^Stop loss/.test(d.why) ? 'Stop loss reached' : /^Consecutive losses/.test(d.why) ? 'Stopped after ' + (d.why.match(/\((\d+)/) || [0, 3])[1] + ' losses in a row' : 'Run complete');
+    const lines = win ? WIN : LOSS, msg = lines[Math.floor(Math.random() * lines.length)];
+    if (window.ITC_APP && window.ITC_APP.addLog) window.ITC_APP.addLog(title + ' ' + amt, win ? 'WON' : 'LOST');
+    if (document.getElementById('itcBotMsg')) document.getElementById('itcBotMsg').remove();
+    const back = document.createElement('div'); back.className = 'itc-pop-back'; back.id = 'itcBotMsg'; back.setAttribute('role', 'dialog');
+    back.innerHTML = '<div class="itc-pop itc-msg ' + (win ? 'win' : 'loss') + '"><div class="itc-pop-icon">' + (win ? '🎉' : '💪') + '</div><h3>' + title + '</h3><div class="itc-msg-amt">' + amt + '</div>' + (d.bot ? '<p class="itc-pop-note">' + d.bot.replace(/[<>&]/g, '') + '</p>' : '') + '<p>' + msg + '</p><button type="button" class="itc-pop-ok">' + (win ? 'Awesome' : 'Okay') + '</button></div>';
+    back.addEventListener('click', e => { if (e.target === back || e.target.classList.contains('itc-pop-ok')) back.remove(); });
+    document.body.appendChild(back);
+    if (window.ITC_SOUND) setTimeout(() => (win ? window.ITC_SOUND.fanfare() : window.ITC_SOUND.sad()), 500);
+  }
+  window.ITC_BOTMSG = { show };
+})();

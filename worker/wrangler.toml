@@ -1,0 +1,36 @@
+name = "itc-oauth-bridge"
+main = "worker.js"
+compatibility_date = "2026-10-20"
+
+[vars]
+ALLOWED_ORIGIN = "https://imperium-traders-club.github.io"
+REDIRECT_URI = "https://imperium-traders-club.github.io/itcapp/"
+# Your Deriv OAuth client ID (public, not a secret). Replace it with the value from developers.deriv.com.
+DERIV_CLIENT_ID = "342Wd4IBGzV6S7LJ8MDkH"
+SITE_URL = "https://imperium-traders-club.github.io/itcapp/"
+METAAPI_REGION = "new-york"
+MAX_LOT = "1"
+TELEGRAM_CHAT_ID = "@IMPTC"
+SCAN_WINDOW = "1000"  # ticks per market
+EO_MIN = "55"         # Even/Odd minimum share % (over 1,000 ticks even 55% is already a strong lead)
+MAX_PCT = "10"        # losing digits must be under this % for Over/Under
+COOLDOWN_MIN = "30"   # do not repeat the same signal for this many minutes
+MAX_PER_RUN = "1"     # only the best new signal is posted per scan
+AI_MODEL = "claude-sonnet-5-5"   # model used by the Bot Forge (add the secret ANTHROPIC_API_KEY)
+CF_AI_MODEL = "@cf/meta/llama-3.1-8b-instruct-fp8-fast"   # free Workers AI model, used when no ANTHROPIC_API_KEY is set (add an AI binding named AI)
+AI_PER_HOUR = "30"    # Bot Forge requests allowed per visitor per hour
+
+# Free Workers AI for the Bot Forge (no API key needed). The variable name must be exactly AI.
+[ai]
+binding = "AI"
+
+# Runs the scanner every 5 minutes, 24/7, without the website being open.
+[triggers]
+crons = ["*/5 * * * *"]
+
+# REQUIRED for ITC Sniper V87 customer-isolated MT5 accounts; also used by admin lockout, signal de-duplication and AI rate limit. Create it with
+#   npx wrangler kv namespace create ITC_KV      (or Workers & Pages > KV in the dashboard)
+# then remove the # signs below and paste the id.
+# [[kv_namespaces]]
+# binding = "ITC_KV"
+# id = "PASTE_KV_NAMESPACE_ID"

@@ -1,0 +1,193 @@
+// ITC Pro AI: a second assistant under the same floating AI button.
+//  - You set stake, take profit and stop loss (and, if you switch it on, a number of trades), then press Scan & Run.
+//  - Every scan MIXES what it trades. It rotates through Over 2, Under 7, Even and Odd, picks the best market for the kind it is on, locks on it and stays on it.
+//      Over 2  : green + blue bars (top two digits) both above 4 (5-9);  skips 0, 1, 2 and trades when a digit above 2 lands.
+//      Under 7 : green + blue bars both below 5 (0-4);                    skips 7, 8, 9 and trades when a digit below 7 lands.
+//      Even/Odd: that side at 54% or more with the green + blue bars on it; trades every tick.
+//  - After a loss (martingale on) it goes straight to Even or Odd on the SAME market (the side that market leans to; after an Even/Odd loss, the other side) until a win, then returns to its main trade.
+//  - ONE contract at a time. Number of trades switch: off = runs until take profit or stop loss; on = stops after that many trades (or take profit / stop loss, whichever comes first).
+(() => {
+  'use strict';
+  const $ = (s, r = document) => r.querySelector(s);
+  const drawer = $('#circleAIDrawer'); if (!drawer) return;
+  const store = { get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (_) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} } };
+  const R2 = v => Math.round(v * 100) / 100, sleep = ms => new Promise(r => setTimeout(r, ms));
+  const SETUP = {
+    under: { label: 'Under 7', ct: 'DIGITUNDER', barrier: 7, top: d => d <= 4, win: d => d <= 6 },
+    over: { label: 'Over 2', ct: 'DIGITOVER', barrier: 2, top: d => d >= 5, win: d => d >= 3 }
+  };
+  const KINDS = ['over', 'under', 'even', 'odd'];
+    const S = { run: null, net: 0, wins: 0, losses: 0, cool: new Map() };
+
+  // ---- UI: tabs + panel inside the existing drawer ----
+  const css = document.createElement('style');
+  css.textContent = '.pro-ai-tabs{display:flex;gap:6px;margin:10px 0 4px}.pro-ai-tabs button{flex:1;padding:9px 6px;border-radius:10px;border:1px solid #f5c84255;background:transparent;color:inherit;font:700 13px Inter,Arial,sans-serif;cursor:pointer;opacity:.7}.pro-ai-tabs button.active{background:linear-gradient(135deg,#f5c842,#ff8a00);color:#111;opacity:1;border-color:transparent}.pro-ai-tabs button i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#22c55e;margin-left:6px;vertical-align:middle}'
+    + '#proAIPanel{display:none}.circle-ai-drawer.pro-on>*:not(.circle-ai-head):not(.pro-ai-tabs):not(#proAIPanel){display:none!important}.circle-ai-drawer.pro-on #proAIPanel{display:block}.circle-ai-drawer.ai-pick #aiChoose{display:block!important}'
+    + '#proAIPanel .pro-runs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}#proAIPanel .pro-runs button,#proAIStop{padding:13px 8px;border-radius:12px;border:3px solid transparent;font:800 14px Inter,Arial,sans-serif;cursor:pointer;color:#fff}#proRunUnder{background:linear-gradient(135deg,#7c5cff,#2f7cff)}#proRunOver{background:linear-gradient(135deg,#16a34a,#0d9488)}#proAIPanel button:disabled{opacity:.35;cursor:not-allowed}#proAIPanel .pro-runs button.is-on:disabled{opacity:1;border-color:#fff;box-shadow:0 0 0 2px #f5c842}#proAIStop{width:100%;margin:8px 0;background:#ef4444;color:#fff}'
+    + '#proAIPanel .pro-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0;text-align:center}#proAIPanel .pro-stats div{border:1px solid #ffffff1f;border-radius:10px;padding:7px 4px}#proAIPanel .pro-stats span{display:block;font-size:11px;opacity:.7}#proAIPanel .pro-stats b{font-size:15px}#proAIPanel .g{color:#22c55e}#proAIPanel .r{color:#ef4444}';
+  css.textContent += '#aiChoose{display:none;padding:6px 2px 14px}.pro-ai-tabs button[data-pro-tab]:not(.active){display:none!important}.pro-ai-tabs button[data-pro-tab].active{pointer-events:none;flex:1 1 auto}.circle-ai-drawer.ai-pick{overflow-y:auto!important;-webkit-overflow-scrolling:touch}.circle-ai-drawer.ai-pick>*:not(.circle-ai-head):not(#aiChoose){display:none!important}.circle-ai-drawer.ai-pick #aiChoose{display:block}'
+    + '#aiChoose .ai-pick-title{text-align:center;font:800 12px Inter,Arial,sans-serif;letter-spacing:.14em;opacity:.7;margin:6px 2px 10px}#aiChoose .ai-card{position:relative;display:block;width:100%;max-width:300px;padding:0;margin:0 auto 12px;border:2px solid #f5c84299;border-radius:18px;overflow:hidden;background:#05080c;cursor:pointer;box-shadow:0 10px 28px #0008;-webkit-tap-highlight-color:transparent;transition:transform .15s,border-color .15s}#aiChoose .ai-card:active{transform:scale(.985);border-color:#ffe47a}#aiChoose .ai-card img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;object-position:50% 22%}'
+    + '#aiChoose .ai-card span{position:absolute;left:0;right:0;bottom:0;padding:22px 12px 9px;background:linear-gradient(transparent,#000d);color:#fff;text-align:left;font:800 15px Inter,Arial,sans-serif}#aiChoose .ai-card small{display:block;font:600 12px Inter,Arial,sans-serif;opacity:.8;margin-top:2px}.pro-ai-tabs .ai-back{flex:0 0 auto;padding:9px 12px}';
+  document.head.appendChild(css);
+  const head = $('.circle-ai-head', drawer);
+  const tabs = document.createElement('div'); tabs.className = 'pro-ai-tabs';
+  tabs.innerHTML = '<button type="button" class="ai-back" data-ai-back="1" aria-label="Back to the AI choice">‹ Back</button><button type="button" data-pro-tab="itc" class="active">ITC AI</button><button type="button" data-pro-tab="pro" id="proAITab">Pro AI</button>';
+  head.insertAdjacentElement('afterend', tabs);
+  const panel = document.createElement('div'); panel.id = 'proAIPanel';
+  panel.innerHTML = '<div class="circle-ai-section-label">01 / TRADE SETTINGS</div>'
+    + '<div class="circle-ai-form-grid">'
+    + '<div><label for="proStake">Stake (USD)</label><input id="proStake" class="regular-input" type="number" min="0.35" step="0.01" inputmode="decimal"></div>'
+    + '<div><label for="proTP">Take profit (USD)</label><input id="proTP" class="regular-input" type="number" min="0.01" step="0.01" inputmode="decimal"></div>'
+    + '<div><label for="proSL">Stop loss (USD)</label><input id="proSL" class="regular-input" type="number" min="0.35" step="0.01" inputmode="decimal"></div>'
+    + '</div><div class="circle-ai-inline-toggle"><div><strong>Number of trades</strong><small>Off: runs until take profit or stop loss. On: stops after the number you set</small></div><label class="switch"><input id="proCnt" type="checkbox"><span></span></label></div>'
+    + '<div id="proCntRow" hidden><label for="proCntN">Trades to place</label><input id="proCntN" class="regular-input" type="number" min="1" max="100" step="1" inputmode="numeric"></div>'
+    + '<div hidden><input id="proMult" type="number"></div>'
+        + '<div class="circle-ai-inline-toggle"><div><strong>Martingale</strong><small>Recovery after a loss: Even / Odd on the same market, stake ×2</small></div><label class="switch"><input id="proMart" type="checkbox"><span></span></label></div>'
+    + '<div class="circle-ai-section-label">02 / SCAN & RUN</div>'
+    + '<div class="pro-runs" style="grid-template-columns:1fr"><button type="button" id="proScan">Scan &amp; Run</button></div>'
+    + '<button type="button" id="proAIStop" style="display:none">■ Stop</button>'
+    + '<div class="pro-stats"><div><span>Net</span><b id="proNet">0.00</b></div><div><span>Wins</span><b id="proW">0</b></div><div><span>Losses</span><b id="proL">0</b></div></div>'
+    + '<div id="proAIStatus" class="circle-ai-status" aria-live="polite">Press Scan & Run. It mixes Over 2, Under 7, Even and Odd and picks the best market by itself. After a loss it recovers on Even or Odd on the same market.</div>'
+    + '<p class="circle-ai-footnote">It reads past digits and cannot predict the next tick. Profit is not guaranteed and a run can lose. Trades go on the account selected in the top bar.</p>';
+  drawer.appendChild(panel);
+  const g = id => $('#' + id);
+  g('proStake').value = store.get('itc_pro_stake', 1); g('proTP').value = store.get('itc_pro_tp', 5); g('proSL').value = store.get('itc_pro_sl', 20);
+  g('proCnt').checked = store.get('itc_pro_cnt_on', false); g('proCntN').value = store.get('itc_pro_cnt', 10); g('proCntRow').hidden = !g('proCnt').checked; g('proCnt').addEventListener('change', () => { g('proCntRow').hidden = !g('proCnt').checked; }); g('proMult').value = store.get('itc_pro_mult', 2); g('proMart').checked = store.get('itc_pro_mart', true);
+  const INPUTS = ['proStake', 'proTP', 'proSL', 'proCnt', 'proCntN', 'proMult', 'proMart', 'proScan'];
+  const status = (t, kind) => { const el = g('proAIStatus'); el.className = 'circle-ai-status' + (kind === 'ok' ? ' success' : kind === 'err' ? ' error' : ''); el.textContent = t; };
+  const paint = () => {
+    const n = g('proNet'); n.textContent = (S.net >= 0 ? '+' : '') + S.net.toFixed(2); n.className = S.net > 0 ? 'g' : S.net < 0 ? 'r' : '';
+    g('proW').textContent = S.wins; g('proL').textContent = S.losses;
+  };
+  const lockUi = (on) => { const b = g('proScan'); b.classList.toggle('is-on', Boolean(on)); b.textContent = on ? '▶ Scanning / trading…' : 'Scan & Run'; INPUTS.forEach(id => { g(id).disabled = on; }); g('proAIStop').style.display = on ? '' : 'none'; const t = g('proAITab'); t.querySelector('i')?.remove(); if (on) t.insertAdjacentHTML('beforeend', '<i></i>'); };
+  const showTab = which => { const pro = which === 'pro'; drawer.classList.toggle('pro-on', pro); tabs.querySelectorAll('button').forEach(b => b.classList.toggle('active', b.dataset.proTab === which)); };
+  tabs.addEventListener('click', e => { if (e.target.closest('[data-ai-back]')) { showPick(true); return; } const b = e.target.closest('button[data-pro-tab]'); if (b) showTab(b.dataset.proTab); });
+  // ---- front look: two pictures stacked top to bottom; tap one to open that AI ----
+  const choose = document.createElement('div'); choose.id = 'aiChoose';
+  choose.innerHTML = '<div class="ai-pick-title">CHOOSE YOUR AI</div>'
+    + '<button type="button" class="ai-card" data-ai-go="itc" aria-label="Open ITC AI"><img src="ai-itc.jpg" alt="ITC AI" loading="lazy"><span>ITC AI<small>Scan the markets and trade the best setup</small></span></button>'
+    + '<button type="button" class="ai-card" data-ai-go="pro" aria-label="Open Pro AI"><img src="ai-pro.jpg" alt="Pro AI" loading="lazy"><span>Pro AI<small>Set stake, take profit and stop loss, then Scan &amp; Run</small></span></button>';
+  tabs.insertAdjacentElement('afterend', choose);
+  function showPick(on) { if (on) { drawer.classList.remove('pro-on'); tabs.querySelectorAll('button[data-pro-tab]').forEach(b => b.classList.toggle('active', b.dataset.proTab === 'itc')); } drawer.classList.toggle('ai-pick', on); drawer.scrollTop = 0; }
+  choose.addEventListener('click', e => { const c = e.target.closest('[data-ai-go]'); if (!c) return; showTab(c.dataset.aiGo); showPick(false); });
+  new MutationObserver(() => {   // every time the drawer opens it starts on the front look, unless one of the AIs is already running
+    const open = drawer.classList.contains('open'); if (open === wasOpen) return; wasOpen = open; if (!open) return;
+    const owner = window.ITC_LOCK && window.ITC_LOCK.owner && window.ITC_LOCK.owner();
+    if (owner === 'Pro AI') { showTab('pro'); showPick(false); } else if (owner === 'ITC AI') { showTab('itc'); showPick(false); } else { showTab('itc'); showPick(true); }
+  }).observe(drawer, { attributes: true, attributeFilter: ['class'] });
+  let wasOpen = drawer.classList.contains('open'); showPick(true);
+
+  // ---- market choice ----
+  const marketsWithDigits = () => {
+    const md = window.ITC_MARKET_DATA, R = window.ITC_AI_RULES; if (!md || !R) return [];
+    const pref = R.marketPref ? R.marketPref() : '1s-first', out = [];
+    for (const mk of md.getMarkets(1000)) {
+      if (/^Jump /.test(mk.name || '') || S.cool.get(mk.name) > Date.now()) continue;
+      const one = Boolean(R.is1s(mk.name)); if (pref === '1s-only' && !one) continue;
+      const digits = (mk.ticks || []).slice(-1000).map(t => t.digit).filter(d => Number.isInteger(d) && d >= 0 && d <= 9); if (digits.length < 300) continue;
+      out.push({ mk, one, digits, pref, R });
+    }
+    return out;
+  };
+  // main trade: rotates Over 2 / Under 7 / Even / Odd on every scan (so it is mixed), best market for the kind it is on
+  function scanMain() {
+    const cands = { over: null, under: null, even: null, odd: null };
+    for (const { mk, one, digits, pref, R } of marketsWithDigits()) {
+      const ranked = R.getDigitCounts(digits).map((c, d) => ({ d, c })).sort((a, b) => b.c - a.c || a.d - b.d);
+      const top = ranked.slice(0, 2).map(x => x.d);   // green + blue bars
+      const n = digits.length, sh = f => digits.filter(f).length / n * 100, ev = sh(d => d % 2 === 0), od = 100 - ev;
+      const opts = [];
+      if (top.every(SETUP.over.top)) opts.push({ key: 'over', share: sh(SETUP.over.win) });
+      if (top.every(SETUP.under.top)) opts.push({ key: 'under', share: sh(SETUP.under.win) });
+      if (ev >= 54 && top.every(d => d % 2 === 0)) opts.push({ key: 'even', share: ev });
+      if (od >= 54 && top.every(d => d % 2 === 1)) opts.push({ key: 'odd', share: od });
+      for (const o of opts) {
+        const cand = { key: o.key, share: o.share, market: mk.name, symbol: mk.symbol, one, top }, b = cands[o.key];
+        if (!b || (pref === '1s-first' && cand.one !== b.one ? cand.one : cand.share > b.share)) cands[o.key] = cand;
+      }
+    }
+    const i = KINDS.indexOf(store.get('itc_pro_last', null));
+    for (let k = 1; k <= 4; k++) { const key = KINDS[(i + k + 4) % 4]; if (cands[key]) { store.set('itc_pro_last', key); return cands[key]; } }
+    return null;
+  }
+  // recovery side on the SAME market: the side that market leans to; after an Even/Odd loss, the other side
+  function recSide(mk) {
+    if (mk.key === 'even') return 'odd'; if (mk.key === 'odd') return 'even';
+    const m = (window.ITC_MARKET_DATA.getMarkets(1000) || []).find(x => x.symbol === mk.symbol);
+    const d = ((m && m.ticks) || []).slice(-1000).map(t => t.digit).filter(Number.isInteger);
+    const ev = d.filter(x => x % 2 === 0).length; return ev * 2 >= d.length ? 'even' : 'odd';
+  }
+  const latest = symbol => { const t = window.ITC_MARKET_DATA.getTicks(symbol, 1) || []; return t[t.length - 1]; };
+
+  // ---- trading ----
+  function finish(why, kind) {
+    const r = S.run; if (!r) return; r.stop = true; S.run = null;
+    if (window.ITC_LOCK) window.ITC_LOCK.release('Pro AI');
+    lockUi(false); status(why, kind === 'win' ? 'ok' : kind === 'loss' || kind === 'halt' ? 'err' : '');
+    if ((kind === 'win' || kind === 'loss') && window.ITC_BOTMSG) { try { window.ITC_BOTMSG.show({ kind, why, profit: S.net, bot: 'Pro AI' }); } catch (_) {} }
+  }
+  async function run() {
+    if (S.run) return;
+    const T = window.ITC_TRADE;
+    const base = R2(Number(g('proStake').value)), tp = R2(Number(g('proTP').value)), sl = R2(Number(g('proSL').value));
+    const cntOn = g('proCnt').checked, limit = Math.max(1, Math.min(100, Math.floor(Number(g('proCntN').value)) || 1)), mult = 2, mart = g('proMart').checked;   // the martingale multiplier is fixed at 2; the toggle switches it on or off
+    if (!(base >= 0.35)) { status('Enter a stake of at least 0.35.', 'err'); return; }
+    if (!(tp > 0)) { status('Enter a take profit above 0.', 'err'); return; }
+    if (!(sl >= base)) { status('Stop loss must be at least the stake.', 'err'); return; }
+    if (!T || !T.ready || !T.ready()) { status('Log in with Deriv to trade. There is no practice mode.', 'err'); return; }
+    { const chk = T.accountCheck && T.accountCheck(); if (chk && !chk.ok) { status(chk.message, 'err'); return; } if (chk && Number.isFinite(chk.balance) && chk.balance < 0.35) { status('Balance too low to trade (' + chk.balance.toFixed(2) + '). Fund the account first.', 'err'); return; } }
+    { const lk = window.ITC_LOCK && window.ITC_LOCK.acquire('Pro AI'); if (lk && !lk.ok) { status(lk.by + ' is running. Stop it first: only one bot can trade at a time.', 'err'); return; } }
+    store.set('itc_pro_stake', base); store.set('itc_pro_tp', tp); store.set('itc_pro_sl', sl); store.set('itc_pro_mart', mart); store.set('itc_pro_cnt_on', cntOn); store.set('itc_pro_cnt', limit);
+    const r = { stop: false }; S.run = r; Object.assign(S, { net: 0, wins: 0, losses: 0 }); paint(); lockUi(true);
+    let stake = base, inRec = false, mk = null, seen = 0, errors = 0, count = 0;
+    status('Scanning the markets…');
+    while (!r.stop) {
+      if (!mk) {
+        mk = scanMain();
+        if (!mk) { status('Scanning for the best Over 2, Under 7, Even or Odd market… net ' + (S.net >= 0 ? '+' : '') + S.net.toFixed(2)); await sleep(400); continue; }
+        const t0 = latest(mk.symbol); seen = t0 ? t0.epoch : 0;
+        status('Found ' + mk.market + ' · ' + (SETUP[mk.key] ? SETUP[mk.key].label : mk.key === 'even' ? 'Even' : 'Odd') + ' · ' + mk.share.toFixed(0) + '% of the last 1,000 ticks on the winning side. Trading now.', 'ok');
+      }
+      const t = latest(mk.symbol); if (!t || t.epoch <= seen) { await sleep(25); continue; }
+      seen = t.epoch; const d = t.digit;
+      const rec = inRec && mart; const params = { duration: 1, symbol: mk.symbol, symbolName: mk.market }; let label;
+      const eo = side => { params.contract_type = side === 'even' ? 'DIGITEVEN' : 'DIGITODD'; return side === 'even' ? 'Even' : 'Odd'; };
+      if (rec) { label = eo(recSide(mk)) + ' on ' + mk.market + ' (recovery)'; }   // straight away, same market, no waiting
+      else if (mk.key === 'even' || mk.key === 'odd') { label = eo(mk.key) + ' on ' + mk.market; }
+      else {
+        const setup = SETUP[mk.key];
+        const winning = Number.isInteger(d) && (setup.ct === 'DIGITUNDER' ? d < setup.barrier : d > setup.barrier);   // stay out while the digit is on the losing side
+        if (!winning) { status('Watching ' + mk.market + ' · digit ' + (Number.isInteger(d) ? d : '?') + ' is not ' + (setup.ct === 'DIGITUNDER' ? 'below ' : 'above ') + setup.barrier + ' · waiting · net ' + (S.net >= 0 ? '+' : '') + S.net.toFixed(2)); continue; }
+        params.contract_type = setup.ct; params.barrier = setup.barrier; label = setup.label + ' on ' + mk.market;
+      }
+      const n = 1;   // one contract at a time
+      const s = Math.min(stake, Math.floor((sl + S.net) / n * 100) / 100);   // every trade of the round can lose together, so the round never passes the stop loss
+      if (s < 0.35) { finish('Stop loss reached. Net ' + S.net.toFixed(2), 'loss'); return; }
+      params.amount = s;
+      status('Trading ' + label + ' · stake ' + s.toFixed(2) + ' · net ' + (S.net >= 0 ? '+' : '') + S.net.toFixed(2), 'ok');
+      const settled = await Promise.allSettled([T.trade(params, true)]);
+      if (r.stop) return;
+      const placed = settled.filter(x => x.status === 'fulfilled').map(x => x.value);
+      if (!placed.length) {
+        const e = settled[0].reason; if (e && e.halt) return;   // low balance / wrong account: the halt event stops everything
+        const msg = String((e && e.message) || e); errors++;
+        if (/not offered|not available|suspended|market is closed|unavailable|no return/i.test(msg)) { S.cool.set(mk.market, Date.now() + 120000); mk = null; }
+        if (errors >= 4) { finish('Stopped: ' + msg, 'loss'); return; }
+        status('Retrying… ' + msg, 'err'); await sleep(1200); continue;
+      }
+      errors = 0;
+      const res = await Promise.all(placed.map(c => Promise.race([c.settled, sleep(25000).then(() => ({ profit: 0, timeout: true }))])));
+      if (r.stop) return;
+      const profit = R2(res.reduce((a, x) => a + (Number(x.profit) || 0), 0)); S.net = R2(S.net + profit);
+      count++; if (profit > 0) { S.wins++; stake = base; inRec = false; } else if (profit < 0) { S.losses++; if (mart) { stake = R2(stake * mult); inRec = true; } }
+      paint();
+      if (S.net >= tp) { finish('Take profit reached. Net +' + S.net.toFixed(2), 'win'); return; }
+      if (S.net <= -sl) { finish('Stop loss reached. Net ' + S.net.toFixed(2), 'loss'); return; }
+      if (cntOn && count >= limit) { finish(count + ' trades done. Net ' + (S.net >= 0 ? '+' : '') + S.net.toFixed(2), S.net > 0 ? 'win' : S.net < 0 ? 'loss' : ''); return; }
+      await sleep(20);
+    }
+  }
+  g('proScan').addEventListener('click', () => run());
+  g('proAIStop').addEventListener('click', () => finish('Stopped by you. Net ' + S.net.toFixed(2)));
+  window.addEventListener('itc:trade-halt', e => { if (S.run) finish('Stopped: ' + ((e.detail && e.detail.message) || 'trading halted.'), 'halt'); });
+})();
