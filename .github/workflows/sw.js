@@ -1,0 +1,32 @@
+const CACHE_NAME = 'itc-version109-ea247';
+const APP_SHELL = [
+  './', './index.html', './style.css', './itc-theme.css', './app.js', './config.js?v=9.11', './market-live.js', './charts-live.js', './signal-engine.js', './auto-signals.js', './admin-gate.js', './bot-extract.js', './bots-library.js', './deriv-trader.js', './bot-maker.js', './settings-page.js', './security.js?v=1', './security.css?v=1', './trader-ui.js', './dbot-template.js', './speedbot.js', './sniper.js?v=99', './quick-strategy.js', './run-panel.js', './social-links.js', './signal-link.js', './canvas-spec.js',
+  './enhancements.js', './profile.js', './deriv-account.js?v=86', './account-display.js', './real-trading.js', './bot-runner.js', './copy-trading.js', './market-hunter.js', './pro-ai.js', './theme-colors.js', './aria-knowledge.js', './ai-itc.jpg', './ai-pro.jpg', './aria.js', './ui-polish.js', './aria.jpg', './aria-2.jpg', './aria-3.jpg', './aria-4.jpg', './aria-5.jpg', './live-feed.js', './sound.js', './circle-ai.js', './tv-params.js', './install-app.js', './signal-alerts.js', './bots-data.js', './theme.css', './theme.js', './manifest.webmanifest',
+  './imperium-logo.jpg', './imperium-logo.svg', './icons/itc-192.png', './icons/itc-512.png'
+];
+self.addEventListener('install', event => {
+  event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)).then(() => self.skipWaiting()));
+});
+self.addEventListener('activate', event => {
+  event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key !== CACHE_NAME).map(key => caches.delete(key)))).then(() => self.clients.claim()));
+});
+const BLOCKLY_URL = 'https://unpkg.com/blockly@12.3.1/blockly.min.js';
+self.addEventListener('install', event => {
+  // Keep the Bot Builder engine for offline use (best effort; the app still installs if this fails).
+  event.waitUntil(caches.open(CACHE_NAME).then(cache => fetch(BLOCKLY_URL, { mode: 'no-cors' }).then(res => cache.put(BLOCKLY_URL, res)).catch(() => {})));
+});
+self.addEventListener('fetch', event => {
+  const request = event.request;
+  if (request.method !== 'GET') return;
+  const url = new URL(request.url);
+  if (request.url === BLOCKLY_URL) {
+    event.respondWith(caches.match(request).then(cached => cached || fetch(request).then(res => { const copy = res.clone(); caches.open(CACHE_NAME).then(c => c.put(request, copy)); return res; })));
+    return;
+  }
+  if (url.origin !== self.location.origin) return;
+  // Network-first so updates show immediately; the cache is the offline fallback.
+  event.respondWith(fetch(request).then(response => {
+    if (response && response.ok) { const copy = response.clone(); caches.open(CACHE_NAME).then(cache => cache.put(request, copy)); }
+    return response;
+  }).catch(() => caches.match(request).then(cached => cached || caches.match('./index.html'))));
+});
