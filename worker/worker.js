@@ -182,6 +182,144 @@ async function adminSend(request, env, headers) {
   return json({ ok: res.ok, v: 3 }, res.ok ? 200 : 502, headers);   // v: worker version, so the website can tell when it is out of date
 }
 
+// ---- Admin: bot extractor (Signals tab). Reads a trader's public website and returns the Deriv bot XML files it links or embeds. ----
+// EX_BEGIN
+const EX_PAGE_MAX = 2500000, EX_XML_MAX = 400000, EX_BOTS_MAX = 40, EX_TOTAL_MAX = 6000000;
+function exSafeUrl(raw) {   // only public http(s) sites; no localhost, IP numbers, ports or logins in the address
+  let u; try { u = new URL(/^https?:\/\//i.test(String(raw).trim()) ? String(raw).trim() : 'https://' + String(raw).trim()); } catch { return null; }
+  const h = u.hostname.toLowerCase();
+  if (!/^https?:$/.test(u.protocol) || u.username || u.password || u.port) return null;
+  if (!h.includes('.') || h === 'localhost' || /\.(local|internal|localhost|lan|home)$/.test(h) || /^[\d.]+$/.test(h) || h.includes(':') || h.startsWith('[')) return null;
+  return u;
+}
+async function exRead(res, max) {
+  const reader = res.body && res.body.getReader(); if (!reader) return '';
+  const dec = new TextDecoder(); let out = '', n = 0;
+  for (;;) { const { done, value } = await reader.read(); if (done) break; n += value.length; out += dec.decode(value, { stream: true }); if (n > max) { try { await reader.cancel(); } catch { /* ignore */ } break; } }
+  return out;
+}
+async function exGet(u, max) {   // follows redirects by hand so every hop is checked again
+  for (let hop = 0; hop < 5 && u; hop++) {
+    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 8000);
+    try {
+      const res = await fetch(u.href, { redirect: 'manual', signal: ctl.signal, headers: { 'User-Agent': 'Mozilla/5.0 (compatible; ITC-BotExtractor/1.0)', 'Accept': 'text/html,application/xml,application/json,text/plain,*/*' } });
+      const loc = res.headers.get('Location');
+      if (res.status >= 300 && res.status < 400 && loc) { let next = null; try { next = exSafeUrl(new URL(loc, u).href); } catch { /* bad redirect */ } u = next; continue; }
+      if (!res.ok) return null;
+      return { url: u, text: await exRead(res, max) };
+    } catch { return null; } finally { clearTimeout(timer); }
+  }
+  return null;
+}
+const exLooksLikeBot = t => /<xml[\s>]/i.test(t) && /<block[\s>]/i.test(t) && /<\/xml>\s*$/i.test(t.trim()) && /trade_definition|before_purchase|is_dbot/i.test(t);
+function exRefs(text) {   // every "something.xml" written anywhere in a page, a script or a JSON file
+  const out = new Set(), low = text.toLowerCase(); let i = 0;
+  while ((i = low.indexOf('.xml', i)) !== -1 && out.size < 300) {
+    let s = i; while (s > 0 && i - s < 300 && !/[\s"'`()<>=,;\\]/.test(text[s - 1])) s--;
+    const q = Math.max(text.lastIndexOf('"', i), text.lastIndexOf("'", i), text.lastIndexOf('`', i));   // names with spaces: take everything after the opening quote
+    if (q >= 0 && q < s && i - q < 200 && !/[<>=\n\r{}]/.test(text.slice(q + 1, i))) s = q + 1;
+    let e = i + 4; const next = text[e];
+    if (next && /[A-Za-z0-9_-]/.test(next)) { i = e; continue; }
+    if (next === '?') while (e < text.length && e - i < 200 && !/[\s"'`()<>\\]/.test(text[e])) e++;
+    const ref = text.slice(s, e); i += 4;
+    if (ref.length > 4 && !/[{}$]/.test(ref) && !/^xmlns/i.test(ref)) out.add(ref);
+  }
+  return [...out];
+}
+function exInline(text) {   // bots written straight into a page or script (also inside JavaScript strings)
+  const found = []; let i = 0;
+  while ((i = text.indexOf('<xml', i)) !== -1 && found.length < EX_BOTS_MAX) {
+    const end = text.indexOf('</xml>', i); if (end === -1) break;
+    let xml = text.slice(i, end + 6); i = end + 6;
+    if (xml.length > EX_XML_MAX) continue;
+    if (/\\["'\/\\]|\\n/.test(xml)) xml = xml.replace(/\\(["'\/])/g, '$1').replace(/\\n/g, '\n').replace(/\\t/g, '\t').replace(/\\r/g, '').replace(/\\\\/g, '\\');
+    if (exLooksLikeBot(xml)) found.push(xml);
+  }
+  return found;
+}
+function exLinks(html) {   // script files of a page
+  const out = []; const re = /<script[^>]+src\s*=\s*["']([^"']+)["']/gi; let m;
+  while ((m = re.exec(html)) && out.length < 12) out.push(m[1]);
+  return out;
+}
+function exInfo(xml, fallbackName) {
+  const f = n => { const m = xml.match(new RegExp('name="' + n + '"[^>]*>([^<]*)<')); return m ? m[1].trim() : ''; };
+  return { name: fallbackName, market: f('SYMBOL_LIST'), trade: f('TRADETYPE_LIST'), contract: f('TYPE_LIST') };
+}
+const exNameFrom = ref => { let n = ref.split('?')[0].split('/').pop() || 'bot.xml'; try { n = decodeURIComponent(n); } catch { /* keep */ } return n.replace(/\.xml$/i, '').replace(/[_]+/g, ' ').trim().slice(0, 60) || 'Bot'; };
+function exAnchors(html) {   // every link on a page, with its visible text
+  const out = []; const re = /<a\b[^>]*?href\s*=\s*["']([^"'#]+)["'][^>]*>([\s\S]{0,120}?)<\/a>/gi; let m;
+  while ((m = re.exec(html)) && out.length < 400) out.push({ href: m[1].trim(), text: m[2].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() });
+  return out;
+}
+function exRewrite(u) {   // turn share/preview links into direct file links
+  const h = u.hostname.toLowerCase(); let m;
+  if (h === 'github.com' && (m = /^\/([^/]+)\/([^/]+)\/blob\/(.+)$/.exec(u.pathname))) return exSafeUrl('https://raw.githubusercontent.com/' + m[1] + '/' + m[2] + '/' + m[3]);
+  if (h === 'drive.google.com' && (m = /\/file\/d\/([\w-]+)/.exec(u.pathname) || /[?&]id=([\w-]+)/.exec(u.search))) return exSafeUrl('https://drive.google.com/uc?export=download&id=' + m[1]);
+  if (h.endsWith('dropbox.com')) { const d = new URL(u.href); d.searchParams.set('dl', '1'); return exSafeUrl(d.href); }
+  return u;
+}
+const exGithubRepo = u => { const m = u.hostname.toLowerCase() === 'github.com' && /^\/([\w.-]+)\/([\w.-]+)\/?$/.exec(u.pathname); return m ? [m[1], m[2]] : null; };
+const exHub = h => /(^|\.)(github\.com|githubusercontent\.com|drive\.google\.com|dropbox\.com|gitlab\.com|bitbucket\.org)$/.test(h);
+const exWanted = t => /bot|xml|download|free|librar|strateg|dbot|deriv|template|robot/i.test(t);
+// EX_END
+async function extractBots(request, env, headers) {
+  if (!(await checkToken(request, env))) return json({ error: 'unauthorized' }, 401, headers);
+  let body = {}; try { body = await request.json(); } catch { /* bad json */ }
+  const start = exSafeUrl(typeof body.url === 'string' ? body.url.slice(0, 300) : '');
+  if (!start) return json({ error: 'bad_url' }, 400, headers);
+  const page = await exGet(start, EX_PAGE_MAX);
+  if (!page) return json({ error: 'site_unreachable' }, 502, headers);
+  const bots = [], seen = new Set(), cands = new Map();   // cands: absolute url -> true
+  let total = 0, scripts = 0;
+  const addBot = (xml, name, from) => {
+    const key = xml.length + ':' + xml.slice(0, 80) + xml.slice(-80);
+    if (seen.has(key) || bots.length >= EX_BOTS_MAX || total + xml.length > EX_TOTAL_MAX) return;
+    seen.add(key); total += xml.length; bots.push({ ...exInfo(xml, name), file: name.replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-').slice(0, 60) + '.xml', from, size: xml.length, xml });
+  };
+  const addRefs = (text, bases) => {
+    for (const ref of exRefs(text)) for (const base of bases) {
+      try { const u = exSafeUrl(new URL(ref, base).href); if (u) cands.set(u.href, true); } catch { /* skip */ }
+    }
+  };
+  const handle = (src, text, bases) => {
+    if (exLooksLikeBot(text.trim())) { addBot(text.trim(), exNameFrom(src.pathname), src.hostname); return; }
+    exInline(text).forEach((xml, i) => addBot(xml, exNameFrom(src.pathname) + ' ' + (i + 1), src.hostname));
+    addRefs(text, bases);
+  };
+  handle(page.url, page.text, [page.url.href]);
+  // same-site scripts and the usual bot lists: bots are often written into app scripts or listed in a JSON file
+  const origin = page.url.origin, extra = [];
+  for (const s of exLinks(page.text)) { try { const u = exSafeUrl(new URL(s, page.url.href).href); if (u && u.origin === origin) extra.push(u); } catch { /* skip */ } }
+  for (const p of ['bots.json', 'bots-src/bots.json', 'bots/index.json', 'api/bots']) { try { const u = exSafeUrl(new URL(p, page.url.href).href); if (u && u.origin === origin) extra.push(u); } catch { /* skip */ } }
+  const got = await Promise.all(extra.slice(0, 16).map(u => exGet(u, EX_PAGE_MAX)));
+  got.forEach(r => { if (r) { scripts++; handle(r.url, r.text, [r.url.href, page.url.href]); } });
+  // follow the page's own links that look like bot pages (one level deep), and pick up links to GitHub, Google Drive and Dropbox
+  const anchors = exAnchors(page.text), pages = [], hubs = [], repos = new Set();
+  for (const a of anchors) {
+    let u = null; try { u = exSafeUrl(new URL(a.href, page.url.href).href); } catch { /* skip */ }
+    if (!u) continue;
+    if (u.origin === origin && exWanted(a.href + ' ' + a.text) && !/\.(png|jpe?g|gif|svg|webp|css|js|pdf|mp4|zip)(\?|$)/i.test(u.pathname) && pages.length < 8 && !pages.some(p => p.href === u.href) && u.href !== page.url.href) pages.push(u);
+    else if (exHub(u.hostname.toLowerCase()) && hubs.length < 40) {
+      const repo = exGithubRepo(u); if (repo) repos.add(repo.join('/')); else hubs.push(exRewrite(u));
+    }
+  }
+  (await Promise.all(pages.map(u => exGet(u, EX_PAGE_MAX)))).forEach(r => { if (r) { scripts++; handle(r.url, r.text, [r.url.href]); } });
+  for (const full of [...repos].slice(0, 3)) {   // a GitHub repository: list every .xml file in it
+    const t = await exGet(exSafeUrl('https://api.github.com/repos/' + full + '/git/trees/HEAD?recursive=1'), EX_PAGE_MAX);
+    if (!t) continue;
+    try { (JSON.parse(t.text).tree || []).filter(f => /\.xml$/i.test(f.path) && f.type === 'blob').slice(0, 40).forEach(f => cands.set('https://raw.githubusercontent.com/' + full + '/HEAD/' + f.path.split('/').map(encodeURIComponent).join('/'), true)); } catch { /* not json */ }
+  }
+  hubs.forEach(u => { if (u) cands.set(u.href, true); });
+  // fetch every .xml file that was found and keep the ones that are Deriv bots
+  const list = [...cands.keys()].map(k => { const u = exSafeUrl(k); const r = u && exRewrite(u); return r ? r.href : null; }).filter(Boolean).filter(u => !/\/(sitemap|feed|rss|opensearch|crossdomain|browserconfig)[^/]*\.xml/i.test(u)).slice(0, 120);
+  for (let i = 0; i < list.length; i += 8) {
+    const files = await Promise.all(list.slice(i, i + 8).map(u => exGet(exSafeUrl(u), EX_XML_MAX)));
+    files.forEach(r => { if (r && exLooksLikeBot(r.text.trim())) addBot(r.text.trim(), exNameFrom(r.url.pathname), r.url.hostname); });
+  }
+  return json({ ok: true, site: page.url.origin, bots, checked: { files: list.length, scripts } }, 200, headers);
+}
+
 // ---- Deriv API proxy: the browser talks to this Worker, never directly to api.derivws.com (avoids CORS problems) ----
 async function derivProxy(request, headers, kind) {
   const auth = request.headers.get('Authorization') || '';
@@ -469,6 +607,27 @@ async function mt5Route(request, env, headers, path) {
       }));
       return json({ ok: true, deals: out }, 200, headers);
     }
+    if (path === '/ea/start') {
+      const q = await request.json().catch(() => ({}));
+      const pairs = [...new Set((Array.isArray(q.pairs) ? q.pairs : ['XAU']).map(String).filter(x => EA_PAIRS[x]))].slice(0, 5);
+      if (!pairs.length) throw new Error('Choose at least one market for the 24/7 EA.');
+      const riskPct = Math.min(30, Math.max(1, Number(q.riskPct) || 20));
+      const job = { v: 1, accountId, login: session.login, pairs, riskPct, status: 'running', startedAt: Date.now(), startEquity: 0, fails: 0, opened: 0, note: 'Starting · the first check happens within a minute', bias: {}, specs: {}, snap: null, lastRun: 0, lockUntil: 0 };
+      await env.ITC_KV.put(await eaJobKey(session.mappingKey), JSON.stringify(job));
+      return json({ ok: true, status: 'running', note: eaStatusText(job), pairs }, 200, headers);
+    }
+    if (path === '/ea/stop') {
+      const q = await request.json().catch(() => ({})), key = await eaJobKey(session.mappingKey), job = await env.ITC_KV.get(key, 'json');
+      if (job) { job.status = 'stopped'; job.note = q.closeAll ? 'Stopped · all EA positions closed' : 'Stopped · open positions keep their own TP/SL'; job.lockUntil = 0; await env.ITC_KV.put(key, JSON.stringify(job)); }
+      let closed = 0;
+      if (q.closeAll) { const positions = await meta('/positions'), mineP = (positions || []).filter(itcMt5Mine); const rs = await Promise.allSettled(mineP.map(x => trade({ actionType: 'POSITION_CLOSE_ID', positionId: String(x.id) }))); closed = rs.filter(x => x.status === 'fulfilled').length; }
+      return json({ ok: true, status: 'stopped', closed }, 200, headers);
+    }
+    if (path === '/ea/status') {
+      const job = await env.ITC_KV.get(await eaJobKey(session.mappingKey), 'json');
+      if (!job) return json({ ok: true, status: 'none', note: '' }, 200, headers);
+      return json({ ok: true, status: job.status, note: eaStatusText(job), pairs: job.pairs, lastRun: job.lastRun || 0, opened: job.opened || 0, snap: job.snap || null }, 200, headers);
+    }
     if (path === '/disconnect') {
       const positions = await meta('/positions');
       const mine = (positions || []).filter(itcMt5Mine);
@@ -484,8 +643,214 @@ async function mt5Route(request, env, headers, path) {
 // ---------------- end V87 MT5 bridge ----------------
 
 
+// ---------------- ITC EA 24/7 server runner (checks every minute from the Worker's cron) ----------------
+// The app stores one job per MT5 account in KV. Every minute the Worker reads 1H and 30m candles, finds the direction the
+// indicator wants, and opens small positions (each with its own TP and SL) inside the risk budget. Positions are never
+// closed by the runner: they stay until their own take profit / stop loss, or until you press Close all.
+// EA_BEGIN
+const EA_PAIRS = {
+  XAU: { sym: 'frxXAUUSD', mt5: 'XAUUSD', short: 'XAU/USD' }, BTC: { sym: 'cryBTCUSD', mt5: 'BTCUSD', short: 'BTC/USD' },
+  GBP: { sym: 'frxGBPUSD', mt5: 'GBPUSD', short: 'GBP/USD' }, V75: { sym: '1HZ75V', mt5: 'Volatility 75 (1s) Index', short: 'V75 (1s)' },
+  V100: { sym: 'R_100', mt5: 'Volatility 100 Index', short: 'V100' }
+};
+const EA_TFS = [3600, 1800];                // the bot trades on 1H and 30m signals only
+const EA_MAX_OPEN_PER_RUN = 6, EA_FAIL_LIMIT = 3, EA_MAX_DRAWDOWN = 25;
+const eaAtr = (cs, n = 14) => { let s = 0, k = 0; for (let i = Math.max(1, cs.length - n); i < cs.length; i++) { const p = cs[i - 1], c = cs[i]; s += Math.max(c.h - c.l, Math.abs(c.h - p.c), Math.abs(c.l - p.c)); k++; } return k ? s / k : 0; };
+function eaPivots(cs, k = 3) {
+  const out = [];
+  for (let i = k; i < cs.length - k; i++) {
+    let hi = true, lo = true;
+    for (let j = 1; j <= k; j++) { if (cs[i].h <= cs[i - j].h || cs[i].h <= cs[i + j].h) hi = false; if (cs[i].l >= cs[i - j].l || cs[i].l >= cs[i + j].l) lo = false; }
+    if (hi) out.push({ i, p: cs[i].h, t: 'H' }); if (lo) out.push({ i, p: cs[i].l, t: 'L' });
+  }
+  return out;
+}
+function eaZones(cs, piv, atr) {
+  const pts = piv.filter(x => x.i >= cs.length - 220).sort((a, b) => a.p - b.p), tol = atr * 0.6, cl = [];
+  for (const x of pts) { const z = cl[cl.length - 1]; if (z && x.p - z.hi <= tol) { z.hi = x.p; z.n++; } else cl.push({ lo: x.p, hi: x.p, n: 1 }); }
+  const pad = atr * 0.15, min = atr * 0.3;
+  return cl.filter(z => z.n >= 2).map(z => { let lo = z.lo - pad, hi = z.hi + pad; if (hi - lo < min) { const m = (hi + lo) / 2; lo = m - min / 2; hi = m + min / 2; } return { lo, hi, n: z.n }; });
+}
+const eaLineAt = (l, i) => l.p1 + l.s * (i - l.i1);
+function eaTrendLine(cs, pv, type, atr) {
+  pv = pv.filter(x => x.t === type && x.i >= cs.length - 150);
+  for (let a = pv.length - 1; a > 0; a--) for (let b = a - 1; b >= Math.max(0, a - 3); b--) {
+    const p1 = pv[b], p2 = pv[a]; if (p2.i - p1.i < 6) continue;
+    const s = (p2.p - p1.p) / (p2.i - p1.i); let ok = true;
+    for (let i = p1.i; i < cs.length; i++) { const v = p1.p + s * (i - p1.i); if (type === 'L' ? cs[i].c < v - atr * 0.25 : cs[i].c > v + atr * 0.25) { ok = false; break; } }
+    if (ok) return { i1: p1.i, p1: p1.p, s };
+  }
+  return null;
+}
+function eaAnalyze(cs) { const atr = eaAtr(cs), piv = eaPivots(cs); return { atr, zones: eaZones(cs, piv, atr), sup: eaTrendLine(cs, piv, 'L', atr), res: eaTrendLine(cs, piv, 'H', atr) }; }
+function eaSignalAt(cs, j) {   // the same BUY/SELL signal as the chart in the app
+  const sub = cs.slice(0, j + 1); if (sub.length < 40) return null;
+  const a = eaAnalyze(sub), c = sub[j], p = sub[j - 1], atr = a.atr; if (!atr) return null;
+  const tol = atr * 0.35, rng = c.h - c.l || 1e-9, body = Math.abs(c.c - c.o), out = [];
+  const bull = c.c > c.o && (c.c - c.l) / rng >= 0.6, bear = c.c < c.o && (c.h - c.c) / rng >= 0.6;
+  if (bull) {
+    a.zones.forEach(z => { if (z.n >= 3 && c.l <= z.hi + tol && c.l >= z.lo - tol * 1.5 && c.c > z.lo) out.push({ side: 'BUY', why: 'Bounce off support zone', q: z.n, sl: Math.min(c.l, z.lo) - atr * 0.2 }); });
+    if (a.sup && a.sup.s >= -atr * 0.02) { const v = eaLineAt(a.sup, j); if (c.l <= v + tol && c.l >= v - tol * 1.5 && c.c > v) out.push({ side: 'BUY', why: 'Bounce off rising trend line', q: 2, sl: Math.min(c.l, v) - atr * 0.2 }); }
+  }
+  if (bear) {
+    a.zones.forEach(z => { if (z.n >= 3 && c.h >= z.lo - tol && c.h <= z.hi + tol * 1.5 && c.c < z.hi) out.push({ side: 'SELL', why: 'Rejection at resistance zone', q: z.n, sl: Math.max(c.h, z.hi) + atr * 0.2 }); });
+    if (a.res && a.res.s <= atr * 0.02) { const v = eaLineAt(a.res, j); if (c.h >= v - tol && c.h <= v + tol * 1.5 && c.c < v) out.push({ side: 'SELL', why: 'Rejection at falling trend line', q: 2, sl: Math.max(c.h, v) + atr * 0.2 }); }
+  }
+  if (body >= atr * 0.6) a.zones.filter(z => z.n >= 3).forEach(z => {
+    if (c.c > c.o && c.c > z.hi + atr * 0.1 && p.c <= z.hi) out.push({ side: 'BUY', why: 'Breakout above resistance', q: z.n, sl: z.lo });
+    if (c.c < c.o && c.c < z.lo - atr * 0.1 && p.c >= z.lo) out.push({ side: 'SELL', why: 'Breakdown below support', q: z.n, sl: z.hi });
+  });
+  let ema = sub[0].c; const kEma = 2 / 21; for (let i = 1; i < sub.length; i++) ema = sub[i].c * kEma + ema * (1 - kEma);
+  const aligned = out.filter(x => x.side === 'BUY' ? c.c >= ema : c.c <= ema);
+  if (!aligned.length) return null; aligned.sort((x, y) => y.q - x.q);
+  const best = aligned[0], buy = best.side === 'BUY', price = c.c;
+  const d = Math.max(0.5 * atr, Math.min(2.5 * atr, Math.abs(price - best.sl)));
+  return { ...best, sl: price - (buy ? 1 : -1) * d, i: j, t: c.t, price, atr };
+}
+function eaEma(cs, n) { const k = 2 / (n + 1); let e = cs[0].c; for (let i = 1; i < cs.length; i++) e = cs[i].c * k + e * (1 - k); return e; }
+// Direction for one market: the newest still-valid 1H signal, else 30m, else a clean EMA trend. null = wait for a better moment.
+function eaBias(feed1h, feed30) {
+  for (const [arr, tf] of [[feed1h, 3600], [feed30, 1800]]) {
+    if (!arr || arr.length < 45) continue;
+    const price = arr[arr.length - 1].c, last = arr.length - 2;
+    for (let j = last; j >= Math.max(40, last - 5); j--) {
+      const s = eaSignalAt(arr, j); if (!s) continue;
+      const dir = s.side === 'BUY' ? 1 : -1, moved = (price - s.price) * dir;
+      if (moved < -0.45 * s.atr || moved > 2 * s.atr) break;                       // broken, or price already ran away
+      if (dir > 0 ? price <= s.sl : price >= s.sl) break;
+      return { side: s.side, why: s.why, tf, t: s.t, atr: s.atr, price };
+    }
+  }
+  for (const [arr, tf] of [[feed1h, 3600], [feed30, 1800]]) {
+    if (!arr || arr.length < 55) continue;
+    const closed = arr.slice(0, -1), c = arr[arr.length - 1].c, e20 = eaEma(closed, 20), e50 = eaEma(closed, 50), atr = eaAtr(closed);
+    if (!atr) continue;
+    if (c >= e20 && e20 >= e50) return { side: 'BUY', why: 'EMA trend', tf, t: 0, atr, price: c };
+    if (c <= e20 && e20 <= e50) return { side: 'SELL', why: 'EMA trend', tf, t: 0, atr, price: c };
+  }
+  return null;
+}
+// Lot size: risk 0.5% of equity per position at a stop loss of 1 ATR (scaled like a 5m candle); TP1 = 0.25 ATR, TP2 = 0.5 ATR.
+function eaPlan(bias, spec, equity, tp2, maxLot) {
+  const atr = bias.atr * Math.min(1, Math.sqrt(300 / bias.tf));
+  const risk = Math.max(0.5, Math.max(0, equity) * 0.005), step = spec.step || 0.01;
+  let lot = Math.floor(risk / (atr * spec.size) / step + 1e-9) * step; lot = Math.min(maxLot, spec.max, Math.max(spec.min, lot)); lot = Number(lot.toFixed(3));
+  const money = lot * atr * spec.size;
+  if (money > Math.max(risk * 3, equity * 0.03)) return { ok: false, why: 'account too small to trade this market safely' };
+  return { ok: true, lot, slD: atr, tpD: atr * (tp2 ? 0.5 : 0.25), risk };
+}
+// EA_END
+async function eaFeed(requests) {   // one public Deriv connection for every market and timeframe that any running job needs
+  const out = {}; if (!requests.length) return out;
+  const resp = await fetch('https://api.derivws.com/trading/v1/options/ws/public', { headers: { Upgrade: 'websocket' } });
+  const ws = resp.webSocket; if (!ws) throw new Error('chart feed unavailable');
+  ws.accept();
+  await new Promise(resolve => {
+    let left = requests.length; const timer = setTimeout(resolve, 12000);
+    const done = () => { clearTimeout(timer); resolve(); };
+    ws.addEventListener('message', ev => {
+      let m; try { m = JSON.parse(ev.data); } catch { return; }
+      const r = m.echo_req && requests[Number(m.echo_req.req_id) - 1]; if (!r || r.key in out) return;
+      if (Array.isArray(m.candles)) out[r.key] = m.candles.map(c => ({ t: Number(c.epoch), o: +c.open, h: +c.high, l: +c.low, c: +c.close }));
+      else if (m.error) out[r.key] = null; else return;
+      if (--left <= 0) done();
+    });
+    ws.addEventListener('close', done); ws.addEventListener('error', done);
+    requests.forEach((r, i) => ws.send(JSON.stringify({ ticks_history: r.sym, adjust_start_time: 1, count: 300, end: 'latest', style: 'candles', granularity: r.gran, req_id: i + 1 })));
+  });
+  try { ws.close(); } catch { /* ignore */ }
+  return out;
+}
+const eaJobKey = async mappingKey => 'itc:ea:job:' + await mt5Sha(mappingKey);
+const eaStatusText = job => {
+  if (job.status !== 'running') return job.note || 'Stopped';
+  const s = job.snap; return (job.note || 'Running') + (s ? ' · equity ' + Number(s.equity).toFixed(2) + ' ' + (s.currency || '') + ' · ' + s.open + ' open' : '');
+};
+async function eaRunJob(env, job, feed, budget) {
+  const meta = (p, b) => { budget.used++; return mt5Meta(env, job.accountId, p, b); };
+  const trade = async body => { const r = await meta('/trade', body); if (![10008, 10009].includes(r.numericCode)) throw new Error((r.stringCode || 'Trade rejected') + ': ' + (r.message || '')); return r; };
+  const [acct, posAll] = await Promise.all([meta('/account-information'), meta('/positions')]);
+  const mine = (posAll || []).filter(itcMt5Mine), equity = Number(acct.equity), free = Number(acct.freeMargin);
+  job.snap = { equity, balance: Number(acct.balance), currency: acct.currency, open: mine.length, pnl: Number(mine.reduce((a, p) => a + (Number(p.profit) || 0), 0).toFixed(2)), t: Date.now() };
+  if (!job.startEquity) job.startEquity = equity;
+  if (equity < job.startEquity * (1 - EA_MAX_DRAWDOWN / 100)) { job.status = 'stopped'; job.note = 'Stopped: equity fell ' + EA_MAX_DRAWDOWN + '% below where the runner started. Open positions keep their own TP/SL.'; return; }
+  if (Number.isFinite(free) && Number.isFinite(equity) && free < 0.25 * equity) { job.note = 'Waiting: free margin is low'; return; }
+  const maxLot = Number(env.MAX_LOT) || 1;
+  const specs = job.specs || (job.specs = {});
+  let opened = 0, waiting = [], noteParts = [];
+  for (const pair of job.pairs) {
+    if (opened >= EA_MAX_OPEN_PER_RUN || budget.used + 4 > budget.limit) break;
+    const def = EA_PAIRS[pair], f1 = feed[pair + ':3600'], f30 = feed[pair + ':1800'];
+    const bias = eaBias(f1, f30);
+    if (!bias) { waiting.push(def.short); continue; }
+    if (!specs[pair] || Date.now() - specs[pair].at > 6 * 3600 * 1000) {
+      try { const sp = await meta('/symbols/' + encodeURIComponent(def.mt5) + '/specification'); specs[pair] = { at: Date.now(), size: Number(sp.contractSize), min: Number(sp.minVolume), step: Number(sp.volumeStep), max: Number(sp.maxVolume), digits: sp.digits === undefined ? 5 : Number(sp.digits) }; }
+      catch (e) { noteParts.push(def.short + ': ' + e.message); continue; }
+    }
+    const spec = specs[pair], buy = bias.side === 'BUY', dir = buy ? 1 : -1;
+    const here = mine.filter(p => p.symbol === def.mt5);
+    const riskOf = p => (/BUY/.test(p.type) ? Math.max(0, p.openPrice - p.stopLoss) : Math.max(0, p.stopLoss - p.openPrice)) * p.volume * (spec.size || 1);
+    const planA = eaPlan(bias, spec, equity, false, maxLot); if (!planA.ok) { noteParts.push(def.short + ': ' + planA.why); continue; }
+    const committed = mine.reduce((a, p) => a + (EA_PAIRS[pair].mt5 === p.symbol ? riskOf(p) : 0), 0) + opened * planA.risk;
+    let slots = Math.floor((equity * (job.riskPct / 100) / job.pairs.length - committed + 1e-8) / planA.risk);
+    const sameSide = here.filter(p => (/BUY/.test(p.type) ? 'BUY' : 'SELL') === bias.side).sort((a, b) => String(b.time).localeCompare(String(a.time)));
+    for (; slots > 0 && opened < EA_MAX_OPEN_PER_RUN && budget.used + 3 <= budget.limit; slots--) {
+      let price;
+      try { price = await meta('/symbols/' + encodeURIComponent(def.mt5) + '/current-price'); } catch (e) { noteParts.push(def.short + ': ' + e.message); break; }
+      const bid = Number(price.bid), ask = Number(price.ask), spread = ask - bid;
+      if (!(bid > 0) || !(ask >= bid)) break;
+      const ref = sameSide[0], tp2 = ref ? ((buy ? bid : ask) - Number(ref.openPrice)) * dir >= 0.5 * planA.slD : false;
+      const pl = tp2 ? eaPlan(bias, spec, equity, true, maxLot) : planA; if (!pl.ok) break;
+      if (pl.slD <= spread) { noteParts.push(def.short + ': spread too wide'); break; }
+      const entry = buy ? ask : bid, rd = v => Number(v.toFixed(spec.digits));
+      try {
+        const r = await trade({ actionType: buy ? 'ORDER_TYPE_BUY' : 'ORDER_TYPE_SELL', symbol: def.mt5, volume: pl.lot, stopLoss: rd(entry - dir * pl.slD), takeProfit: rd(entry + dir * pl.tpD), comment: ITC_MT5_TAG, magic: ITC_MT5_MAGIC });
+        opened++; job.fails = 0; job.opened = (job.opened || 0) + 1;
+        sameSide.unshift({ openPrice: entry, time: new Date().toISOString() });
+        if (r && r.positionId) { /* position id is not needed: TP and SL close it */ }
+      } catch (e) {
+        if (!/market is closed|market closed|spread|stops level|too close|invalid stops|requote|trade disabled|session/i.test(e.message)) {
+          job.fails = (job.fails || 0) + 1;
+          if (job.fails >= EA_FAIL_LIMIT) { job.status = 'stopped'; job.note = 'Stopped after ' + EA_FAIL_LIMIT + ' rejected orders: ' + e.message; return; }
+        }
+        noteParts.push(def.short + ': ' + e.message); break;
+      }
+    }
+    job.bias = Object.assign(job.bias || {}, { [pair]: { side: bias.side, why: bias.why, tf: bias.tf } });
+  }
+  job.snap.open += opened;
+  const sides = Object.entries(job.bias || {}).filter(([p]) => job.pairs.includes(p)).map(([p, b]) => EA_PAIRS[p].short + ' ' + b.side).join(', ');
+  job.note = noteParts.length ? noteParts.join(' · ') : (opened ? 'Opened ' + opened + ' · ' + sides : (waiting.length ? 'Waiting for a good signal on ' + waiting.join(', ') + (sides ? ' · ' + sides : '') : (sides ? 'Following ' + sides : 'Running')));
+}
+async function eaRunAll(env, ctxLimit) {
+  if (!env.ITC_KV || !env.METAAPI_TOKEN) return;
+  const listed = await env.ITC_KV.list({ prefix: 'itc:ea:job:' });
+  const jobs = [];
+  for (const k of listed.keys.slice(0, 200)) { const j = await env.ITC_KV.get(k.name, 'json'); if (j && j.status === 'running' && !(j.lockUntil > Date.now())) jobs.push({ key: k.name, job: j }); }
+  if (!jobs.length) return;
+  jobs.sort((a, b) => (a.job.lastRun || 0) - (b.job.lastRun || 0));
+  const need = new Map();
+  jobs.forEach(({ job }) => job.pairs.forEach(p => EA_TFS.forEach(tf => need.set(p + ':' + tf, { key: p + ':' + tf, sym: EA_PAIRS[p].sym, gran: tf }))));
+  let feed = {}; try { feed = await eaFeed([...need.values()]); } catch (e) { console.log('EA feed failed: ' + e.message); }
+  const budget = { used: 1, limit: Number(env.EA_SUBREQUESTS) || 45 };
+  for (const item of jobs) {
+    if (budget.used + 8 > budget.limit) break;
+    const { key, job } = item;
+    job.lockUntil = Date.now() + 55000; await env.ITC_KV.put(key, JSON.stringify(job));
+    try { await eaRunJob(env, job, feed, budget); } catch (e) { job.note = 'Waiting: ' + String(e.message || e).slice(0, 140); }
+    job.lastRun = Date.now(); job.lockUntil = 0;
+    const fresh = await env.ITC_KV.get(key, 'json');   // the person may have pressed Stop while this run was working
+    if (fresh && fresh.status === 'stopped' && job.status === 'running') { job.status = 'stopped'; job.note = fresh.note || 'Stopped'; }
+    await env.ITC_KV.put(key, JSON.stringify(job));
+  }
+}
+
 const itcWorker = {
-  async scheduled(event, env, ctx) { ctx.waitUntil(runScan(env)); },
+  async scheduled(event, env, ctx) {
+    // The cron now fires every minute for the 24/7 EA; the Telegram signal scanner still runs every 5 minutes.
+    if (new Date(event.scheduledTime || Date.now()).getUTCMinutes() % 5 === 0) ctx.waitUntil(runScan(env));
+    ctx.waitUntil(eaRunAll(env).catch(e => console.log('EA run failed: ' + (e && e.message))));
+  },
   async fetch(request, env) {
     const origin = request.headers.get('Origin') || '';
     const okSet = allowedOrigins(env);
@@ -505,7 +870,7 @@ const itcWorker = {
     const url = new URL(request.url);
     if (url.pathname === '/' && request.method === 'GET') return json({ ok: true, service: 'itc-oauth-bridge', message: 'ITC backend is running. Open /health for details.' }, 200, headers);
     if (url.pathname === '/health' && request.method === 'GET') {
-      return json({ ok: true, service: 'itc-oauth-bridge', version: 97, reset_demo: true, allowed_origins: [...okSet], redirect_uri: isSet(env.REDIRECT_URI) ? env.REDIRECT_URI : '', client_id_set: isSet(env.DERIV_CLIENT_ID), configured: isSet(env.DERIV_CLIENT_ID) && isSet(env.REDIRECT_URI), admin: Boolean(env.ADMIN_PASSWORD), telegram: Boolean(env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID), kv: Boolean(env.ITC_KV), mt5: Boolean(env.METAAPI_TOKEN && env.ITC_KV), ai: isSet(env.ANTHROPIC_API_KEY) || Boolean(env.AI) }, 200, headers);
+      return json({ ok: true, service: 'itc-oauth-bridge', version: 109, ea_runner: true, reset_demo: true, allowed_origins: [...okSet], redirect_uri: isSet(env.REDIRECT_URI) ? env.REDIRECT_URI : '', client_id_set: isSet(env.DERIV_CLIENT_ID), configured: isSet(env.DERIV_CLIENT_ID) && isSet(env.REDIRECT_URI), admin: Boolean(env.ADMIN_PASSWORD), telegram: Boolean(env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID), kv: Boolean(env.ITC_KV), mt5: Boolean(env.METAAPI_TOKEN && env.ITC_KV), ai: isSet(env.ANTHROPIC_API_KEY) || Boolean(env.AI) }, 200, headers);
     }
     if (url.pathname.startsWith('/mt5/')) return mt5Route(request, env, headers, url.pathname.slice(4));
     if (url.pathname === '/ai/bot' && request.method === 'POST') return aiBot(request, env, headers);
@@ -514,6 +879,7 @@ const itcWorker = {
     if (url.pathname === '/deriv/reset-demo' && request.method === 'POST') return derivProxy(request, headers, 'reset');
     if (url.pathname === '/admin/login' && request.method === 'POST') return adminLogin(request, env, headers);
     if (url.pathname === '/admin/send' && request.method === 'POST') return adminSend(request, env, headers);
+    if (url.pathname === '/admin/extract' && request.method === 'POST') return extractBots(request, env, headers);
     if (url.pathname === '/signals' && request.method === 'GET') {
       if (!(await checkToken(request, env))) return json({ error: 'unauthorized' }, 401, headers);
       try { return json({ ok: true, signals: await findSignals(env) }, 200, headers); } catch { return json({ error: 'scan_failed' }, 502, headers); }

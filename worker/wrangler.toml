@@ -24,9 +24,9 @@ AI_PER_HOUR = "30"    # Bot Forge requests allowed per visitor per hour
 [ai]
 binding = "AI"
 
-# Runs the scanner every 5 minutes, 24/7, without the website being open.
+# Runs every minute, 24/7, without the website being open: the 24/7 ITC EA checks every minute; the Telegram signal scanner still runs every 5 minutes.
 [triggers]
-crons = ["*/5 * * * *"]
+crons = ["* * * * *"]
 
 # REQUIRED for ITC Sniper V87 customer-isolated MT5 accounts; also used by admin lockout, signal de-duplication and AI rate limit. Create it with
 #   npx wrangler kv namespace create ITC_KV      (or Workers & Pages > KV in the dashboard)

@@ -124,7 +124,7 @@ html[data-theme="dark"] #page-sniper .sn-logbox .k-OPEN{color:#38bdf8}html[data-
 #bCard.sn-hide-set #bMode,#bCard.sn-hide-set .sn-settings,#bCard.sn-hide-set .sn-scanrow,#bCard.sn-hide-set #bBalWrap,#bCard.sn-hide-set details.sn-det{display:none!important}
 </style>
 <div class="sn">
-  <header class="sn-hero"><div class="sn-eyebrow">IMPERIUM TRADERS CLUB · CFD TERMINAL · BUILD 105</div><h2>ITC <span>EA.</span></h2><p>Use the chart as your trading guide. Its indicator signals help you identify where BUY and SELL opportunities may be forming across the selected timeframe. Study the direction, signal history and market structure before deciding whether to enter a trade.</p><p style="margin-top:8px;color:#f3d98f;max-width:760px">Prefer hands-free execution? The ITC EA can place and manage trades on your behalf through your connected, authorised MetaTrader 5 account. It follows the chart indicator direction, manages every position with its own take-profit and stop-loss, and continuously looks to refill available trade capacity while the signal remains valid. You stay in control: press Start to activate it or Stop to prevent new entries. Trading carries risk; signals are not guarantees. Test on a DEMO account before using real funds.</p></header>
+  <header class="sn-hero"><div class="sn-eyebrow">IMPERIUM TRADERS CLUB · CFD TERMINAL · BUILD 109</div><h2>ITC <span>EA.</span></h2><p>Use the chart as your trading guide. Its indicator signals help you identify where BUY and SELL opportunities may be forming across the selected timeframe. Study the direction, signal history and market structure before deciding whether to enter a trade.</p><p style="margin-top:8px;color:#f3d98f;max-width:760px">Prefer hands-free execution? The ITC EA can place and manage trades on your behalf through your connected, authorised MetaTrader 5 account. It follows the chart indicator direction, manages every position with its own take-profit and stop-loss, and continuously looks to refill available trade capacity while the signal remains valid. You stay in control: press Start to activate it or Stop to prevent new entries. Trading carries risk; signals are not guarantees. Test on a DEMO account before using real funds.</p></header>
   <div class="sn-wrap"><canvas id="snCanvas"></canvas>
     <div class="sn-chartbar"><div class="sn-chartmarket"><button class="sn-cfd-toggle" id="snCfdToggle" type="button" aria-expanded="false">CFDs ▾</button><div id="snCfdMenu" class="sn-chartmenu" hidden><select class="sn-market-select" id="snMarket" aria-label="Select CFD market"><option value="XAU">XAU/USD · Gold</option><option value="BTC">BTC/USD · Bitcoin</option><option value="GBP">GBP/USD</option><option value="V75">Volatility 75 (1-second)</option><option value="V100">Volatility 100</option></select></div></div><button class="sn-clock" id="snTfToggle" type="button" aria-label="Choose chart timeframe" aria-expanded="false">◷ <span id="snTfLabel">1H</span></button><div id="snTfMenu" class="sn-tfmenu" hidden></div><span class="sn-chart-marketname" id="snMarketHint">XAU/USD · Gold</span></div>
     <div class="sn-ctl"><button id="snZm" type="button" aria-label="Zoom out">−</button><button id="snZp" type="button" aria-label="Zoom in">+</button><button id="snNow" class="wide" type="button">Latest</button></div></div>
@@ -139,7 +139,7 @@ html[data-theme="dark"] #page-sniper .sn-logbox .k-OPEN{color:#38bdf8}html[data-
     <div class="sn-row sn-scanrow" style="display:none"><label class="sn-scan-toggle"><input id="bMix" type="checkbox"> <span class="sn-switch"></span> Mix both sides · pullback trades</label></div>
     <div class="sn-note" id="bAdaptNote" style="display:none">Smart switching reads candlestick patterns, momentum and its own recent losses. When the current side keeps losing and the other side is moving into profit, it cuts the losing trades, lets the winners run to take profit and switches. Mix both sides also opens short pullback trades against the main direction. Lot size never increases after a loss.</div>
     <div class="sn-grid" id="bBalWrap"><label class="sn-f">Practice balance ($)<input id="bBal" type="number" min="10" step="10" value="1500"></label></div>
-    <div class="sn-row"><button class="sn-go" id="bRun" type="button">Activate</button><button class="sn-go stop" id="bStop" type="button" disabled>Stop</button><button class="sn-chip" id="bCloseAll" type="button">Close all</button><button class="sn-chip" id="bSettingsBtn" type="button" aria-expanded="false">⚙ Settings</button></div><div id="bAlert" role="status" style="display:none;margin:8px 0 0;padding:9px 11px;border-radius:10px;font:700 12px/1.4 system-ui;border:1px solid #f59e0b55;background:#f59e0b18;color:#b45309"></div>
+    <div class="sn-row"><button class="sn-go" id="bRun" type="button">Activate</button><button class="sn-go stop" id="bStop" type="button" disabled>Stop</button><button class="sn-chip" id="bCloseAll" type="button">Close all</button><button class="sn-chip" id="bSettingsBtn" type="button" aria-expanded="false">⚙ Settings</button></div><div class="sn-row sn-scanrow" id="bCloud" style="display:none"><b style="font:850 12px system-ui">☁ 24/7 on server</b><button class="sn-chip" id="bCloudGo" type="button">Run 24/7</button><button class="sn-chip" id="bCloudStop" type="button" disabled>Stop server</button><span class="sn-note" id="bCloudNote" style="flex-basis:100%"></span></div><div id="bAlert" role="status" style="display:none;margin:8px 0 0;padding:9px 11px;border-radius:10px;font:700 12px/1.4 system-ui;border:1px solid #f59e0b55;background:#f59e0b18;color:#b45309"></div>
     <div class="sn-note" id="bInfo" style="display:none"></div><div class="sn-note" id="bCapacityNote" style="display:none">How many positions the EA may hold = (Max open risk % × equity) ÷ stop loss per position. It grows as equity grows and shrinks as it falls. Positions are opened one at a time, spaced by the entry interval, never all at once.</div>
     <div class="sn-row" id="bStats" style="font:800 13px system-ui;color:#243247"></div>
     <div class="sn-subhead">Open trades · swipe horizontally to see all details</div>
@@ -472,6 +472,7 @@ html[data-theme="dark"] #page-sniper .sn-logbox .k-OPEN{color:#38bdf8}html[data-
   const LOTS = { XAU: { min: 0.01, step: 0.01 }, BTC: { min: 0.01, step: 0.01 }, GBP: { min: 0.01, step: 0.01 }, V75: { min: 0.001, step: 0.001 }, V100: { min: 0.001, step: 0.001 } };
   const TAG = 'ITC-Sniper';
   const bot = { mode: 'sim', scan: false, run: false, activeBias: null, bal: 1500, pnl: 0, w: 0, l: 0, pos: [], id: 0, last: 0, warn: '', note: '', lot: 0.01, tpMoney: 1, slMoney: 3, riskPct: 20, gapMs: 500, inflight: 0, growthStep: 0, baseLot: 0.01, start: 0, peak: 0, fails: 0, lastSignals: {}, sigLogged: 0 };
+  var cloud = { on: false, note: '', busy: false };   // the 24/7 runner on the ITC server
   const live = { session: '', login: '', server: '', derivId: '', ok: false, acct: null, pos: [], spec: null, specs: {}, loadingSpecs: new Set(), busy: 0, closed: 0, wins: 0, loss: 0, be: new Set(), gone: new Set(), err: '', syncing: false, pendingDeals: new Map() };
   try { const q = JSON.parse(localStorage.getItem(LS + '.bot2') || '{}'); if (Number(q.lot)>=0.001 && Number(q.lot)<=1) { bot.lot=Number(q.lot); bot.baseLot=bot.lot; } if (Number(q.tpMoney)>0) bot.tpMoney=Number(q.tpMoney); if (Number(q.slMoney)>0) bot.slMoney=Number(q.slMoney); if (Number(q.riskPct)>=1 && Number(q.riskPct)<=50) bot.riskPct=Number(q.riskPct); if (q.gapV===103 && Number(q.gapMs)>=500) bot.gapMs=Number(q.gapMs); bot.scan=q.scan===true; live.session = sessionStorage.getItem('ITC_MT5_SESSION') || ''; live.login = sessionStorage.getItem('ITC_MT5_LOGIN') || ''; live.server = sessionStorage.getItem('ITC_MT5_SERVER') || ''; live.derivId = sessionStorage.getItem('ITC_MT5_DERIV_ID') || ''; } catch (_) {}
   try { const r0 = JSON.parse(localStorage.getItem(LS + '.run') || 'null'); if (r0 && r0.mode === 'live' && !live.session) { const m0 = JSON.parse(localStorage.getItem(LS + '.mt5s') || 'null'); if (m0) { live.session = m0.s || ''; live.login = m0.l || ''; live.server = m0.v || ''; live.derivId = m0.d || ''; } } } catch (_) {}
@@ -836,6 +837,7 @@ html[data-theme="dark"] #page-sniper .sn-logbox .k-OPEN{color:#38bdf8}html[data-
   const setHTML = (el, h) => { if (el._h !== h) { el._h = h; el.innerHTML = h; } };   // only redraw when it changed, so taps are never lost
   function paintBot() {
     const lv = isLive(), P = positions(), A0 = document.activeElement;
+    cloudPaint();
     $('#bState').textContent = (lv ? 'Live MT5' : 'Practice') + ' · ' + (bot.run ? 'running' : 'stopped');
     setHTML($('#bMode'), [['sim', 'Practice'], ['live', 'Live MT5']].map(k => '<button class="sn-chip' + (bot.mode === k[0] ? ' on' : '') + '" data-m="' + k[0] + '" type="button">' + k[1] + '</button>').join(''));
     if (A0 !== $('#bLot')) $('#bLot').value = String(Number(bot.lot.toFixed(3)));
@@ -872,6 +874,7 @@ html[data-theme="dark"] #page-sniper .sn-logbox .k-OPEN{color:#38bdf8}html[data-
   $('#bScan').addEventListener('change',()=>{bot.scan=$('#bScan').checked;saveBot();if(bot.scan&&bot.run){if(isLive())Object.keys(PAIRS).forEach(loadSpec);startScanner();}else if(!bot.scan&&!bot.pos.some(p=>p.pair!==cur.pair)&&!live.pos.some(p=>p.pair!==cur.pair))stopScanner();paintBot();});
   $('#bBal').addEventListener('change',()=>{const v=Number($('#bBal').value);if(v>=10&&!bot.pos.length)bot.bal=v;paintBot();});
   $('#bRun').addEventListener('click',()=>{
+    if(cloud.on){bot.warn='The 24/7 server runner is active, so the app does not trade at the same time. Press Stop server first to run the EA here.';paintBot();return;}
     if(!tfOk()){bot.warn=cur.tf===86400?'The 1D chart is for manual trading only. Switch the chart to 30m or 1H to let the bot trade.':'The bot trades on the 30m and 1H signals. Switch the chart to 30m or 1H, then press Activate.';paintBot();return;}
     if(isLive()){if(!live.ok||!live.acct){bot.warn='Live MT5 is not connected. Connect your Deriv MT5 account first (Connect MT5 below), or switch to Practice.';paintBot();return;}loadSpec(cur.pair);if(!resumingNow&&!confirm('LIVE: ITC EA will place REAL trades on Deriv MT5 account '+(live.acct.login||'')+' (balance '+live.acct.balance+' '+(live.acct.currency||'')+'). It stacks many small positions in one direction (with Mix both sides on, some on the other side as pullback trades), so the risk adds up. Start on a DEMO account first. Continue?'))return;}
     else{const v=Number($('#bBal').value);if(!bot.pos.length&&v>=10)bot.bal=v;}
@@ -883,9 +886,37 @@ html[data-theme="dark"] #page-sniper .sn-logbox .k-OPEN{color:#38bdf8}html[data-
     if(bot.scan){if(isLive())Object.keys(PAIRS).forEach(loadSpec);startScanner();seedScanBias();}
     paintBot();
   });
+  // ---- 24/7 server runner: the ITC server checks the 1H and 30m signals every minute and trades your connected MT5 account, even when this app is closed ----
+  function cloudPaint() {
+    const row = $('#bCloud'); if (!row || !cloud) return;
+    row.style.display = isLive() && live.ok ? '' : 'none';
+    $('#bCloudGo').disabled = cloud.on || cloud.busy; $('#bCloudStop').disabled = !cloud.on || cloud.busy;
+    $('#bCloudGo').textContent = cloud.on ? 'Running 24/7 ✓' : 'Run 24/7';
+    $('#bCloudNote').textContent = cloud.note || '';
+  }
+  async function cloudRefresh() {
+    if (!isLive() || !live.ok || !live.session || cloud.busy) return;
+    try { const j = await bx('/ea/status'); cloud.on = j.status === 'running'; cloud.note = j.status === 'none' ? '' : (j.note || ''); } catch (_) { /* keep the last status */ }
+    cloudPaint();
+  }
+  $('#bCloudGo').addEventListener('click', async () => {
+    if (!isLive() || !live.ok || !live.acct) { bot.warn = 'Connect Live MT5 first, then press Run 24/7.'; paintBot(); return; }
+    if (!confirm('LIVE 24/7: the ITC server will place REAL trades on Deriv MT5 account ' + (live.acct.login || '') + ' (balance ' + live.acct.balance + ' ' + (live.acct.currency || '') + '), every minute, even when this app is closed, until you press Stop server. Positions keep their own TP and SL. Start on a DEMO account first. Continue?')) return;
+    if (bot.run) { bot.run = false; persistRun(false); bot.activeBias = null; pendingSignals.length = 0; }
+    cloud.busy = true; cloudPaint();
+    try { const j = await bx('/ea/start', { pairs: bot.scan ? Object.keys(PAIRS) : [cur.pair], riskPct: bot.riskPct }); cloud.on = true; cloud.note = j.note || 'Running'; }
+    catch (e) { cloud.note = /404|Unknown/i.test(e.message) ? 'The ITC server is out of date. Redeploy worker.js first.' : e.message; }
+    cloud.busy = false; cloudPaint(); paintBot();
+  });
+  $('#bCloudStop').addEventListener('click', async () => {
+    cloud.busy = true; cloudPaint();
+    try { await bx('/ea/stop', {}); cloud.on = false; cloud.note = 'Stopped · open positions keep their own TP/SL'; } catch (e) { cloud.note = e.message; }
+    cloud.busy = false; cloudPaint();
+  });
+  setInterval(cloudRefresh, 15000); setTimeout(cloudRefresh, 4000);
   setTimeout(()=>resumeRun(0),2500);
   $('#bStop').addEventListener('click',()=>{bot.run=false;persistRun(false);bot.activeBias=null;pendingSignals.length=0;logEv('STOP','Stopped. No new entries; open positions keep their own TP/SL (use Close all to exit them).');if(!bot.pos.some(p=>p.pair!==cur.pair)&&!live.pos.some(p=>p.pair!==cur.pair))stopScanner();paintBot();});
-  $('#bCloseAll').addEventListener('click',()=>{persistRun(false);pendingSignals.length=0;botCloseAll().then(()=>{paintBot();draw();});});
+  $('#bCloseAll').addEventListener('click',()=>{if(cloud.on){cloud.on=false;cloud.note='Stopped · closing all EA positions';bx('/ea/stop',{}).catch(()=>{});}persistRun(false);pendingSignals.length=0;botCloseAll().then(()=>{paintBot();draw();});});
   $('#mTest').addEventListener('click', async () => {
     const msg = $('#mMsg'), login = $('#mLogin').value.trim(), server = $('#mServer').value.trim(), password = $('#mPassword').value;
     saveBot();
