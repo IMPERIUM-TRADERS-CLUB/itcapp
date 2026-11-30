@@ -13,7 +13,7 @@
   <link rel="apple-touch-icon" href="icons/itc-192.png">
   <title>Imperium Traders Club</title>
   <link rel="stylesheet" href="style.css?v=9.35">
-  <link rel="stylesheet" href="itc-theme.css?v=32">
+  <link rel="stylesheet" href="itc-theme.css?v=33">
   <script>try{if(localStorage.getItem("itc_pass_hash"))document.documentElement.classList.add("itc-locked")}catch(e){}</script>
   <link rel="stylesheet" href="security.css?v=1">
   <link rel="stylesheet" href="theme.css?v=11">
@@ -180,8 +180,8 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
               <button class="dbot-tool" id="resetBot" type="button" title="Reset" aria-label="Reset"><svg class="dbot-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4.6L4 8.5"/><path d="M4 4v4.5h4.5"/><path d="M4 13a8 8 0 0 0 14.3 4.6L20 15.5"/><path d="M20 20v-4.5h-4.5"/></svg></button>
               <button class="dbot-tool" id="openBotPicker" type="button" title="Load a bot" aria-label="Load a bot"><svg class="dbot-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.5h7l2 2h9v10H3z"/><path d="M3 8.5l2-4h6l2 2"/></svg></button>
               <button class="dbot-tool" id="blocklyDownload" type="button" title="Save to My Bots" aria-label="Save to My Bots"><svg class="dbot-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3"/><circle cx="12" cy="15" r="2.6"/></svg></button>
-              <button class="dbot-tool" id="dbotImport" type="button" title="Import a bot (XML file)" aria-label="Import a bot from an XML file"><svg class="dbot-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M4 15v5h16v-5"/></svg></button>
-              <input id="personalBotUpload" type="file" accept=".xml,text/xml,application/xml" hidden>
+              <button class="dbot-tool" id="dbotImport" type="button" title="Import one or more bot XML files" aria-label="Import one or more bot XML files"><svg class="dbot-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M4 15v5h16v-5"/></svg></button>
+              <input id="personalBotUpload" type="file" accept=".xml,text/xml,application/xml" multiple hidden>
               <button class="dbot-tool dbot-menu-btn" id="dbotMenu" type="button" title="Show or hide the block menu" aria-label="Show or hide the block menu">▤ Blocks</button>
               <span class="dbot-sep"></span>
               <button class="dbot-tool" id="dbotUndo" type="button" title="Undo" aria-label="Undo"><svg class="dbot-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5 4 10l5 5"/><path d="M4 10h10a6 6 0 0 1 0 12h-3"/></svg></button>
@@ -624,12 +624,12 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <div class="picker-backdrop hidden" id="botPickerBackdrop"><div class="picker panel" role="dialog" aria-modal="true" aria-labelledby="botPickerTitle"><div class="picker-head"><h2 id="botPickerTitle">Choose a strategy</h2><button class="modal-close" id="botPickerClose" aria-label="Close">×</button></div><p class="muted-text">Choose a ready-made strategy to load onto the canvas, or start building with blocks.</p><div class="picker-list" id="botPickerList"></div><button type="button" class="button secondary picker-upload" id="pickerForge">🤖 Build a bot with the Forge</button></div></div>
   <div class="modal-backdrop hidden" id="modalBackdrop"><div class="modal panel" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><button class="modal-close" id="modalClose" aria-label="Close dialog">×</button><div class="eyebrow"><span class="eyebrow-line"></span> IMPERIUM TRADERS CLUB</div><h2 id="modalTitle">Workspace notice</h2><p id="modalBody">Trades placed here are real contracts on your selected Deriv account (Demo or Real).</p><button class="button primary" id="modalOk">Understood</button></div></div>
-  <script src="config.js?v=9.0"></script>
+  <script src="config.js?v=9.13"></script>
   <script src="market-live.js?v=9.51"></script>
   <script src="charts-live.js?v=8.9"></script>
   <script src="https://unpkg.com/blockly@12.3.1/blockly.min.js"></script>
-  <script src="bots-data.js?v=9.71"></script>
-  <script src="app.js?v=9.6016"></script>
+  <script src="bots-data.js?v=9.72"></script>
+  <script src="app.js?v=9.6017"></script>
   <script src="deriv-account.js?v=86"></script>
   <script src="account-display.js?v=7.8"></script>
   <script src="real-trading.js?v=9.44"></script>
@@ -639,9 +639,9 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
   <script src="sound.js?v=9.9"></script>
   <script src="enhancements.js?v=8"></script>
   <script src="circle-ai.js?v=9.63.1"></script>
-  <script src="pro-ai.js?v=1.6"></script>
-  <script src="aria-knowledge.js?v=98"></script>
-  <script src="aria.js?v=10.6"></script>
+  <script src="pro-ai.js?v=1.7"></script>
+  <script src="aria-knowledge.js?v=110.2"></script>
+  <script src="aria.js?v=10.8"></script>
   <script src="ui-polish.js?v=2"></script>
   <script src="install-app.js?v=613"></script>
   <script src="signal-alerts.js"></script>
@@ -653,10 +653,10 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
   <script src="canvas-spec.js?v=9.29"></script>
   <script src="signal-engine.js"></script>
   <script src="admin-gate.js"></script>
-  <script src="bot-extract.js?v=1"></script>
+  <script src="bot-extract.js?v=2"></script>
   <script src="auto-signals.js?v=9.21"></script>
   <script src="signal-link.js?v=3"></script>
-  <script src="bots-library.js?v=19.3"></script>
+  <script src="bots-library.js?v=19.4"></script>
   <script src="bot-maker.js?v=9.3"></script>
   <script src="deriv-trader.js"></script>
   <script src="settings-page.js"></script>
@@ -666,7 +666,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
   <script src="live-feed.js?v=9.0"></script>
   <script src="trader-ui.js?v=9.34"></script>
   <script src="tv-params.js?v=31"></script>
-  <script src="sniper.js?v=105"></script>
+  <script src="sniper.js?v=111"></script>
   <script src="dbot-template.js"></script>
 </body>
 </html>

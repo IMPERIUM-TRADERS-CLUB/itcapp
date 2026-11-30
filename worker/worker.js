@@ -184,7 +184,11 @@ async function adminSend(request, env, headers) {
 
 // ---- Admin: bot extractor (Signals tab). Reads a trader's public website and returns the Deriv bot XML files it links or embeds. ----
 // EX_BEGIN
-const EX_PAGE_MAX = 2500000, EX_XML_MAX = 400000, EX_BOTS_MAX = 40, EX_TOTAL_MAX = 6000000;
+// It starts from the page you type (usually the landing page), then walks the site: sitemap, the pages that look like bot lists, the site's scripts and JSON data, and linked files.
+// Every bot found is checked for completeness (all the Deriv root blocks and a balanced XML tree), so a half-built bot is flagged instead of being passed off as a good one.
+// A Worker may only make a limited number of outside requests per call (50 on the free plan), so the walk keeps a budget and hands back what it did not reach ("Search more").
+const EX_PAGE_MAX = 2500000, EX_XML_MAX = 600000, EX_BOTS_MAX = 60, EX_TOTAL_MAX = 8000000;
+const EX_REQUIRED = ['trade_definition', 'trade_definition_market', 'trade_definition_tradetype', 'trade_definition_contracttype', 'trade_definition_candleinterval', 'trade_definition_restartbuysell', 'trade_definition_restartonerror', 'trade_definition_tradeoptions', 'before_purchase', 'purchase', 'during_purchase', 'after_purchase'];
 function exSafeUrl(raw) {   // only public http(s) sites; no localhost, IP numbers, ports or logins in the address
   let u; try { u = new URL(/^https?:\/\//i.test(String(raw).trim()) ? String(raw).trim() : 'https://' + String(raw).trim()); } catch { return null; }
   const h = u.hostname.toLowerCase();
@@ -198,58 +202,92 @@ async function exRead(res, max) {
   for (;;) { const { done, value } = await reader.read(); if (done) break; n += value.length; out += dec.decode(value, { stream: true }); if (n > max) { try { await reader.cancel(); } catch { /* ignore */ } break; } }
   return out;
 }
-async function exGet(u, max) {   // follows redirects by hand so every hop is checked again
-  for (let hop = 0; hop < 5 && u; hop++) {
+async function exGet(u, max, ctx) {   // follows redirects by hand so every hop is checked again; every request is counted against the budget
+  for (let hop = 0; hop < 4 && u; hop++) {
+    if (ctx.budget <= 0) { ctx.exhausted = true; return null; }
+    ctx.budget--;
     const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 8000);
     try {
-      const res = await fetch(u.href, { redirect: 'manual', signal: ctl.signal, headers: { 'User-Agent': 'Mozilla/5.0 (compatible; ITC-BotExtractor/1.0)', 'Accept': 'text/html,application/xml,application/json,text/plain,*/*' } });
+      const res = await fetch(u.href, { redirect: 'manual', signal: ctl.signal, headers: { 'User-Agent': 'Mozilla/5.0 (compatible; ITC-BotExtractor/2.0)', 'Accept': 'text/html,application/xml,application/json,text/plain,*/*' } });
       const loc = res.headers.get('Location');
       if (res.status >= 300 && res.status < 400 && loc) { let next = null; try { next = exSafeUrl(new URL(loc, u).href); } catch { /* bad redirect */ } u = next; continue; }
       if (!res.ok) return null;
+      ctx.fetched.add(u.href);
       return { url: u, text: await exRead(res, max) };
     } catch { return null; } finally { clearTimeout(timer); }
   }
   return null;
 }
-const exLooksLikeBot = t => /<xml[\s>]/i.test(t) && /<block[\s>]/i.test(t) && /<\/xml>\s*$/i.test(t.trim()) && /trade_definition|before_purchase|is_dbot/i.test(t);
-function exRefs(text) {   // every "something.xml" written anywhere in a page, a script or a JSON file
-  const out = new Set(), low = text.toLowerCase(); let i = 0;
-  while ((i = low.indexOf('.xml', i)) !== -1 && out.size < 300) {
-    let s = i; while (s > 0 && i - s < 300 && !/[\s"'`()<>=,;\\]/.test(text[s - 1])) s--;
-    const q = Math.max(text.lastIndexOf('"', i), text.lastIndexOf("'", i), text.lastIndexOf('`', i));   // names with spaces: take everything after the opening quote
-    if (q >= 0 && q < s && i - q < 200 && !/[<>=\n\r{}]/.test(text.slice(q + 1, i))) s = q + 1;
-    let e = i + 4; const next = text[e];
-    if (next && /[A-Za-z0-9_-]/.test(next)) { i = e; continue; }
-    if (next === '?') while (e < text.length && e - i < 200 && !/[\s"'`()<>\\]/.test(text[e])) e++;
-    const ref = text.slice(s, e); i += 4;
-    if (ref.length > 4 && !/[{}$]/.test(ref) && !/^xmlns/i.test(ref)) out.add(ref);
+// ---- text helpers: bots hide inside JavaScript strings, JSON and HTML, each escaped differently ----
+const exJsUnescape = t => t.replace(/\\(u[0-9a-fA-F]{4}|x[0-9a-fA-F]{2}|[nrt"'\/\\`])/g, (m, c) => c[0] === 'u' || c[0] === 'x' ? String.fromCharCode(parseInt(c.slice(1), 16)) : c === 'n' ? '\n' : c === 't' ? '\t' : c === 'r' ? '' : c);
+const exHtmlUnescape = t => t.replace(/&(lt|gt|quot|apos|amp|#\d+|#x[0-9a-fA-F]+);/g, (m, c) => c === 'lt' ? '<' : c === 'gt' ? '>' : c === 'quot' ? '"' : c === 'apos' ? "'" : c === 'amp' ? '&' : String.fromCharCode(c[1] === 'x' ? parseInt(c.slice(2), 16) : parseInt(c.slice(1), 10)));
+function exVariants(text) {
+  const out = [text];
+  if (/\\(u003[cC]|x3[cC]|["'\/n])/.test(text) && /xml/i.test(text)) out.push(exJsUnescape(text));
+  if (/&(lt|#60|#x3[cC]);\s*xml/i.test(text)) out.push(exHtmlUnescape(text));
+  return out;
+}
+// ---- completeness: a real Deriv bot has every root block and a well-formed tree ----
+function exCheck(xml) {
+  const types = new Set(); let m; const re = /<block\b[^>]*?\btype\s*=\s*"([^"]+)"/g;
+  while ((m = re.exec(xml))) types.add(m[1]);
+  const missing = EX_REQUIRED.filter(t => !types.has(t));
+  const stack = []; let ok = true, tag; const tre = /<(\/?)([A-Za-z_][\w:.-]*)\b[^>]*?(\/?)>/g;
+  while ((tag = tre.exec(xml))) {
+    if (tag[3]) continue;                                   // <field/> style: self-closing
+    if (!tag[1]) stack.push(tag[2]);
+    else if (stack.pop() !== tag[2]) { ok = false; break; }
+  }
+  if (stack.length) ok = false;
+  const blocks = (xml.match(/<block\b/g) || []).length;
+  return { complete: ok && !missing.length, wellFormed: ok, missing, blocks };
+}
+const exIsXmlBot = t => /<xml[\s>]/i.test(t) && /<\/xml>\s*$/i.test(t.trim()) && /<block[\s>]/i.test(t) && /trade_definition|before_purchase|is_dbot/i.test(t);
+function exRefs(text) {   // every "something.xml" (or .json) written anywhere in a page, a script or a JSON file
+  const out = new Set(), low = text.toLowerCase();
+  for (const ext of ['.xml', '.json']) {
+    let i = 0;
+    while ((i = low.indexOf(ext, i)) !== -1 && out.size < 400) {
+      const L = ext.length; let s = i; while (s > 0 && i - s < 300 && !/[\s"'`()<>=,;\\]/.test(text[s - 1])) s--;
+      const q = Math.max(text.lastIndexOf('"', i), text.lastIndexOf("'", i), text.lastIndexOf('`', i));   // names with spaces: take everything after the opening quote
+      if (q >= 0 && q < s && i - q < 200 && !/[<>=\n\r{}]/.test(text.slice(q + 1, i))) s = q + 1;
+      let e = i + L; const next = text[e];
+      if (next && /[A-Za-z0-9_-]/.test(next)) { i = e; continue; }
+      if (next === '?') while (e < text.length && e - i < 200 && !/[\s"'`()<>\\]/.test(text[e])) e++;
+      const ref = text.slice(s, e); i += L;
+      if (ref.length > L && !/[{}$]/.test(ref) && !/^xmlns/i.test(ref) && !/^package(-lock)?\.json$|^manifest\.json$|^tsconfig|^composer\.json$/i.test(ref.split('/').pop())) out.add(ref);
+    }
   }
   return [...out];
 }
-function exInline(text) {   // bots written straight into a page or script (also inside JavaScript strings)
-  const found = []; let i = 0;
-  while ((i = text.indexOf('<xml', i)) !== -1 && found.length < EX_BOTS_MAX) {
-    const end = text.indexOf('</xml>', i); if (end === -1) break;
-    let xml = text.slice(i, end + 6); i = end + 6;
-    if (xml.length > EX_XML_MAX) continue;
-    if (/\\["'\/\\]|\\n/.test(xml)) xml = xml.replace(/\\(["'\/])/g, '$1').replace(/\\n/g, '\n').replace(/\\t/g, '\t').replace(/\\r/g, '').replace(/\\\\/g, '\\');
-    if (exLooksLikeBot(xml)) found.push(xml);
-  }
-  return found;
+function exInline(text) {   // bots written straight into a page or script (plain, JS/JSON-escaped, HTML-escaped or base64)
+  const found = []; let partial = 0;
+  const scan = t => {
+    let i = 0;
+    while ((i = t.indexOf('<xml', i)) !== -1 && found.length < EX_BOTS_MAX) {
+      if (!/[\s>]/.test(t[i + 4] || '')) { i += 4; continue; }
+      const end = t.indexOf('</xml>', i); if (end === -1) { partial++; break; }
+      const nextOpen = t.indexOf('<xml', i + 4);
+      if (nextOpen !== -1 && nextOpen < end) { partial++; i = nextOpen; continue; }   // this one was cut off before its end
+      const xml = t.slice(i, end + 6); i = end + 6;
+      if (xml.length <= EX_XML_MAX && exIsXmlBot(xml)) found.push(xml);
+    }
+  };
+  for (const v of exVariants(text)) scan(v);
+  const b64 = /data:(?:application|text)\/xml(?:;[\w=-]+)*;base64,([A-Za-z0-9+\/=]{200,})/g; let m;
+  while ((m = b64.exec(text)) && found.length < EX_BOTS_MAX) { try { const x = atob(m[1]); if (exIsXmlBot(x)) found.push(x); } catch { /* not base64 */ } }
+  return { found, partial };
 }
-function exLinks(html) {   // script files of a page
-  const out = []; const re = /<script[^>]+src\s*=\s*["']([^"']+)["']/gi; let m;
-  while ((m = re.exec(html)) && out.length < 12) out.push(m[1]);
-  return out;
-}
+const exScripts = html => { const out = []; const re = /<script[^>]+src\s*=\s*["']([^"']+)["']/gi; let m; while ((m = re.exec(html)) && out.length < 40) out.push(m[1]); return out; };
+const exChunks = js => { const out = new Set(); const re = /["'`]((?:\.{0,2}\/)?[\w@%.\/-]{3,140}\.js)["'`]/g; let m; while ((m = re.exec(js)) && out.size < 80) if (/bot|librar|data|strateg|free|xml|template|collection|catalog/i.test(m[1]) && !/node_modules|jquery|bootstrap|analytics|gtag|polyfill/i.test(m[1])) out.add(m[1]); return [...out]; };
 function exInfo(xml, fallbackName) {
   const f = n => { const m = xml.match(new RegExp('name="' + n + '"[^>]*>([^<]*)<')); return m ? m[1].trim() : ''; };
   return { name: fallbackName, market: f('SYMBOL_LIST'), trade: f('TRADETYPE_LIST'), contract: f('TYPE_LIST') };
 }
-const exNameFrom = ref => { let n = ref.split('?')[0].split('/').pop() || 'bot.xml'; try { n = decodeURIComponent(n); } catch { /* keep */ } return n.replace(/\.xml$/i, '').replace(/[_]+/g, ' ').trim().slice(0, 60) || 'Bot'; };
+const exNameFrom = ref => { let n = ref.split('?')[0].split('/').pop() || 'bot.xml'; try { n = decodeURIComponent(n); } catch { /* keep */ } return n.replace(/\.(xml|json|js|html?)$/i, '').replace(/[_]+/g, ' ').trim().slice(0, 60) || 'Bot'; };
 function exAnchors(html) {   // every link on a page, with its visible text
-  const out = []; const re = /<a\b[^>]*?href\s*=\s*["']([^"'#]+)["'][^>]*>([\s\S]{0,120}?)<\/a>/gi; let m;
-  while ((m = re.exec(html)) && out.length < 400) out.push({ href: m[1].trim(), text: m[2].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() });
+  const out = []; const re = /<a\b[^>]*?href\s*=\s*["']([^"'#]+)["'][^>]*>([\s\S]{0,160}?)<\/a>/gi; let m;
+  while ((m = re.exec(html)) && out.length < 600) out.push({ href: m[1].trim().replace(/&amp;/g, '&'), text: m[2].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() });
   return out;
 }
 function exRewrite(u) {   // turn share/preview links into direct file links
@@ -261,65 +299,113 @@ function exRewrite(u) {   // turn share/preview links into direct file links
 }
 const exGithubRepo = u => { const m = u.hostname.toLowerCase() === 'github.com' && /^\/([\w.-]+)\/([\w.-]+)\/?$/.exec(u.pathname); return m ? [m[1], m[2]] : null; };
 const exHub = h => /(^|\.)(github\.com|githubusercontent\.com|drive\.google\.com|dropbox\.com|gitlab\.com|bitbucket\.org)$/.test(h);
-const exWanted = t => /bot|xml|download|free|librar|strateg|dbot|deriv|template|robot/i.test(t);
+const exWanted = t => /bot|xml|download|free|librar|strateg|dbot|template|robot|collection|catalog|store|market|premium|vip|signal|page[=\/-]?\d|p=\d/i.test(t);
+const exAsset = p => /\.(png|jpe?g|gif|svg|webp|ico|css|js|pdf|mp4|mp3|zip|woff2?|ttf|map)(\?|$)/i.test(p);
+const exNoise = u => /\/(sitemap|feed|rss|opensearch|crossdomain|browserconfig)[^/]*\.xml/i.test(u) || /\/(wp-json|xmlrpc|cdn-cgi)\b/i.test(u);
 // EX_END
 async function extractBots(request, env, headers) {
   if (!(await checkToken(request, env))) return json({ error: 'unauthorized' }, 401, headers);
   let body = {}; try { body = await request.json(); } catch { /* bad json */ }
   const start = exSafeUrl(typeof body.url === 'string' ? body.url.slice(0, 300) : '');
   if (!start) return json({ error: 'bad_url' }, 400, headers);
-  const page = await exGet(start, EX_PAGE_MAX);
-  if (!page) return json({ error: 'site_unreachable' }, 502, headers);
-  const bots = [], seen = new Set(), cands = new Map();   // cands: absolute url -> true
-  let total = 0, scripts = 0;
+  const ctx = { budget: Math.max(10, Math.min(900, Number(env.EX_SUBREQUESTS) || 44)), exhausted: false, fetched: new Set() };
+  const bots = [], keys = new Map(), pagesSeen = new Set(), queued = new Set(), todo = [];   // todo: absolute file/page urls still to look at
+  let total = 0, partial = 0, scripts = 0, pageCount = 0;
   const addBot = (xml, name, from) => {
-    const key = xml.length + ':' + xml.slice(0, 80) + xml.slice(-80);
-    if (seen.has(key) || bots.length >= EX_BOTS_MAX || total + xml.length > EX_TOTAL_MAX) return;
-    seen.add(key); total += xml.length; bots.push({ ...exInfo(xml, name), file: name.replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-').slice(0, 60) + '.xml', from, size: xml.length, xml });
+    xml = xml.trim(); const key = xml.length + ':' + xml.slice(0, 120) + xml.slice(-120), chk = exCheck(xml);
+    if (keys.has(key) || bots.length >= EX_BOTS_MAX || total + xml.length > EX_TOTAL_MAX) return;
+    keys.set(key, true); total += xml.length;
+    bots.push({ ...exInfo(xml, name), file: name.replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-').slice(0, 60) + '.xml', from, size: xml.length, xml, complete: chk.complete, wellFormed: chk.wellFormed, missing: chk.missing });
   };
-  const addRefs = (text, bases) => {
-    for (const ref of exRefs(text)) for (const base of bases) {
-      try { const u = exSafeUrl(new URL(ref, base).href); if (u) cands.set(u.href, true); } catch { /* skip */ }
-    }
-  };
+  const queue = (href, base, front) => { try { let u = exSafeUrl(new URL(href, base).href); if (!u) return; u = exRewrite(u); if (!u || exNoise(u.href) || queued.has(u.href) || ctx.fetched.has(u.href)) return; queued.add(u.href); front ? todo.unshift(u.href) : todo.push(u.href); } catch { /* skip */ } };
   const handle = (src, text, bases) => {
-    if (exLooksLikeBot(text.trim())) { addBot(text.trim(), exNameFrom(src.pathname), src.hostname); return; }
-    exInline(text).forEach((xml, i) => addBot(xml, exNameFrom(src.pathname) + ' ' + (i + 1), src.hostname));
-    addRefs(text, bases);
+    const t = text.trim();
+    if (exIsXmlBot(t)) { addBot(t, exNameFrom(src.pathname), src.hostname); return; }
+    const r = exInline(text); partial += r.partial;
+    r.found.forEach((xml, i) => addBot(xml, exNameFrom(src.pathname) + (r.found.length > 1 ? ' ' + (i + 1) : ''), src.hostname));
+    for (const ref of exRefs(text)) for (const b of bases) queue(ref, b, /\.xml(\?|$)/i.test(ref));
   };
-  handle(page.url, page.text, [page.url.href]);
-  // same-site scripts and the usual bot lists: bots are often written into app scripts or listed in a JSON file
-  const origin = page.url.origin, extra = [];
-  for (const s of exLinks(page.text)) { try { const u = exSafeUrl(new URL(s, page.url.href).href); if (u && u.origin === origin) extra.push(u); } catch { /* skip */ } }
-  for (const p of ['bots.json', 'bots-src/bots.json', 'bots/index.json', 'api/bots']) { try { const u = exSafeUrl(new URL(p, page.url.href).href); if (u && u.origin === origin) extra.push(u); } catch { /* skip */ } }
-  const got = await Promise.all(extra.slice(0, 16).map(u => exGet(u, EX_PAGE_MAX)));
-  got.forEach(r => { if (r) { scripts++; handle(r.url, r.text, [r.url.href, page.url.href]); } });
-  // follow the page's own links that look like bot pages (one level deep), and pick up links to GitHub, Google Drive and Dropbox
-  const anchors = exAnchors(page.text), pages = [], hubs = [], repos = new Set();
-  for (const a of anchors) {
-    let u = null; try { u = exSafeUrl(new URL(a.href, page.url.href).href); } catch { /* skip */ }
-    if (!u) continue;
-    if (u.origin === origin && exWanted(a.href + ' ' + a.text) && !/\.(png|jpe?g|gif|svg|webp|css|js|pdf|mp4|zip)(\?|$)/i.test(u.pathname) && pages.length < 8 && !pages.some(p => p.href === u.href) && u.href !== page.url.href) pages.push(u);
-    else if (exHub(u.hostname.toLowerCase()) && hubs.length < 40) {
-      const repo = exGithubRepo(u); if (repo) repos.add(repo.join('/')); else hubs.push(exRewrite(u));
+  // "Search more": the browser hands back the addresses that were not reached last time
+  const given = Array.isArray(body.queue) ? body.queue.slice(0, 300).map(x => exSafeUrl(String(x))).filter(Boolean) : [];
+  let origin = start.origin, landing = null;
+  if (given.length) { given.forEach(u => queue(u.href, start.href)); }
+  else {
+    landing = await exGet(start, EX_PAGE_MAX, ctx);
+    if (!landing) return json({ error: 'site_unreachable' }, 502, headers);
+    origin = landing.url.origin; pagesSeen.add(landing.url.href); pageCount++;
+    handle(landing.url, landing.text, [landing.url.href]);
+    // 1) the sitemap tells us every page on the site
+    const sm = await exGet(exSafeUrl(origin + '/sitemap.xml'), 600000, ctx), smPages = [];
+    if (sm && /<(urlset|sitemapindex)/i.test(sm.text)) {
+      let locs = [...sm.text.matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/gi)].map(m => m[1].replace(/&amp;/g, '&'));
+      if (/<sitemapindex/i.test(sm.text)) {
+        const subs = locs.filter(l => /post|page|bot|download|product|free|strateg/i.test(l)).slice(0, 2);
+        for (const s of subs) { const r = await exGet(exSafeUrl(s), 600000, ctx); if (r) locs = locs.concat([...r.text.matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/gi)].map(m => m[1].replace(/&amp;/g, '&'))); }
+      }
+      locs.forEach(l => { const u = exSafeUrl(l); if (u && u.origin === origin && exWanted(u.pathname) && !exAsset(u.pathname) && !exNoise(u.href)) smPages.push(u.href); });
     }
+    // 2) the landing page's own links that look like bot lists, plus the sitemap's
+    const pages = [];
+    const addPage = (href, base) => { try { const u = exSafeUrl(new URL(href, base).href); if (u && u.origin === origin && !exAsset(u.pathname) && !pagesSeen.has(u.href) && !pages.includes(u.href) && pages.length < 14) pages.push(u.href); } catch { /* skip */ } };
+    const hubs = [], repos = new Set();
+    for (const a of exAnchors(landing.text)) {
+      let u = null; try { u = exSafeUrl(new URL(a.href, landing.url.href).href); } catch { /* skip */ }
+      if (!u) continue;
+      if (u.origin === origin) { if (exWanted(a.href + ' ' + a.text)) addPage(a.href, landing.url.href); }
+      else if (exHub(u.hostname.toLowerCase())) { const repo = exGithubRepo(u); if (repo) repos.add(repo.join('/')); else if (hubs.length < 40) hubs.push(u.href); }
+    }
+    smPages.slice(0, 10).forEach(l => addPage(l, origin));
+    if (pages.length < 2) ['/free-bots', '/bots', '/freebots', '/downloads', '/deriv-bots', '/strategies'].forEach(p => addPage(p, origin));   // nothing obvious linked: try the usual places
+    // 3) read those pages; their links lead one level further (page 2, 3 ... of a list, or a single bot's page)
+    const got = (await Promise.all(pages.slice(0, 9).map(h => exGet(exSafeUrl(h), EX_PAGE_MAX, ctx)))).filter(Boolean), more = [];
+    got.forEach(r => { pagesSeen.add(r.url.href); pageCount++; handle(r.url, r.text, [r.url.href]); for (const a of exAnchors(r.text)) { try { const u = exSafeUrl(new URL(a.href, r.url.href).href); if (!u) continue; if (u.origin === origin && exWanted(a.href + ' ' + a.text) && !exAsset(u.pathname) && !pagesSeen.has(u.href) && !pages.includes(u.href) && more.length < 8) more.push(u.href); else if (exHub(u.hostname.toLowerCase())) { const repo = exGithubRepo(u); if (repo) repos.add(repo.join('/')); else if (hubs.length < 60) hubs.push(u.href); } } catch { /* skip */ } } });
+    pages.slice(9).concat(more).forEach(h => queue(h, origin));
+    // 4) scripts and JSON data of the pages read so far: modern sites keep their bot lists there
+    const scriptSet = new Set(), allTexts = [landing, ...got];
+    allTexts.forEach(r => exScripts(r.text).forEach(s => { try { const u = exSafeUrl(new URL(s, r.url.href).href); if (u && u.origin === origin) scriptSet.add(u.href); } catch { /* skip */ } }));
+    ['bots.json', 'bots-src/bots.json', 'bots/index.json', 'api/bots', 'data/bots.json'].forEach(p => { const u = exSafeUrl(origin + '/' + p); if (u) scriptSet.add(u.href); });
+    const sgot = (await Promise.all([...scriptSet].slice(0, 10).map(h => exGet(exSafeUrl(h), EX_PAGE_MAX, ctx)))).filter(Boolean), chunkUrls = [];
+    sgot.forEach(r => { scripts++; handle(r.url, r.text, [r.url.href, landing.url.href]); if (/\.js(\?|$)/i.test(r.url.pathname)) exChunks(r.text).forEach(c => { try { const u = exSafeUrl(new URL(c, r.url.href).href); if (u && u.origin === origin && !scriptSet.has(u.href) && chunkUrls.length < 8) chunkUrls.push(u.href); } catch { /* skip */ } }); });
+    (await Promise.all(chunkUrls.map(h => exGet(exSafeUrl(h), EX_PAGE_MAX, ctx)))).filter(Boolean).forEach(r => { scripts++; handle(r.url, r.text, [r.url.href, landing.url.href]); });
+    // 5) GitHub repositories: list every .xml file in them
+    for (const full of [...repos].slice(0, 3)) {
+      const t = await exGet(exSafeUrl('https://api.github.com/repos/' + full + '/git/trees/HEAD?recursive=1'), EX_PAGE_MAX, ctx);
+      if (!t) continue;
+      try { (JSON.parse(t.text).tree || []).filter(f => /\.xml$/i.test(f.path) && f.type === 'blob').slice(0, 60).forEach(f => queue('https://raw.githubusercontent.com/' + full + '/HEAD/' + f.path.split('/').map(encodeURIComponent).join('/'), origin)); } catch { /* not json */ }
+    }
+    hubs.forEach(h => queue(h, origin));
   }
-  (await Promise.all(pages.map(u => exGet(u, EX_PAGE_MAX)))).forEach(r => { if (r) { scripts++; handle(r.url, r.text, [r.url.href]); } });
-  for (const full of [...repos].slice(0, 3)) {   // a GitHub repository: list every .xml file in it
-    const t = await exGet(exSafeUrl('https://api.github.com/repos/' + full + '/git/trees/HEAD?recursive=1'), EX_PAGE_MAX);
-    if (!t) continue;
-    try { (JSON.parse(t.text).tree || []).filter(f => /\.xml$/i.test(f.path) && f.type === 'blob').slice(0, 40).forEach(f => cands.set('https://raw.githubusercontent.com/' + full + '/HEAD/' + f.path.split('/').map(encodeURIComponent).join('/'), true)); } catch { /* not json */ }
+  // 6) fetch what was queued: bot files first, then pages and data files, in small parallel batches until the budget is used
+  const rank = h => /\.xml(\?|$)/i.test(h) ? 0 : /\.json(\?|$)/i.test(h) ? 1 : 2;
+  while (todo.length && ctx.budget > 0 && bots.length < EX_BOTS_MAX) {
+    todo.sort((a, b) => rank(a) - rank(b));
+    const batch = todo.splice(0, Math.min(8, ctx.budget));
+    const res = await Promise.all(batch.map(h => exGet(exSafeUrl(h), /\.xml(\?|$)/i.test(h) ? EX_XML_MAX : EX_PAGE_MAX, ctx)));
+    res.forEach(r => { if (!r) return; if (/\.(html?|php|aspx?)$|\/[^./]*$/i.test(r.url.pathname) && !/\.(xml|json)$/i.test(r.url.pathname)) pageCount++; handle(r.url, r.text, [r.url.href]); });
   }
-  hubs.forEach(u => { if (u) cands.set(u.href, true); });
-  // fetch every .xml file that was found and keep the ones that are Deriv bots
-  const list = [...cands.keys()].map(k => { const u = exSafeUrl(k); const r = u && exRewrite(u); return r ? r.href : null; }).filter(Boolean).filter(u => !/\/(sitemap|feed|rss|opensearch|crossdomain|browserconfig)[^/]*\.xml/i.test(u)).slice(0, 120);
-  for (let i = 0; i < list.length; i += 8) {
-    const files = await Promise.all(list.slice(i, i + 8).map(u => exGet(exSafeUrl(u), EX_XML_MAX)));
-    files.forEach(r => { if (r && exLooksLikeBot(r.text.trim())) addBot(r.text.trim(), exNameFrom(r.url.pathname), r.url.hostname); });
-  }
-  return json({ ok: true, site: page.url.origin, bots, checked: { files: list.length, scripts } }, 200, headers);
+  bots.sort((a, b) => Number(b.complete) - Number(a.complete));
+  const remaining = todo.slice(0, 200);
+  return json({ ok: true, site: origin, bots, remaining, exhausted: ctx.exhausted || remaining.length > 0, checked: { pages: pageCount, scripts, files: ctx.fetched.size, partial } }, 200, headers);
 }
 
+// ---- ITC EA download: the team gives a buyer an authorization code in the community; the right code unlocks the download link ----
+// Set two secrets on the Worker: EA_AUTH_CODES (one or more codes, separated by commas or new lines) and EA_DOWNLOAD_URL (the https link to the EA package).
+// Delete a code from EA_AUTH_CODES to stop it working. The link is only ever sent after a correct code, and wrong guesses are limited per person.
+async function eaLicense(request, env, headers) {
+  if (!env.EA_AUTH_CODES || !env.EA_DOWNLOAD_URL) return json({ error: 'not_ready' }, 503, headers);
+  let body = {}; try { body = await request.json(); } catch { /* bad json */ }
+  const code = typeof body.code === 'string' ? body.code.trim().slice(0, 64) : '';
+  if (!code) return json({ error: 'missing_code' }, 400, headers);
+  const ip = request.headers.get('CF-Connecting-IP') || 'unknown', key = 'ea:lic:' + await mt5Sha(ip) + ':' + Math.floor(Date.now() / 600000);
+  const tries = env.ITC_KV ? Number(await env.ITC_KV.get(key)) || 0 : 0;
+  if (tries >= 8) return json({ error: 'too_many' }, 429, headers);
+  const given = await mt5Sha(code); let ok = false;
+  for (const v of String(env.EA_AUTH_CODES).split(/[\n,]+/).map(x => x.trim()).filter(Boolean)) if (await mt5Sha(v) === given) ok = true;   // compare fingerprints, never the codes themselves
+  if (!ok) { if (env.ITC_KV) await env.ITC_KV.put(key, String(tries + 1), { expirationTtl: 700 }); return json({ error: 'wrong_code' }, 403, headers); }
+  const link = String(env.EA_DOWNLOAD_URL).trim();
+  if (!/^https:\/\//i.test(link)) return json({ error: 'not_ready' }, 503, headers);
+  return json({ ok: true, url: link, file: String(env.EA_FILE_NAME || 'ITC-EA.ex5').slice(0, 80) }, 200, headers);
+}
 // ---- Deriv API proxy: the browser talks to this Worker, never directly to api.derivws.com (avoids CORS problems) ----
 async function derivProxy(request, headers, kind) {
   const auth = request.headers.get('Authorization') || '';
@@ -429,7 +515,7 @@ function allowedOrigins(env) { const s = new Set([DEFAULT_ORIGIN]); const e = no
 const ITC_MT5_TAG = 'ITC-Sniper';
 const ITC_MT5_MAGIC = 860086;
 // Strict allow-list: the client can select only these Deriv CFD instruments.
-const ITC_MT5_ALLOWED_SYMBOLS = new Set(['XAUUSD', 'BTCUSD', 'GBPUSD', 'Volatility 75 (1s) Index', 'Volatility 100 Index']);
+const ITC_MT5_ALLOWED_SYMBOLS = new Set(['XAUUSD', 'BTCUSD', 'ETHUSD', 'EURUSD', 'GBPUSD', 'USDJPY', 'Volatility 25 (1s) Index', 'Volatility 50 (1s) Index', 'Volatility 75 (1s) Index', 'Volatility 100 (1s) Index', 'Volatility 100 Index']);
 const itcMt5SpecCache = new Map();
 // A position/deal belongs to ITC EA if it carries our magic number or our comment tag (brokers sometimes rewrite one of them).
 const itcMt5Mine = x => Number(x && x.magic) === ITC_MT5_MAGIC || String((x && x.comment) || '').startsWith(ITC_MT5_TAG);
@@ -611,8 +697,8 @@ async function mt5Route(request, env, headers, path) {
       const q = await request.json().catch(() => ({}));
       const pairs = [...new Set((Array.isArray(q.pairs) ? q.pairs : ['XAU']).map(String).filter(x => EA_PAIRS[x]))].slice(0, 5);
       if (!pairs.length) throw new Error('Choose at least one market for the 24/7 EA.');
-      const riskPct = Math.min(30, Math.max(1, Number(q.riskPct) || 20));
-      const job = { v: 1, accountId, login: session.login, pairs, riskPct, status: 'running', startedAt: Date.now(), startEquity: 0, fails: 0, opened: 0, note: 'Starting · the first check happens within a minute', bias: {}, specs: {}, snap: null, lastRun: 0, lockUntil: 0 };
+      const riskPct = Math.min(30, Math.max(1, Number(q.riskPct) || 20)), tf = EA_TF_CHOICES.includes(Number(q.tf)) ? Number(q.tf) : 3600;
+      const job = { v: 1, tf, accountId, login: session.login, pairs, riskPct, status: 'running', startedAt: Date.now(), startEquity: 0, fails: 0, opened: 0, note: 'Starting on the ' + EA_TF_NAME[tf] + ' timeframe · the first check happens within a minute', bias: {}, specs: {}, snap: null, lastRun: 0, lockUntil: 0 };
       await env.ITC_KV.put(await eaJobKey(session.mappingKey), JSON.stringify(job));
       return json({ ok: true, status: 'running', note: eaStatusText(job), pairs }, 200, headers);
     }
@@ -648,12 +734,14 @@ async function mt5Route(request, env, headers, path) {
 // indicator wants, and opens small positions (each with its own TP and SL) inside the risk budget. Positions are never
 // closed by the runner: they stay until their own take profit / stop loss, or until you press Close all.
 // EA_BEGIN
-const EA_PAIRS = {
-  XAU: { sym: 'frxXAUUSD', mt5: 'XAUUSD', short: 'XAU/USD' }, BTC: { sym: 'cryBTCUSD', mt5: 'BTCUSD', short: 'BTC/USD' },
-  GBP: { sym: 'frxGBPUSD', mt5: 'GBPUSD', short: 'GBP/USD' }, V75: { sym: '1HZ75V', mt5: 'Volatility 75 (1s) Index', short: 'V75 (1s)' },
-  V100: { sym: 'R_100', mt5: 'Volatility 100 Index', short: 'V100' }
+const EA_PAIRS = {   // the 24/7 server runner (USD/JPY stays in the app only: its yen quote needs its own risk maths)
+  XAU: { sym: 'frxXAUUSD', mt5: 'XAUUSD', short: 'XAU/USD' }, BTC: { sym: 'cryBTCUSD', mt5: 'BTCUSD', short: 'BTC/USD' }, ETH: { sym: 'cryETHUSD', mt5: 'ETHUSD', short: 'ETH/USD' },
+  EUR: { sym: 'frxEURUSD', mt5: 'EURUSD', short: 'EUR/USD' }, GBP: { sym: 'frxGBPUSD', mt5: 'GBPUSD', short: 'GBP/USD' },
+  V25: { sym: '1HZ25V', mt5: 'Volatility 25 (1s) Index', short: 'V25 (1s)' }, V50: { sym: '1HZ50V', mt5: 'Volatility 50 (1s) Index', short: 'V50 (1s)' },
+  V75: { sym: '1HZ75V', mt5: 'Volatility 75 (1s) Index', short: 'V75 (1s)' }, V100: { sym: '1HZ100V', mt5: 'Volatility 100 (1s) Index', short: 'V100 (1s)' }
 };
-const EA_TFS = [3600, 1800];                // the bot trades on 1H and 30m signals only
+const EA_TFS = [3600, 1800];                // jobs started before the timeframe picker used both of these
+const EA_TF_CHOICES = [300, 900, 1800, 3600, 14400], EA_TF_NAME = { 300: '5m', 900: '15m', 1800: '30m', 3600: '1H', 14400: '4H' };   // a job now trades ONE timeframe, chosen by the person
 const EA_MAX_OPEN_PER_RUN = 6, EA_FAIL_LIMIT = 3, EA_MAX_DRAWDOWN = 25;
 const eaAtr = (cs, n = 14) => { let s = 0, k = 0; for (let i = Math.max(1, cs.length - n); i < cs.length; i++) { const p = cs[i - 1], c = cs[i]; s += Math.max(c.h - c.l, Math.abs(c.h - p.c), Math.abs(c.l - p.c)); k++; } return k ? s / k : 0; };
 function eaPivots(cs, k = 3) {
@@ -708,9 +796,10 @@ function eaSignalAt(cs, j) {   // the same BUY/SELL signal as the chart in the a
   return { ...best, sl: price - (buy ? 1 : -1) * d, i: j, t: c.t, price, atr };
 }
 function eaEma(cs, n) { const k = 2 / (n + 1); let e = cs[0].c; for (let i = 1; i < cs.length; i++) e = cs[i].c * k + e * (1 - k); return e; }
-// Direction for one market: the newest still-valid 1H signal, else 30m, else a clean EMA trend. null = wait for a better moment.
-function eaBias(feed1h, feed30) {
-  for (const [arr, tf] of [[feed1h, 3600], [feed30, 1800]]) {
+// Direction for one market on the chosen timeframe: the newest still-valid signal, else a clean EMA trend. null = wait for a better moment.
+// `feeds` is a list of [candles, timeframe]; a new job passes exactly one, an old job still passes 1H then 30m.
+function eaBias(feeds) {
+  for (const [arr, tf] of feeds) {
     if (!arr || arr.length < 45) continue;
     const price = arr[arr.length - 1].c, last = arr.length - 2;
     for (let j = last; j >= Math.max(40, last - 5); j--) {
@@ -721,7 +810,7 @@ function eaBias(feed1h, feed30) {
       return { side: s.side, why: s.why, tf, t: s.t, atr: s.atr, price };
     }
   }
-  for (const [arr, tf] of [[feed1h, 3600], [feed30, 1800]]) {
+  for (const [arr, tf] of feeds) {
     if (!arr || arr.length < 55) continue;
     const closed = arr.slice(0, -1), c = arr[arr.length - 1].c, e20 = eaEma(closed, 20), e50 = eaEma(closed, 50), atr = eaAtr(closed);
     if (!atr) continue;
@@ -764,7 +853,7 @@ async function eaFeed(requests) {   // one public Deriv connection for every mar
 const eaJobKey = async mappingKey => 'itc:ea:job:' + await mt5Sha(mappingKey);
 const eaStatusText = job => {
   if (job.status !== 'running') return job.note || 'Stopped';
-  const s = job.snap; return (job.note || 'Running') + (s ? ' · equity ' + Number(s.equity).toFixed(2) + ' ' + (s.currency || '') + ' · ' + s.open + ' open' : '');
+  const s = job.snap; return (job.note || 'Running') + (job.tf ? ' · ' + EA_TF_NAME[job.tf] + ' timeframe' : '') + (s ? ' · equity ' + Number(s.equity).toFixed(2) + ' ' + (s.currency || '') + ' · ' + s.open + ' open' : '');
 };
 async function eaRunJob(env, job, feed, budget) {
   const meta = (p, b) => { budget.used++; return mt5Meta(env, job.accountId, p, b); };
@@ -780,8 +869,7 @@ async function eaRunJob(env, job, feed, budget) {
   let opened = 0, waiting = [], noteParts = [];
   for (const pair of job.pairs) {
     if (opened >= EA_MAX_OPEN_PER_RUN || budget.used + 4 > budget.limit) break;
-    const def = EA_PAIRS[pair], f1 = feed[pair + ':3600'], f30 = feed[pair + ':1800'];
-    const bias = eaBias(f1, f30);
+    const def = EA_PAIRS[pair], bias = eaBias((job.tf ? [job.tf] : EA_TFS).map(tf => [feed[pair + ':' + tf], tf]));
     if (!bias) { waiting.push(def.short); continue; }
     if (!specs[pair] || Date.now() - specs[pair].at > 6 * 3600 * 1000) {
       try { const sp = await meta('/symbols/' + encodeURIComponent(def.mt5) + '/specification'); specs[pair] = { at: Date.now(), size: Number(sp.contractSize), min: Number(sp.minVolume), step: Number(sp.volumeStep), max: Number(sp.maxVolume), digits: sp.digits === undefined ? 5 : Number(sp.digits) }; }
@@ -830,7 +918,7 @@ async function eaRunAll(env, ctxLimit) {
   if (!jobs.length) return;
   jobs.sort((a, b) => (a.job.lastRun || 0) - (b.job.lastRun || 0));
   const need = new Map();
-  jobs.forEach(({ job }) => job.pairs.forEach(p => EA_TFS.forEach(tf => need.set(p + ':' + tf, { key: p + ':' + tf, sym: EA_PAIRS[p].sym, gran: tf }))));
+  jobs.forEach(({ job }) => job.pairs.forEach(p => (job.tf ? [job.tf] : EA_TFS).forEach(tf => need.set(p + ':' + tf, { key: p + ':' + tf, sym: EA_PAIRS[p].sym, gran: tf }))));
   let feed = {}; try { feed = await eaFeed([...need.values()]); } catch (e) { console.log('EA feed failed: ' + e.message); }
   const budget = { used: 1, limit: Number(env.EA_SUBREQUESTS) || 45 };
   for (const item of jobs) {
@@ -870,7 +958,7 @@ const itcWorker = {
     const url = new URL(request.url);
     if (url.pathname === '/' && request.method === 'GET') return json({ ok: true, service: 'itc-oauth-bridge', message: 'ITC backend is running. Open /health for details.' }, 200, headers);
     if (url.pathname === '/health' && request.method === 'GET') {
-      return json({ ok: true, service: 'itc-oauth-bridge', version: 109, ea_runner: true, reset_demo: true, allowed_origins: [...okSet], redirect_uri: isSet(env.REDIRECT_URI) ? env.REDIRECT_URI : '', client_id_set: isSet(env.DERIV_CLIENT_ID), configured: isSet(env.DERIV_CLIENT_ID) && isSet(env.REDIRECT_URI), admin: Boolean(env.ADMIN_PASSWORD), telegram: Boolean(env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID), kv: Boolean(env.ITC_KV), mt5: Boolean(env.METAAPI_TOKEN && env.ITC_KV), ai: isSet(env.ANTHROPIC_API_KEY) || Boolean(env.AI) }, 200, headers);
+      return json({ ok: true, service: 'itc-oauth-bridge', version: 111, ea_runner: true, ea_store: Boolean(env.EA_AUTH_CODES && env.EA_DOWNLOAD_URL), reset_demo: true, allowed_origins: [...okSet], redirect_uri: isSet(env.REDIRECT_URI) ? env.REDIRECT_URI : '', client_id_set: isSet(env.DERIV_CLIENT_ID), configured: isSet(env.DERIV_CLIENT_ID) && isSet(env.REDIRECT_URI), admin: Boolean(env.ADMIN_PASSWORD), telegram: Boolean(env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID), kv: Boolean(env.ITC_KV), mt5: Boolean(env.METAAPI_TOKEN && env.ITC_KV), ai: isSet(env.ANTHROPIC_API_KEY) || Boolean(env.AI) }, 200, headers);
     }
     if (url.pathname.startsWith('/mt5/')) return mt5Route(request, env, headers, url.pathname.slice(4));
     if (url.pathname === '/ai/bot' && request.method === 'POST') return aiBot(request, env, headers);
@@ -880,6 +968,7 @@ const itcWorker = {
     if (url.pathname === '/admin/login' && request.method === 'POST') return adminLogin(request, env, headers);
     if (url.pathname === '/admin/send' && request.method === 'POST') return adminSend(request, env, headers);
     if (url.pathname === '/admin/extract' && request.method === 'POST') return extractBots(request, env, headers);
+    if (url.pathname === '/ea/license' && request.method === 'POST') return eaLicense(request, env, headers);
     if (url.pathname === '/signals' && request.method === 'GET') {
       if (!(await checkToken(request, env))) return json({ error: 'unauthorized' }, 401, headers);
       try { return json({ ok: true, signals: await findSignals(env) }, 200, headers); } catch { return json({ error: 'scan_failed' }, 502, headers); }
@@ -930,3 +1019,5 @@ export default {
     }
   }
 };
+
+// ===== END OF ITC WORKER (if you do not see this line at the very bottom of the editor, the paste was cut off) =====

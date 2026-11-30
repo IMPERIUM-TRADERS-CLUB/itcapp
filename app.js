@@ -405,16 +405,16 @@
     const bot = importedBots[id];
     if (!bot) return;
     loadedImportedBot = id; try { resetParamSync(); } catch (_) {}
-    $('#marketSelect').value = bot.market;
-    $('#contractSelect').value = bot.contract;
+    $('#marketSelect').value = bot.market ?? '';
+    $('#contractSelect').value = bot.contract ?? '';
     setSharedMarket(bot.market);
-    $('#stakeInput').value = bot.stake;
-    $('#takeProfitInput').value = bot.tp;
-    $('#stopLossInput').value = bot.sl;
-    $('#maxRunsInput').value = bot.losses || 3;
-    $('#martingaleToggle').checked = bot.martingale;
+    $('#stakeInput').value = bot.stake ?? '';
+    $('#takeProfitInput').value = bot.tp ?? '';
+    $('#stopLossInput').value = bot.sl ?? '';
+    $('#maxRunsInput').value = bot.losses ?? '';
+    $('#martingaleToggle').checked = bot.martingale === true;
     $('#martingaleOptions').classList.toggle('hidden', !bot.martingale);
-    $('#multiplierInput').value = bot.multiplier;
+    $('#multiplierInput').value = bot.multiplier ?? '';
     $('#analysisBotSelect').value = id;
     try { updateExtras(); } catch (_) {}
   }
@@ -425,18 +425,22 @@
     if (!bot) return;
     loadedImportedBot = id; try { resetParamSync(); } catch (_) {}
     const desiredMarket = preserveSharedMarket ? ($('#analysisMarketSelect')?.value || $('#marketSelect').value) : bot.market;
-    $('#marketSelect').value = desiredMarket;
-    $('#contractSelect').value = bot.contract;
+    $('#marketSelect').value = desiredMarket ?? '';
+    $('#contractSelect').value = bot.contract ?? '';
     setSharedMarket(desiredMarket);
-    $('#stakeInput').value = bot.stake;
-    $('#takeProfitInput').value = bot.tp;
-    $('#stopLossInput').value = bot.sl;
-    $('#maxRunsInput').value = bot.losses || 3;
-    $('#martingaleToggle').checked = bot.martingale;
+    $('#stakeInput').value = bot.stake ?? '';
+    $('#takeProfitInput').value = bot.tp ?? '';
+    $('#stopLossInput').value = bot.sl ?? '';
+    $('#maxRunsInput').value = bot.losses ?? '';
+    $('#martingaleToggle').checked = bot.martingale === true;
     $('#martingaleOptions').classList.toggle('hidden', !bot.martingale);
-    $('#multiplierInput').value = bot.multiplier;
+    $('#multiplierInput').value = bot.multiplier ?? '';
     $('#analysisBotSelect').value = id;
     try { updateExtras(); } catch (_) {}
+    if (bot.side && $('#xSide')) $('#xSide').value = bot.side;
+    if (bot.digit !== null && bot.digit !== undefined && $('#xDigit')) $('#xDigit').value = String(bot.digit);
+    if (bot.entryDigit !== null && bot.entryDigit !== undefined && $('#xEntry')) $('#xEntry').value = String(bot.entryDigit);
+    if (bot.duration !== null && bot.duration !== undefined && $('#xDuration') && [...$('#xDuration').options].some(option => option.value === String(bot.duration))) $('#xDuration').value = String(bot.duration);
     const blocks = [
       ['When bot is run', 'START'],
       ['Check last digit / original XML conditions', 'CONDITION'],
@@ -458,7 +462,9 @@
     if (navigateToBuilder) {
       navigate('botbuilder'); setBB('itc'); setBuilderMode();
     }
-    showToast(visualImported ? `${bot.name} loaded into Blockly. Inspect the imported blocks before testing.` : `${bot.name} settings loaded. The XML remains bundled; Blockly import needs attention.`);
+    showToast(bot.importedXml
+      ? (visualImported ? `${bot.name} loaded. Its full XML is saved, but ITC does not live-execute arbitrary imported XML; review all settings first.` : `${bot.name} is saved, but Blockly could not load this XML. ITC does not live-execute arbitrary imported XML.`)
+      : (visualImported ? `${bot.name} loaded into Blockly. Inspect the imported blocks before testing.` : `${bot.name} settings loaded. The XML remains bundled; Blockly import needs attention.`));
   }
 
   function applyBotFilters() {
@@ -883,17 +889,21 @@
     if (load) { loadImportedBot(load.dataset.loadPersonalBot, true); return; }
   });
   $('#personalBotUpload')?.addEventListener('change', async event => {
-    const file = event.target.files && event.target.files[0];
-    if (!file) return;
+    const files = Array.from(event.target.files || []);
+    if (!files.length) return;
     try {
-      const xml = await file.text();
-      if (!/<xml[\s>]/i.test(xml) || !/<block\b/i.test(xml)) throw new Error('This file does not look like a Deriv Blockly XML bot.');
-      let imported = false;
-      try { imported = Boolean(window.ITC_BLOCKLY?.importXml(xml)); } catch (err) { console.error(err); }
-      navigate('botbuilder'); setBB('itc'); setBuilderMode();
-      addLog(`Imported personal XML: ${file.name} · ${imported ? 'loaded into Blockly editor' : 'read successfully; check Blockly compatibility'}`, 'IMPORTED');
-      showToast(imported ? `${file.name} loaded into Blockly. Review it and test in demo only.` : 'XML selected. The editor could not fully load it; check Deriv Blockly compatibility.');
-    } catch (err) { showToast(err.message || 'Could not read this XML file.'); }
+      if (!window.ITC_BOTS || !window.ITC_BOTS.importXmlFiles) throw new Error('The bot library is still loading. Try importing again in a moment.');
+      const result = await window.ITC_BOTS.importXmlFiles(files);
+      const imported = result && result.imported || [];
+      const skipped = result && result.skipped || [];
+      if (imported.length) {
+        window.ITC_APP.loadBot(imported[0].id);
+        addLog(`Saved ${imported.length} XML bot${imported.length === 1 ? '' : 's'} to My Bots · first bot: ${imported[0].name}`, 'IMPORTED');
+      }
+      if (!imported.length && skipped.length) showToast(`No bots were imported. ${skipped[0]}`);
+      else if (imported.length && skipped.length) showToast(`${imported.length} bot${imported.length === 1 ? '' : 's'} saved to My Bots; ${skipped.length} file${skipped.length === 1 ? '' : 's'} skipped. ${skipped[0]}`);
+      else if (imported.length) showToast(`${imported.length} XML bot${imported.length === 1 ? '' : 's'} saved to My Bots. Full XML preserved; review the detected settings before use.`);
+    } catch (err) { showToast(err.message || 'Could not import the selected XML files.'); }
     event.target.value = '';
   });
 

@@ -9,12 +9,181 @@
   const toast = t => window.ITC_APP && window.ITC_APP.showToast(t);
   const store = () => (window.ITC_BOT_XML = window.ITC_BOT_XML || {});
   let library = [], custom = [];
+  let customIdSequence = 0;
   const readCustom = () => { try { return JSON.parse(localStorage.getItem(LS)) || []; } catch (_) { return []; } };
   const writeCustom = () => { try { localStorage.setItem(LS, JSON.stringify(custom)); return true; } catch (_) { return false; } };
 
+  const finiteOrNull = value => value === null || value === undefined || value === '' ? null : (Number.isFinite(Number(value)) ? Number(value) : null);
+  const symbolNames = {
+    R_10: 'Volatility 10 Index', R_25: 'Volatility 25 Index', R_50: 'Volatility 50 Index',
+    R_75: 'Volatility 75 Index', R_100: 'Volatility 100 Index',
+    '1HZ10V': 'Volatility 10 (1s) Index', '1HZ25V': 'Volatility 25 (1s) Index',
+    '1HZ50V': 'Volatility 50 (1s) Index', '1HZ100V': 'Volatility 100 (1s) Index'
+  };
+  const contractByType = {
+    DIGITOVER: ['Over / Under', 'OVER'], DIGITUNDER: ['Over / Under', 'UNDER'],
+    DIGITMATCH: ['Matches / Differs', 'MATCH'], DIGITDIFF: ['Matches / Differs', 'DIFFER'],
+    DIGITEVEN: ['Even / Odd', 'EVEN'], DIGITODD: ['Even / Odd', 'ODD'],
+    CALL: ['Rise / Fall', 'RISE'], PUT: ['Rise / Fall', 'FALL'],
+    RUNHIGH: ['Only Ups / Only Downs', 'RUNHIGH'], RUNLOW: ['Only Ups / Only Downs', 'RUNLOW'],
+    BOTH: ['Only Ups / Only Downs', 'BOTH']
+  };
+  function parseXmlSettings(xml) {
+    if (/<!DOCTYPE|<!ENTITY/i.test(xml)) throw new Error('XML with document or entity declarations is not accepted.');
+    const doc = new DOMParser().parseFromString(xml, 'application/xml');
+    if (!doc.documentElement || doc.documentElement.localName !== 'xml' || doc.getElementsByTagName('parsererror').length) {
+      throw new Error('This file is not valid Blockly XML.');
+    }
+    const blocks = Array.from(doc.getElementsByTagName('block'));
+    if (!blocks.length) throw new Error('This XML has no Blockly blocks.');
+    const field = (block, name) => block && Array.from(block.children).find(child => child.localName === 'field' && child.getAttribute('name') === name) || null;
+    const fieldText = (block, name) => { const el = field(block, name); return el ? el.textContent.trim() : ''; };
+    const valueBlock = (block, name) => {
+      if (!block) return null;
+      const value = Array.from(block.children).find(child => child.localName === 'value' && child.getAttribute('name') === name);
+      if (!value) return null;
+      return Array.from(value.children).find(child => child.localName === 'block') ||
+        Array.from(value.children).find(child => child.localName === 'shadow') || null;
+    };
+    const first = type => blocks.find(block => block.getAttribute('type') === type) || null;
+    const symbolBlock = first('trade_definition_market');
+    const typeBlock = first('trade_definition_contracttype');
+    const optionBlock = first('trade_definition_tradeoptions');
+    const symbol = fieldText(symbolBlock, 'SYMBOL_LIST');
+    const tradeType = fieldText(typeBlock, 'TYPE_LIST').toUpperCase();
+    const [contract, side] = contractByType[tradeType] || [null, null];
+    const tradeDefinition = first('trade_definition');
+    const init = tradeDefinition && Array.from(tradeDefinition.children).find(child => child.localName === 'statement' && child.getAttribute('name') === 'INITIALIZATION');
+    const variables = new Map(Array.from(doc.getElementsByTagName('variable')).map(v => [v.getAttribute('id') || v.textContent.trim(), v.textContent.trim()]));
+    const assignments = new Map();
+    if (init) {
+      Array.from(init.getElementsByTagName('block')).filter(b => b.getAttribute('type') === 'variables_set').forEach(b => {
+        const target = field(b, 'VAR');
+        const key = target && (target.getAttribute('id') || target.textContent.trim());
+        if (key && !assignments.has(key)) assignments.set(key, valueBlock(b, 'VALUE'));
+      });
+    }
+    const resolveNumber = (block, seen = new Set()) => {
+      if (!block) return null;
+      const type = block.getAttribute('type');
+      if (type === 'math_number') return finiteOrNull(fieldText(block, 'NUM'));
+      if (type === 'variables_get') {
+        const variable = field(block, 'VAR');
+        const key = variable && (variable.getAttribute('id') || variable.textContent.trim());
+        if (!key || seen.has(key) || !assignments.has(key)) return null;
+        const next = new Set(seen); next.add(key);
+        return resolveNumber(assignments.get(key), next);
+      }
+      if (type === 'math_arithmetic') {
+        const a = resolveNumber(valueBlock(block, 'A'), seen), b = resolveNumber(valueBlock(block, 'B'), seen);
+        if (a === null || b === null) return null;
+        switch (fieldText(block, 'OP')) {
+          case 'ADD': return a + b;
+          case 'MINUS': return a - b;
+          case 'MULTIPLY': return a * b;
+          case 'DIVIDE': return b === 0 ? null : a / b;
+          case 'POWER': return a ** b;
+          default: return null;
+        }
+      }
+      if (type === 'math_single') {
+        const value = resolveNumber(valueBlock(block, 'NUM'), seen);
+        if (value === null) return null;
+        if (fieldText(block, 'OP') === 'NEG') return -value;
+        if (fieldText(block, 'OP') === 'ABS') return Math.abs(value);
+      }
+      return null;
+    };
+    const normalize = text => String(text || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    const namedValue = names => {
+      const wanted = names.map(normalize);
+      for (const [key, label] of variables) {
+        if (wanted.includes(normalize(label)) && assignments.has(key)) {
+          const value = resolveNumber(assignments.get(key));
+          if (value !== null) return value;
+        }
+      }
+      return null;
+    };
+    const amountBlock = valueBlock(optionBlock, 'AMOUNT');
+    const durationBlock = valueBlock(optionBlock, 'DURATION');
+    const predictionBlock = valueBlock(optionBlock, 'PREDICTION');
+    const stake = resolveNumber(amountBlock) ?? namedValue(['initial stake', 'stake']);
+    const takeProfit = namedValue(['target profit', 'take profit', 'profit target']);
+    const stopLoss = namedValue(['stop loss', 'maximum loss']);
+    const losses = namedValue(['consecutive loss limit', 'maximum consecutive losses', 'max losses', 'loss limit']);
+    const multiplier = namedValue(['loss multiplier', 'martingale multiplier', 'multiplier']);
+    const entryDigit = namedValue(['entry digit', 'entry']);
+    const prediction = resolveNumber(predictionBlock);
+    const duration = resolveNumber(durationBlock);
+    const durationType = fieldText(optionBlock, 'DURATIONTYPE_LIST').toLowerCase();
+    const durationUnit = ({ t: 'ticks', s: 'seconds', m: 'minutes', h: 'hours', d: 'days' })[durationType] || durationType;
+    const multiplierKey = Array.from(variables).find(([, label]) => ['loss multiplier', 'martingale multiplier', 'multiplier'].includes(normalize(label)))?.[0];
+    const hasMultiplierRule = multiplierKey && blocks.some(block => {
+      if (block.getAttribute('type') !== 'math_arithmetic' || fieldText(block, 'OP') !== 'MULTIPLY') return false;
+      return Array.from(block.getElementsByTagName('block')).some(n => {
+        if (n.getAttribute('type') !== 'variables_get') return false;
+        const v = field(n, 'VAR');
+        return v && (v.getAttribute('id') || v.textContent.trim()) === multiplierKey;
+      });
+    });
+    const martingale = multiplier === null ? null : (hasMultiplierRule ? multiplier > 1 : null);
+    const currency = fieldText(optionBlock, 'CURRENCY_LIST');
+    const detected = [];
+    if (symbol) detected.push('market ' + (symbolNames[symbol] || symbol));
+    if (contract) detected.push('contract ' + contract + (side ? ' (' + side.toLowerCase() + ')' : ''));
+    if (stake !== null) detected.push('stake ' + stake + (currency ? ' ' + currency : ''));
+    if (duration !== null) detected.push('duration ' + duration + (durationUnit ? ' ' + durationUnit : ''));
+    if (prediction !== null) detected.push('prediction ' + prediction);
+    if (takeProfit !== null) detected.push('take profit ' + takeProfit);
+    if (stopLoss !== null) detected.push('stop loss ' + stopLoss);
+    if (losses !== null) detected.push('loss limit ' + losses);
+    if (martingale !== null) detected.push(martingale ? 'martingale ×' + multiplier : 'martingale off');
+    const notIdentified = [];
+    if (!symbol) notIdentified.push('market');
+    if (!contract) notIdentified.push('contract type');
+    if (stake === null) notIdentified.push('stake');
+    if (duration === null) notIdentified.push('duration');
+    if (predictionBlock && prediction === null) notIdentified.push('dynamic prediction rule');
+    if (takeProfit === null) notIdentified.push('take-profit value');
+    if (stopLoss === null) notIdentified.push('stop-loss value');
+    if (losses === null) notIdentified.push('loss limit');
+    if (multiplier === null || martingale === null) notIdentified.push('martingale setting');
+    const settingsSummary = (detected.length ? 'Detected: ' + detected.join('; ') + '. ' : 'No common settings were identified automatically. ') +
+      (notIdentified.length ? 'Not identified automatically: ' + [...new Set(notIdentified)].join(', ') + '. ' : '') +
+      'The original XML is preserved. Review the strategy; ITC does not live-execute arbitrary imported XML.';
+    return {
+      symbol, market: symbolNames[symbol] || '',
+      contract, side, stake, tp: takeProfit, sl: stopLoss, losses,
+      martingale, multiplier, digit: prediction, entryDigit,
+      duration, durationUnit, currency, settingsSummary
+    };
+  }
+
   function register(bot) {
     if (!window.ITC_APP || !window.ITC_APP.bots) return;
-    window.ITC_APP.bots[bot.id] = { name: bot.name, market: bot.market || 'Volatility 100 (1s) Index', contract: bot.contract || 'Over / Under', stake: Number(bot.stake) || 1, tp: Number(bot.tp) || 10, sl: Number(bot.sl) || 10, losses: Number(bot.losses) || 3, martingale: Boolean(bot.martingale), multiplier: Number(bot.multiplier) || 2, symbol: bot.symbol || '', prediction: bot.description || '', xml: '' };
+    const importedXml = bot.importedXml === true;
+    const numberOr = (value, fallback) => {
+      if (value === null) return null;
+      const number = finiteOrNull(value);
+      return number === null ? fallback : number;
+    };
+    window.ITC_APP.bots[bot.id] = {
+      name: bot.name,
+      market: importedXml ? (bot.market || '') : (bot.market || 'Volatility 100 (1s) Index'),
+      contract: importedXml ? (bot.contract || '') : (bot.contract || 'Over / Under'),
+      stake: numberOr(bot.stake, importedXml ? null : 1),
+      tp: numberOr(bot.tp, importedXml ? null : 10),
+      sl: numberOr(bot.sl, importedXml ? null : 10),
+      losses: numberOr(bot.losses, importedXml ? null : 3),
+      martingale: importedXml ? (typeof bot.martingale === 'boolean' ? bot.martingale : null) : Boolean(bot.martingale),
+      multiplier: numberOr(bot.multiplier, importedXml ? null : 2),
+      symbol: bot.symbol || '', prediction: bot.description || '', side: bot.side || '',
+      digit: finiteOrNull(bot.digit), entryDigit: finiteOrNull(bot.entryDigit),
+      duration: finiteOrNull(bot.duration), durationUnit: bot.durationUnit || '',
+      importedXml, settingsSummary: bot.settingsSummary || '', sourceFile: bot.sourceFile || '',
+      xml: bot.xml || ''
+    };
   }
 
   // ---- card design: colourful, hoverable, only a Load bot button ----
@@ -24,6 +193,7 @@
     return '<article class="itc-bot" data-id="' + esc(bot.id) + '" style="--a1:' + c1 + ';--a2:' + c2 + '">'
       + '<header><span class="itc-bot-icon" aria-hidden="true">' + esc(bot.icon || '🤖') + '</span><h3>' + esc(bot.name) + '</h3></header>'
       + '<p class="itc-bot-desc">' + esc(bot.description || 'Ready to load on the Bot Builder canvas.') + '</p>'
+      + (bot.importedXml ? '<p class="itc-bot-desc"><strong>Imported XML:</strong> full file saved; check detected settings before use.</p>' : '')
       + '<div class="itc-bot-chips"><span>' + esc(bot.market || '') + '</span><span>' + esc(bot.contract || '') + '</span></div>'
       + '<footer><button class="itc-load" type="button" data-bot-load="' + esc(bot.id) + '">Load bot</button>' + (bot.custom ? '<button class="itc-remove" type="button" data-bot-rm="' + esc(bot.id) + '" aria-label="Remove bot">✕</button>' : '') + '</footer>'
       + '<div class="itc-bot-progress" aria-hidden="true"><i></i></div></article>';
@@ -85,10 +255,34 @@
     clearCustom() { custom.forEach(c => { delete store()[c.id]; if (window.ITC_APP) delete window.ITC_APP.bots[c.id]; }); custom = []; writeCustom(); render(); },
     addCustom(bot) {
       if (custom.length >= 20) { toast('You can keep up to 20 bots. Remove one first.'); return false; }
-      const entry = { icon: '🤖', market: 'Volatility 100 (1s) Index', contract: 'Over / Under', description: 'Built with the ITC AI Bot Maker.', ...bot, id: 'my_' + Date.now().toString(36), custom: true };
+      const entry = { icon: '🤖', market: 'Volatility 100 (1s) Index', contract: 'Over / Under', description: 'Built with the ITC AI Bot Maker.', ...bot, id: 'my_' + Date.now().toString(36) + '_' + (++customIdSequence).toString(36), custom: true };
       store()[entry.id] = entry.xml; custom.push(entry);
       if (!writeCustom()) { custom.pop(); delete store()[entry.id]; toast('Your browser has no space left to save this bot.'); return false; }
       register(entry); render(); return entry.id;
+    },
+    async importXmlFiles(files) {
+      const imported = [], skipped = [];
+      for (const file of Array.from(files || [])) {
+        if (custom.length >= 20) { skipped.push('The browser bot library is full (20 saved bots). Remove one and retry.'); break; }
+        if (!/\.xml$/i.test(file.name || '')) { skipped.push((file.name || 'File') + ': only .xml files are supported.'); continue; }
+        if (file.size > 512 * 1024) { skipped.push(file.name + ': file is over the 512 KB import limit.'); continue; }
+        try {
+          const xml = await file.text();
+          const settings = parseXmlSettings(xml);
+          const name = String(file.name || 'Imported bot').replace(/\.xml$/i, '').trim().slice(0, 60) || 'Imported bot';
+          const description = 'Imported from ' + file.name + '. ' + settings.settingsSummary;
+          const id = this.addCustom({
+            ...settings, name, description, sourceFile: file.name,
+            settingsSummary: settings.settingsSummary, importedXml: true, icon: '📄', xml
+          });
+          if (!id) { skipped.push(file.name + ': could not save it in this browser.'); continue; }
+          imported.push({ id, name, sourceFile: file.name, settingsSummary: settings.settingsSummary });
+        } catch (error) {
+          skipped.push((file.name || 'File') + ': ' + (error && error.message || 'could not import this XML.'));
+        }
+      }
+      render();
+      return { imported, skipped };
     }
   };
 

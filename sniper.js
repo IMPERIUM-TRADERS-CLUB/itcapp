@@ -7,14 +7,24 @@
   const WS_URL = 'wss://api.derivws.com/trading/v1/options/ws/public';
   // Public Deriv market-data symbols are separate from the exact MT5 Market Watch names.
   const PAIRS = {
-    XAU:  { sym: 'frxXAUUSD', mt5: 'XAUUSD', name: 'XAU/USD · Gold', short: 'XAU/USD', dec: 2, size: 100 },
-    BTC:  { sym: 'cryBTCUSD', mt5: 'BTCUSD', name: 'BTC/USD · Bitcoin', short: 'BTC/USD', dec: 2, size: 1 },
-    GBP:  { sym: 'frxGBPUSD', mt5: 'GBPUSD', name: 'GBP/USD · Forex', short: 'GBP/USD', dec: 5, size: 100000 },
-    V75:  { sym: '1HZ75V', mt5: 'Volatility 75 (1s) Index', name: 'Volatility 75 (1s)', short: 'V75 (1s)', dec: 2, size: 1 },
-    V100: { sym: 'R_100', mt5: 'Volatility 100 Index', name: 'Volatility 100', short: 'V100', dec: 2, size: 1 }
+    XAU:  { sym: 'frxXAUUSD', mt5: 'XAUUSD', name: 'XAU/USD · Gold', short: 'XAU/USD', sub: 'Gold', dec: 2, size: 100, cat: 'metal' },
+    BTC:  { sym: 'cryBTCUSD', mt5: 'BTCUSD', name: 'BTC/USD · Bitcoin', short: 'BTC/USD', sub: 'Bitcoin', dec: 2, size: 1, cat: 'crypto' },
+    ETH:  { sym: 'cryETHUSD', mt5: 'ETHUSD', name: 'ETH/USD · Ethereum', short: 'ETH/USD', sub: 'Ethereum', dec: 2, size: 1, cat: 'crypto' },
+    EUR:  { sym: 'frxEURUSD', mt5: 'EURUSD', name: 'EUR/USD · Forex', short: 'EUR/USD', sub: 'Euro / US Dollar', dec: 5, size: 100000, cat: 'fx' },
+    GBP:  { sym: 'frxGBPUSD', mt5: 'GBPUSD', name: 'GBP/USD · Forex', short: 'GBP/USD', sub: 'British Pound / US Dollar', dec: 5, size: 100000, cat: 'fx' },
+    JPY:  { sym: 'frxUSDJPY', mt5: 'USDJPY', name: 'USD/JPY · Forex', short: 'USD/JPY', sub: 'US Dollar / Japanese Yen', dec: 3, size: 100000, cat: 'fx', jpy: true },
+    V25:  { sym: '1HZ25V', mt5: 'Volatility 25 (1s) Index', name: 'Volatility 25 (1s)', short: 'V25 (1s)', sub: 'Volatility 25 (1s)', dec: 2, size: 1, cat: 'syn' },
+    V50:  { sym: '1HZ50V', mt5: 'Volatility 50 (1s) Index', name: 'Volatility 50 (1s)', short: 'V50 (1s)', sub: 'Volatility 50 (1s)', dec: 2, size: 1, cat: 'syn' },
+    V75:  { sym: '1HZ75V', mt5: 'Volatility 75 (1s) Index', name: 'Volatility 75 (1s)', short: 'V75 (1s)', sub: 'Volatility 75 (1s)', dec: 2, size: 1, cat: 'syn' },
+    V100: { sym: '1HZ100V', mt5: 'Volatility 100 (1s) Index', name: 'Volatility 100 (1s)', short: 'V100 (1s)', sub: 'Volatility 100 (1s)', dec: 2, size: 1, cat: 'syn' }
   };
-  const TFS = [['1D', 86400], ['4H', 14400], ['1H', 3600], ['30m', 1800], ['5m', 300], ['1m', 60]];
+  const MKT_GROUPS = [['Metals & crypto', ['XAU', 'BTC', 'ETH']], ['Forex', ['EUR', 'GBP', 'JPY']], ['Volatility · runs 24/7', ['V25', 'V50', 'V75', 'V100']]];
+  // forex and gold close for the weekend (about Friday 21:55 to Sunday 22:00 UTC); crypto and the volatility indices never close
+  function schedClosed(pair) { const c = PAIRS[pair] && PAIRS[pair].cat; if (c !== 'fx' && c !== 'metal') return false; const d = new Date(), day = d.getUTCDay(), h = d.getUTCHours() + d.getUTCMinutes() / 60; return day === 6 || (day === 5 && h >= 21.9) || (day === 0 && h < 22); }
+  const TFS = [['1m', 60], ['5m', 300], ['15m', 900], ['30m', 1800], ['1H', 3600], ['4H', 14400], ['1D', 86400]];
   const LS = 'itc.sniper.v1';
+  const LEGACY_SIGNAL_DRAW = false;   // the old per-signal pills / outcome lines are replaced by the Swing indicator; set true to bring them back
+  const ind = { on: (() => { try { return localStorage.getItem(LS + '.ind') !== '0'; } catch (_) { return true; } })() };
   const GREEN = '#22c55e', RED = '#ef4444', GOLD = '#f5c842';
 
   // ---------- page markup ----------
@@ -58,10 +68,91 @@
 #page-sniper .sn-scan-toggle input:checked+.sn-switch{background:#16a34a}
 #page-sniper .sn-scan-toggle input:checked+.sn-switch:after{left:18px}
 
-#page-sniper canvas{display:block;width:100%;height:min(66vh,560px);min-height:340px;touch-action:none;cursor:crosshair;background:#fff}
+#page-sniper canvas{display:block;width:100%;height:min(62vh,540px);min-height:320px;touch-action:pan-y;cursor:crosshair;background:#fff}
 #page-sniper .sn-ctl{position:absolute;bottom:28px;left:10px;display:flex;gap:5px;z-index:2}
 #page-sniper .sn-ctl button{width:32px;height:30px;border-radius:8px;border:1px solid #d4dbe5;background:#ffffffed;color:#273449;font:850 15px system-ui;cursor:pointer;padding:0;line-height:1;box-shadow:0 2px 6px #0f172a12}
 #page-sniper .sn-ctl button.wide{width:auto;padding:0 10px;font-size:11px}
+#page-sniper .sn-side{display:none}
+#page-sniper .sn-side button{width:34px;height:34px;border-radius:8px;border:1px solid #d4dbe5;background:#ffffffee;color:#434651;font:700 14px system-ui;cursor:pointer;padding:0;line-height:1;box-shadow:0 2px 6px #0f172a14}
+#page-sniper .sn-side button.on{background:#2962ff;border-color:#2962ff;color:#fff}
+#page-sniper .sn-pop{position:absolute;left:50px;top:66px;z-index:5;display:flex;flex-direction:column;min-width:176px;max-width:calc(100% - 64px);padding:5px;gap:2px;border:1px solid #d4dbe5;border-radius:10px;background:#fffffff5;box-shadow:0 10px 28px #0f172a30}
+#page-sniper .sn-pop[hidden]{display:none}
+#page-sniper .sn-pop button,#page-sniper .sn-pop label{display:flex;align-items:center;gap:8px;border:0;border-radius:6px;background:transparent;color:#131722;padding:9px 10px;text-align:left;font:650 12px system-ui;cursor:pointer;width:100%}
+#page-sniper .sn-pop button.on{background:#e3ebff;color:#1d4ed8}
+#page-sniper .sn-pop button:hover,#page-sniper .sn-pop label:hover{background:#f0f3fa}
+#page-sniper .sn-pop input{width:16px;height:16px;accent-color:#2962ff}
+
+#page-sniper .sn-wrap{display:flex;flex-direction:column}
+#page-sniper .sn-top{display:flex;align-items:center;gap:8px;padding:9px 10px 7px}
+#page-sniper .sn-mkt{flex:1;min-width:0;display:flex;align-items:center;gap:8px;height:38px;padding:0 11px;border:1px solid #d4dbe5;border-radius:10px;background:#f6f8fb;color:#131722;cursor:pointer;text-align:left}
+#page-sniper .sn-mkt-sym{font:800 14px system-ui;white-space:nowrap}
+#page-sniper .sn-mkt-nm{font:600 11px system-ui;color:#787b86;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+#page-sniper .sn-st{margin-left:auto;font:800 9px system-ui;letter-spacing:.04em;padding:3px 8px;border-radius:20px;background:#dcfce7;color:#15803d;white-space:nowrap}
+#page-sniper .sn-st.closed{background:#fef3c7;color:#b45309}
+#page-sniper .sn-caret{color:#787b86;font-size:11px}
+#page-sniper .sn-tools{display:flex;gap:5px;flex:none}
+#page-sniper .sn-tools button{width:38px;height:38px;border-radius:10px;border:1px solid #d4dbe5;background:#fff;color:#434651;font:700 15px system-ui;cursor:pointer;padding:0;line-height:1}
+#page-sniper .sn-tools button.on{background:#2962ff;border-color:#2962ff;color:#fff}
+#page-sniper .sn-tfs{display:flex;gap:4px;padding:2px 10px 8px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;border-bottom:1px solid #eceff4}
+#page-sniper .sn-tfs::-webkit-scrollbar{display:none}
+#page-sniper .sn-tfs button{flex:1 0 auto;min-width:44px;height:32px;padding:0 10px;border:0;border-radius:8px;background:transparent;color:#787b86;font:750 12px system-ui;cursor:pointer}
+#page-sniper .sn-tfs button.on{background:#2962ff;color:#fff;box-shadow:0 2px 8px #2962ff40}
+#page-sniper .sn-bar{display:flex;align-items:center;gap:6px;padding:7px 10px;border-top:1px solid #eceff4}
+#page-sniper .sn-bar-sp{flex:1}
+#page-sniper .sn-bar button{min-width:34px;height:32px;border-radius:8px;border:1px solid #d4dbe5;background:#fff;color:#434651;font:750 13px system-ui;cursor:pointer;padding:0 10px}
+#page-sniper .sn-bar button.chip{font-size:11px}
+#page-sniper .sn-bar button#snInd.on{background:#16a34a;border-color:#16a34a;color:#fff}
+#page-sniper .sn-sheet{position:absolute;z-index:6;left:8px;right:8px;top:52px;max-height:min(60vh,420px);overflow:auto;padding:6px;border:1px solid #d4dbe5;border-radius:12px;background:#fffffff7;box-shadow:0 14px 34px #0f172a33}
+#page-sniper .sn-sheet[hidden]{display:none}
+#page-sniper .sn-sheet .gh{padding:9px 10px 4px;font:800 10px system-ui;letter-spacing:.08em;text-transform:uppercase;color:#787b86}
+#page-sniper .sn-sheet button{display:flex;align-items:center;gap:10px;width:100%;padding:10px;border:0;border-radius:8px;background:transparent;color:#131722;text-align:left;cursor:pointer}
+#page-sniper .sn-sheet button.on{background:#e3ebff}
+#page-sniper .sn-sheet button:hover{background:#f0f3fa}
+#page-sniper .sn-sheet b{font:800 13px system-ui;min-width:78px}
+#page-sniper .sn-sheet span{font:600 11px system-ui;color:#787b86;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#page-sniper .sn-sheet i{font:800 9px system-ui;font-style:normal;padding:3px 8px;border-radius:20px;background:#dcfce7;color:#15803d}
+#page-sniper .sn-sheet i.closed{background:#fef3c7;color:#b45309}
+#page-sniper .sn-sheet p{margin:6px 10px 4px;font:600 10.5px/1.4 system-ui;color:#787b86}
+#page-sniper .sn-pop{left:auto;right:8px;top:52px}
+html[data-theme="dark"] #page-sniper .sn-mkt{background:#1e222d;border-color:#2a2e39;color:#d1d4dc}
+html[data-theme="dark"] #page-sniper .sn-st{background:rgba(74,222,128,.16);color:#4ade80}
+html[data-theme="dark"] #page-sniper .sn-st.closed{background:rgba(251,191,36,.16);color:#fbbf24}
+html[data-theme="dark"] #page-sniper .sn-tools button,html[data-theme="dark"] #page-sniper .sn-bar button{background:#1e222d;border-color:#2a2e39;color:#d1d4dc}
+html[data-theme="dark"] #page-sniper .sn-tools button.on{background:#2962ff;border-color:#2962ff;color:#fff}
+html[data-theme="dark"] #page-sniper .sn-bar button#snInd.on{background:#16a34a;border-color:#16a34a;color:#fff}
+html[data-theme="dark"] #page-sniper .sn-tfs,html[data-theme="dark"] #page-sniper .sn-bar{border-color:#2a2e39}
+html[data-theme="dark"] #page-sniper .sn-tfs button.on{background:#2962ff;color:#fff}
+html[data-theme="dark"] #page-sniper .sn-sheet{background:#1e222df7;border-color:#2a2e39}
+html[data-theme="dark"] #page-sniper .sn-sheet button{color:#d1d4dc}
+html[data-theme="dark"] #page-sniper .sn-sheet button.on{background:#2a3a6a}
+html[data-theme="dark"] #page-sniper .sn-sheet button:hover{background:#2a2e39}
+html[data-theme="dark"] #page-sniper .sn-sheet i{background:rgba(74,222,128,.16);color:#4ade80}
+html[data-theme="dark"] #page-sniper .sn-sheet i.closed{background:rgba(251,191,36,.16);color:#fbbf24}
+@media(max-width:520px){#page-sniper .sn-mkt-nm{display:none}#page-sniper .sn-bar button.chip{padding:0 8px}}
+
+.ea-modal{position:fixed;inset:0;z-index:99999;display:flex;align-items:flex-end;justify-content:center;background:rgba(2,6,23,.66);padding:0}
+.ea-sheet{width:min(560px,100%);max-height:92vh;overflow:auto;background:#fff;color:#131722;border-radius:18px 18px 0 0;padding:18px 16px 22px;box-shadow:0 -10px 40px #0006;font-family:system-ui}
+.ea-sheet h3{margin:0 0 2px;font:850 18px system-ui}.ea-sheet .ea-sub{margin:0 0 12px;font:600 12.5px/1.45 system-ui;color:#64748b}
+.ea-step{display:grid;gap:8px;padding:13px;margin:10px 0;border:1px solid #e2e8f0;border-radius:14px;background:#f8fafc}
+.ea-step b{font:800 14px system-ui}.ea-step p{margin:0;font:600 12.5px/1.5 system-ui;color:#475569}
+.ea-step ol{margin:0;padding-left:20px;display:grid;gap:7px;font:600 12.5px/1.5 system-ui;color:#334155}
+.ea-n{display:inline-grid;place-items:center;width:22px;height:22px;margin-right:8px;border-radius:50%;background:#2962ff;color:#fff;font:800 12px system-ui}
+.ea-btn{display:block;text-align:center;text-decoration:none;border:0;border-radius:11px;padding:12px 14px;background:#2962ff;color:#fff;font:800 13px system-ui;cursor:pointer}
+.ea-btn.alt{background:#fff;color:#2962ff;border:1px solid #2962ff}.ea-btn[aria-disabled="true"]{background:#cbd5e1;color:#475569;pointer-events:none}
+.ea-warn{margin:12px 0 0;padding:10px 12px;border-radius:10px;background:#fef3c7;color:#92400e;font:650 11.5px/1.45 system-ui}
+.ea-x{float:right;border:0;background:#eef2f7;color:#334155;width:34px;height:34px;border-radius:50%;font:800 16px system-ui;cursor:pointer}
+html[data-theme="dark"] .ea-sheet{background:#1e222d;color:#d1d4dc}html[data-theme="dark"] .ea-sheet .ea-sub,html[data-theme="dark"] .ea-step p,html[data-theme="dark"] .ea-step ol{color:#9ca3af}
+html[data-theme="dark"] .ea-step{background:#131722;border-color:#2a2e39}html[data-theme="dark"] .ea-x{background:#2a2e39;color:#d1d4dc}html[data-theme="dark"] .ea-btn.alt{background:transparent}
+html[data-theme="dark"] .ea-warn{background:rgba(251,191,36,.14);color:#fbbf24}
+#page-sniper .sn-hint{position:absolute;left:50%;bottom:64px;transform:translateX(-50%);z-index:4;display:none;max-width:86%;padding:7px 12px;border-radius:20px;background:#131722e6;color:#fff;font:700 11px system-ui;text-align:center;pointer-events:none}
+html[data-theme="dark"] #page-sniper .sn-side button{background:#1e222d;border-color:#2a2e39;color:#d1d4dc}
+html[data-theme="dark"] #page-sniper .sn-side button.on{background:#2962ff;border-color:#2962ff;color:#fff}
+html[data-theme="dark"] #page-sniper .sn-pop{background:#1e222df5;border-color:#2a2e39}
+html[data-theme="dark"] #page-sniper .sn-pop button,html[data-theme="dark"] #page-sniper .sn-pop label{color:#d1d4dc}
+html[data-theme="dark"] #page-sniper .sn-pop button.on{background:#2a3a6a;color:#9db8ff}
+html[data-theme="dark"] #page-sniper .sn-pop button:hover,html[data-theme="dark"] #page-sniper .sn-pop label:hover{background:#2a2e39}
+
+#page-sniper .sn-ctl button#snInd{font-weight:900;color:#475569}#page-sniper .sn-ctl button#snInd.on{background:#16a34a;border-color:#16a34a;color:#fff}
 #page-sniper .sn-card{border:1px solid #e0e5ec;border-radius:14px;background:linear-gradient(180deg,#fff,#f8fafc);padding:12px 14px;display:grid;gap:8px;box-shadow:0 4px 16px #0f172a08}
 #page-sniper .sn-sig{display:flex;gap:10px;align-items:center}
 #page-sniper .sn-badge{min-width:78px;text-align:center;border-radius:10px;padding:10px 11px;font:900 15px system-ui;background:#e9edf3;color:#334155;flex:none}
@@ -115,8 +206,8 @@ html[data-theme="dark"] #page-sniper th{border-color:#374151}
 html[data-theme="dark"] #page-sniper th{background:#1f2937;color:#cbd5e1}
 html[data-theme="dark"] #page-sniper .sn-note,
 html[data-theme="dark"] #page-sniper label.sn-f{color:#cbd5e1}
-html[data-theme="dark"] #page-sniper .sn-wrap{background:#111827;border-color:#374151}
-html[data-theme="dark"] #page-sniper canvas{background:#111827}
+html[data-theme="dark"] #page-sniper .sn-wrap{background:#131722;border-color:#2a2e39}
+html[data-theme="dark"] #page-sniper canvas{background:#131722}
 html[data-theme="dark"] #page-sniper .sn-logbox{background:#0b1220;border-color:#374151;color:#e5e7eb}
 html[data-theme="dark"] #page-sniper .sn-logbox>div{border-color:#1f2937}
 html[data-theme="dark"] #page-sniper .sn-logbox .k-OPEN{color:#38bdf8}html[data-theme="dark"] #page-sniper .sn-logbox .k-TP{color:#4ade80}html[data-theme="dark"] #page-sniper .sn-logbox .k-CLOSE,html[data-theme="dark"] #page-sniper .sn-logbox .k-REVERSE,html[data-theme="dark"] #page-sniper .sn-logbox .k-INFO{color:#cbd5e1}
@@ -124,22 +215,26 @@ html[data-theme="dark"] #page-sniper .sn-logbox .k-OPEN{color:#38bdf8}html[data-
 #bCard.sn-hide-set #bMode,#bCard.sn-hide-set .sn-settings,#bCard.sn-hide-set .sn-scanrow,#bCard.sn-hide-set #bBalWrap,#bCard.sn-hide-set details.sn-det{display:none!important}
 </style>
 <div class="sn">
-  <header class="sn-hero"><div class="sn-eyebrow">IMPERIUM TRADERS CLUB · CFD TERMINAL · BUILD 109</div><h2>ITC <span>EA.</span></h2><p>Use the chart as your trading guide. Its indicator signals help you identify where BUY and SELL opportunities may be forming across the selected timeframe. Study the direction, signal history and market structure before deciding whether to enter a trade.</p><p style="margin-top:8px;color:#f3d98f;max-width:760px">Prefer hands-free execution? The ITC EA can place and manage trades on your behalf through your connected, authorised MetaTrader 5 account. It follows the chart indicator direction, manages every position with its own take-profit and stop-loss, and continuously looks to refill available trade capacity while the signal remains valid. You stay in control: press Start to activate it or Stop to prevent new entries. Trading carries risk; signals are not guarantees. Test on a DEMO account before using real funds.</p></header>
-  <div class="sn-wrap"><canvas id="snCanvas"></canvas>
-    <div class="sn-chartbar"><div class="sn-chartmarket"><button class="sn-cfd-toggle" id="snCfdToggle" type="button" aria-expanded="false">CFDs ▾</button><div id="snCfdMenu" class="sn-chartmenu" hidden><select class="sn-market-select" id="snMarket" aria-label="Select CFD market"><option value="XAU">XAU/USD · Gold</option><option value="BTC">BTC/USD · Bitcoin</option><option value="GBP">GBP/USD</option><option value="V75">Volatility 75 (1-second)</option><option value="V100">Volatility 100</option></select></div></div><button class="sn-clock" id="snTfToggle" type="button" aria-label="Choose chart timeframe" aria-expanded="false">◷ <span id="snTfLabel">1H</span></button><div id="snTfMenu" class="sn-tfmenu" hidden></div><span class="sn-chart-marketname" id="snMarketHint">XAU/USD · Gold</span></div>
-    <div class="sn-ctl"><button id="snZm" type="button" aria-label="Zoom out">−</button><button id="snZp" type="button" aria-label="Zoom in">+</button><button id="snNow" class="wide" type="button">Latest</button></div></div>
+  <header class="sn-hero"><div class="sn-eyebrow">IMPERIUM TRADERS CLUB · CFD TERMINAL · BUILD 110</div><h2>ITC <span>EA.</span></h2><p>Use the chart as your trading guide. Its indicator signals help you identify where BUY and SELL opportunities may be forming across the selected timeframe. Study the direction, signal history and market structure before deciding whether to enter a trade.</p><p style="margin-top:8px;color:#f3d98f;max-width:760px">Prefer hands-free execution? The ITC EA can place and manage trades on your behalf through your connected, authorised MetaTrader 5 account. It follows the chart indicator direction, manages every position with its own take-profit and stop-loss, and continuously looks to refill available trade capacity while the signal remains valid. You stay in control: press Start to activate it or Stop to prevent new entries. Trading carries risk; signals are not guarantees. Test on a DEMO account before using real funds.</p></header>
+  <div class="sn-wrap">
+    <div class="sn-top"><button class="sn-mkt" id="snMktBtn" type="button" aria-expanded="false" aria-label="Choose market"><span class="sn-mkt-sym" id="snMktSym">XAU/USD</span><span class="sn-mkt-nm" id="snMktNm">Gold</span><span class="sn-st" id="snMktSt">LIVE</span><span class="sn-caret">▾</span></button>
+      <div class="sn-tools" id="snSide"><button id="snBtnDraw" type="button" title="Drawing tools" aria-label="Drawing tools">✎</button><button id="snBtnStyle" type="button" title="Chart style" aria-label="Chart style">▥</button><button id="snBtnFx" type="button" title="Indicators" aria-label="Indicators"><i style="font:italic 800 14px serif">fx</i></button></div></div>
+    <div class="sn-tfs" id="snTfs" role="group" aria-label="Timeframe"></div>
+    <div class="sn-sheet" id="snMktSheet" hidden></div><div class="sn-pop" id="snPop" hidden></div>
+    <canvas id="snCanvas"></canvas><div class="sn-hint" id="snHint"></div>
+    <div class="sn-bar"><button id="snInd" class="chip" type="button" aria-pressed="true">Indicator: ON</button><span class="sn-bar-sp"></span><button id="snZm" type="button" aria-label="Zoom out">−</button><button id="snZp" type="button" aria-label="Zoom in">+</button><button id="snNow" class="chip" type="button">Latest</button></div></div>
   <div class="sn-card"><div class="sn-sig"><div class="sn-badge" id="snBadge">WAIT</div><div style="min-width:0"><div id="snWhy" style="font:750 13px system-ui;color:#243247">Loading the chart…</div><div class="sn-note" id="snPlan"></div></div></div>
     <div class="sn-note" id="snStatus"></div></div>
   <div class="sn-card sn-hide-set" id="bCard">
     <div class="sn-row"><b style="font:900 14px system-ui;color:#f5c842">ITC EA · Automated Trader</b><span class="sn-note" id="bState"></span></div>
-    <div class="sn-row" id="bMode"></div>
+    <div class="sn-row" id="bTfRow" style="flex-wrap:wrap"><b style="font:850 12px system-ui;width:100%">Bot timeframe · pick ONE</b></div><div class="sn-row" id="bMode"></div>
     <div class="sn-grid sn-settings"><label class="sn-f" style="display:none">Lot size per position<input id="bLot" type="number" min="0.001" max="1.00" step="0.01" value="0.01"></label><label class="sn-f" style="display:none">Take profit per position<input id="bTPMoney" type="number" min="0.01" step="0.25" value="1"></label><label class="sn-f" style="display:none">Stop loss per position<input id="bSLMoney" type="number" min="0.01" step="0.25" value="3"></label><label class="sn-f">Max open risk · % of equity<input id="bRisk" type="number" min="1" max="50" step="1" value="20"></label><label class="sn-f">Seconds between entries<input id="bGap" type="number" min="0.5" max="60" step="0.5" value="1"></label></div>
     <div class="sn-row sn-scanrow"><label class="sn-scan-toggle"><input id="bScan" type="checkbox"> <span class="sn-switch"></span> Scan & trade multiple markets</label><span class="sn-note">Off by default · scans all supported CFDs when enabled</span></div>
     <div class="sn-row sn-scanrow" style="display:none"><label class="sn-scan-toggle"><input id="bAdapt" type="checkbox"> <span class="sn-switch"></span> Smart switching · follow the side that is winning</label></div>
     <div class="sn-row sn-scanrow" style="display:none"><label class="sn-scan-toggle"><input id="bMix" type="checkbox"> <span class="sn-switch"></span> Mix both sides · pullback trades</label></div>
     <div class="sn-note" id="bAdaptNote" style="display:none">Smart switching reads candlestick patterns, momentum and its own recent losses. When the current side keeps losing and the other side is moving into profit, it cuts the losing trades, lets the winners run to take profit and switches. Mix both sides also opens short pullback trades against the main direction. Lot size never increases after a loss.</div>
     <div class="sn-grid" id="bBalWrap"><label class="sn-f">Practice balance ($)<input id="bBal" type="number" min="10" step="10" value="1500"></label></div>
-    <div class="sn-row"><button class="sn-go" id="bRun" type="button">Activate</button><button class="sn-go stop" id="bStop" type="button" disabled>Stop</button><button class="sn-chip" id="bCloseAll" type="button">Close all</button><button class="sn-chip" id="bSettingsBtn" type="button" aria-expanded="false">⚙ Settings</button></div><div class="sn-row sn-scanrow" id="bCloud" style="display:none"><b style="font:850 12px system-ui">☁ 24/7 on server</b><button class="sn-chip" id="bCloudGo" type="button">Run 24/7</button><button class="sn-chip" id="bCloudStop" type="button" disabled>Stop server</button><span class="sn-note" id="bCloudNote" style="flex-basis:100%"></span></div><div id="bAlert" role="status" style="display:none;margin:8px 0 0;padding:9px 11px;border-radius:10px;font:700 12px/1.4 system-ui;border:1px solid #f59e0b55;background:#f59e0b18;color:#b45309"></div>
+    <div class="sn-row"><button class="sn-go" id="bRun" type="button">Activate</button><button class="sn-go stop" id="bStop" type="button" disabled>Stop</button><button class="sn-chip" id="bCloseAll" type="button">Close all</button><button class="sn-chip" id="bSettingsBtn" type="button" aria-expanded="false">⚙ Settings</button></div><div class="sn-row" id="eaStoreRow"><button class="sn-chip" id="eaStoreBtn" type="button" style="width:100%;font-weight:800">🛒 Trade on your own MT5 · Get the ITC EA</button></div><div class="sn-row sn-scanrow" id="bCloud" style="display:none"><b style="font:850 12px system-ui">☁ 24/7 on server</b><button class="sn-chip" id="bCloudGo" type="button">Run 24/7</button><button class="sn-chip" id="bCloudStop" type="button" disabled>Stop server</button><span class="sn-note" id="bCloudNote" style="flex-basis:100%"></span></div><div id="bAlert" role="status" style="display:none;margin:8px 0 0;padding:9px 11px;border-radius:10px;font:700 12px/1.4 system-ui;border:1px solid #f59e0b55;background:#f59e0b18;color:#b45309"></div>
     <div class="sn-note" id="bInfo" style="display:none"></div><div class="sn-note" id="bCapacityNote" style="display:none">How many positions the EA may hold = (Max open risk % × equity) ÷ stop loss per position. It grows as equity grows and shrinks as it falls. Positions are opened one at a time, spaced by the entry interval, never all at once.</div>
     <div class="sn-row" id="bStats" style="font:800 13px system-ui;color:#243247"></div>
     <div class="sn-subhead">Open trades · swipe horizontally to see all details</div>
@@ -164,9 +259,13 @@ html[data-theme="dark"] #page-sniper .sn-logbox .k-OPEN{color:#38bdf8}html[data-
 
   // ---------- state ----------
   let cur = { pair: 'XAU', tf: 3600 }, candles = [], candles5 = [], ws = null, subId = null, subId5 = null, token = 0, token5 = 0, reqN = 0, status = 'Connecting…';
-  const HTF = { 60: 3600, 300: 3600, 1800: 14400, 3600: 14400, 14400: 86400 }, HNAME = { 3600: '1H', 14400: '4H', 86400: '1D' };
+  const HTF = { 60: 3600, 300: 3600, 900: 3600, 1800: 14400, 3600: 14400, 14400: 86400 }, HNAME = { 3600: '1H', 14400: '4H', 86400: '1D' };
   let candlesH = [], subIdH = null, tokenH = 0; const sigsH = new Map();
-  let zoom = 90, off = 0, A = null, started = false, hover = null;
+  let zoom = 90, off = 0, A = null, started = false, hover = null, mktClosed = false;   // mktClosed: the feed says the market is closed, so the chart shows its last session
+  let tool = 'cursor', dg = null, pend = null, selId = null;   // drawing tools
+  const STYLES = [['candles', 'Candles'], ['hollow', 'Hollow candles'], ['ha', 'Heikin Ashi'], ['line', 'Line'], ['area', 'Area']];
+  let cstyle = (() => { try { const v = localStorage.getItem(LS + '.style'); return STYLES.some(x => x[0] === v) ? v : 'candles'; } catch (_) { return 'candles'; } })();
+  const ov = (() => { try { return Object.assign({ ema20: true, ema50: true }, JSON.parse(localStorage.getItem(LS + '.ov') || '{}')); } catch (_) { return { ema20: true, ema50: true }; } })();
   const base = () => (cur.tf === 60 ? candles5 : candles);   // the 1m chart trades the 5m indicator
   const sigs = new Map();                        // candle open time -> signal found on that closed candle
   try {
@@ -190,7 +289,7 @@ html[data-theme="dark"] #page-sniper .sn-logbox .k-OPEN{color:#38bdf8}html[data-
     if (subId5) { send({ forget: subId5 }); subId5 = null; }
     if (subIdH) { send({ forget: subIdH }); subIdH = null; }
     candlesH = []; sigsH.clear(); tokenH = 0;
-    candles = []; candles5 = []; sigs.clear(); off = 0; A = null; token = ++reqN; token5 = 0; status = 'Loading ' + PAIRS[cur.pair].name + '…'; paintInfo(); draw();
+    candles = []; candles5 = []; sigs.clear(); off = 0; A = null; mktClosed = false; token = ++reqN; token5 = 0; status = 'Loading ' + PAIRS[cur.pair].name + '…'; paintInfo(); draw();
     const req = (g, id) => send({ ticks_history: PAIRS[cur.pair].sym, adjust_start_time: 1, count: 300, end: 'latest', style: 'candles', granularity: g, subscribe: 1, req_id: id });
     req(cur.tf, token);
     if (cur.tf === 60) { token5 = ++reqN; req(300, token5); }
@@ -198,14 +297,21 @@ html[data-theme="dark"] #page-sniper .sn-logbox .k-OPEN{color:#38bdf8}html[data-
   }
   const mapC = list => (list || []).map(c => ({ t: Number(c.epoch), o: +c.open, h: +c.high, l: +c.low, c: +c.close }));
   function onMsg(m) {
-    if (m.error) { if (m.echo_req && m.echo_req.ticks_history) { status = 'Chart feed: ' + (m.error.message || 'error'); paintInfo(); } return; }
+    if (m.error) {
+      if (m.echo_req && m.echo_req.ticks_history) {
+        // a closed market refuses a live subscription: ask again without it, which returns the last session that was traded
+        if (/closed|MarketIsClosed/i.test((m.error.message || '') + ' ' + (m.error.code || '')) && m.echo_req.subscribe) { mktClosed = true; const q = Object.assign({}, m.echo_req); delete q.subscribe; status = 'Market closed · loading its last session…'; paintInfo(); send(q); return; }
+        status = 'Chart feed: ' + (m.error.message || 'error'); paintInfo();
+      }
+      return;
+    }
     if (m.msg_type === 'candles' && m.echo_req) {
       const id = m.echo_req.req_id;
       if (id === tokenH && tokenH) { subIdH = (m.subscription && m.subscription.id) || null; candlesH = mapC(m.candles); rebuildH(); refresh(); return; }
       if (id === token) { subId = (m.subscription && m.subscription.id) || null; candles = mapC(m.candles); }
       else if (id === token5) { subId5 = (m.subscription && m.subscription.id) || null; candles5 = mapC(m.candles); }
       else return;
-      if (candles.length && (cur.tf !== 60 || candles5.length)) { status = 'Live'; rebuildSigs(); refresh(); }
+      if (candles.length && (cur.tf !== 60 || candles5.length)) { const lastT = candles[candles.length - 1].t; if (Date.now() / 1000 - lastT > Math.max(900, cur.tf * 3) && schedClosed(cur.pair)) mktClosed = true; status = mktClosed ? 'Market closed · showing the last session' : 'Live'; rebuildSigs(); refresh(); }
       return;
     }
     if (m.msg_type === 'ohlc' && m.ohlc) {
@@ -339,18 +445,82 @@ html[data-theme="dark"] #page-sniper .sn-logbox .k-OPEN{color:#38bdf8}html[data-
 
   // ---------- drawing ----------
   const fmt = v => Number(v).toFixed(PAIRS[cur.pair].dec);
-  const geo = () => { const W = cv.clientWidth, H = cv.clientHeight, axis = 64, padT = 58, padB = 22, cw = W - axis, N = Math.max(15, Math.min(300, Math.round(zoom))), bw = (cw - 34) / N, n = candles.length, end = n - 1 - Math.max(0, Math.min(off, Math.max(0, n - 10))), start = end - N + 1; return { W, H, axis, padT, padB, cw, N, bw, n, end, start }; };
+  const geo = () => { const W = cv.clientWidth, H = cv.clientHeight, axis = 64, padT = 32, padB = 22, cw = W - axis, N = Math.max(15, Math.min(300, Math.round(zoom))), bw = (cw - 34) / N, n = candles.length, end = n - 1 - Math.max(0, Math.min(off, Math.max(0, n - 10))), start = end - N + 1; return { W, H, axis, padT, padB, cw, N, bw, n, end, start }; };
   const tfLabel = (t, step) => { const d = new Date(t * 1000); return step >= 86400 || (d.getHours() === 0 && d.getMinutes() === 0) ? d.toLocaleDateString([], { day: '2-digit', month: 'short' }) : d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false }); };
+
+  // ---------- ITC Swing indicator: straight zigzag lines joining swing highs / lows, SELL at a top, BUY at a bottom ----------
+  // A swing is only confirmed after price has reversed by SWK x ATR from the extreme, using CLOSED candles only, so signals never repaint.
+  // The tag is drawn on the swing bar; results are measured from the CLOSE of the candle that confirmed the swing (the first price you could really have traded) to the close that confirmed the next one.
+  const SWK = 2.0;
+  let swKey = '', swData = null;
+  function buildSwing() {
+    const B = base(), n = B.length; if (n < 30) return null;
+    const lastC = B[n - 1], key = cur.pair + '|' + cur.tf + '|' + n + '|' + lastC.t + '|' + B[n - 2].c;   // closed candles only, so the key moves once per candle
+    if (key === swKey) return swData;
+    const tr = B.map((c, i) => i ? Math.max(c.h - c.l, Math.abs(c.h - B[i - 1].c), Math.abs(c.l - B[i - 1].c)) : c.h - c.l), atr = new Array(n).fill(0);
+    let run = 0; for (let i = 0; i < n; i++) { run += tr[i]; if (i >= 14) run -= tr[i - 14]; atr[i] = run / Math.min(i + 1, 14); }
+    const piv = []; let dir = 0, hi = B[0].h, hiI = 0, lo = B[0].l, loI = 0;
+    const addP = (type, i, ci) => piv.push({ type, i, p: type === 'H' ? B[i].h : B[i].l, t: B[i].t, ci, cp: B[ci].c });
+    for (let i = 1; i <= n - 2; i++) {   // n-1 is the forming candle: never used to confirm anything
+      const c = B[i], thr = atr[i] * SWK; if (!(thr > 0)) continue;
+      if (dir === 0) {
+        if (c.h > hi) { hi = c.h; hiI = i; } if (c.l < lo) { lo = c.l; loI = i; }
+        if (hiI < i && hi - c.l >= thr) { addP('H', hiI, i); dir = -1; lo = c.l; loI = i; }
+        else if (loI < i && c.h - lo >= thr) { addP('L', loI, i); dir = 1; hi = c.h; hiI = i; }
+      } else if (dir === 1) {
+        if (c.h > hi) { hi = c.h; hiI = i; } else if (hi - c.l >= thr) { addP('H', hiI, i); dir = -1; lo = c.l; loI = i; }
+      } else {
+        if (c.l < lo) { lo = c.l; loI = i; } else if (c.h - lo >= thr) { addP('L', loI, i); dir = 1; hi = c.h; hiI = i; }
+      }
+    }
+    let w = 0, l = 0;
+    piv.forEach((q, k) => { const nx = piv[k + 1]; q.buy = q.type === 'L'; if (nx) { q.pl = (nx.cp - q.cp) * (q.buy ? 1 : -1); q.exitI = nx.i; if (q.pl >= 0) w++; else l++; } });
+    swKey = key; swData = { piv, dir, ext: dir === 1 ? { i: hiI, p: hi, type: 'H' } : dir === -1 ? { i: loI, p: lo, type: 'L' } : null, w, l, B };
+    return swData;
+  }
+
+  // ---------- TradingView-style helpers: chart geometry shared with the touch handlers, drawings, Heikin Ashi ----------
+  let frame = { start: 0, bw: 1, hi: 1, lo: 0, padT: 58, padB: 22, H: 300, cw: 300, n: 0 };
+  const FXi = t => { const n = candles.length; if (!n) return 0; if (t >= candles[n - 1].t) return n - 1 + (t - candles[n - 1].t) / cur.tf; if (t <= candles[0].t) return (t - candles[0].t) / cur.tf; let a = 0, b = n - 1; while (b - a > 1) { const m = (a + b) >> 1; if (candles[m].t <= t) a = m; else b = m; } return a + (t - candles[a].t) / ((candles[b].t - candles[a].t) || cur.tf); };
+  const FX = t => (FXi(t) - frame.start + 0.5) * frame.bw;
+  const FY = p => frame.padT + (frame.hi - p) / (frame.hi - frame.lo) * (frame.H - frame.padT - frame.padB);
+  const TX = x => { const n = candles.length, idx = x / frame.bw - 0.5 + frame.start; if (!n) return 0; if (idx >= n - 1) return candles[n - 1].t + (idx - (n - 1)) * cur.tf; if (idx <= 0) return candles[0].t + idx * cur.tf; const i = Math.floor(idx), f = idx - i; return candles[i].t + f * ((candles[i + 1].t - candles[i].t) || cur.tf); };
+  const PY = y => frame.hi - (y - frame.padT) / (frame.H - frame.padT - frame.padB) * (frame.hi - frame.lo);
+  const pointAt = l => ({ t: TX(l.x), p: PY(l.y) });
+  const segDist = (px, py, ax, ay, bx, by) => { const dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy; let u = L ? ((px - ax) * dx + (py - ay) * dy) / L : 0; u = Math.max(0, Math.min(1, u)); return Math.hypot(px - (ax + u * dx), py - (ay + u * dy)); };
+  let drPair = '', drList = [];
+  const getDr = () => { if (drPair !== cur.pair) { drPair = cur.pair; try { drList = JSON.parse(localStorage.getItem(LS + '.dr.' + cur.pair) || '[]'); } catch (_) { drList = []; } if (!Array.isArray(drList)) drList = []; selId = null; } return drList; };
+  const saveDr = () => { try { localStorage.setItem(LS + '.dr.' + cur.pair, JSON.stringify(drList.slice(-60))); } catch (_) {} };
+  const addDrawing = d => { getDr(); d.id = Date.now() + Math.random(); drList.push(d); selId = d.id; saveDr(); };
+  const FIBS = [[0, '#787b86'], [0.236, '#f23645'], [0.382, '#ff9800'], [0.5, '#4caf50'], [0.618, '#089981'], [0.786, '#00bcd4'], [1, '#787b86']];
+  function hitDrawing(l) {
+    const D = getDr(); if (l.x > frame.cw || l.y < frame.padT || l.y > frame.H - frame.padB) return null;   // only taps on the plot area can pick a drawing
+    for (let i = D.length - 1; i >= 0; i--) {
+      const d = D[i];
+      if (d.k === 'h') { if (Math.abs(FY(d.p) - l.y) < 10) return d.id; continue; }
+      const ax = FX(d.a.t), ay = FY(d.a.p), bx = FX(d.b.t), by = FY(d.b.p);
+      if (d.k === 'tl') { if (segDist(l.x, l.y, ax, ay, bx, by) < 10) return d.id; }
+      else { const x1 = Math.min(ax, bx) - 8, x2 = Math.max(ax, bx) + 8, y1 = Math.min(ay, by) - 8, y2 = Math.max(ay, by) + 8; if (l.x >= x1 && l.x <= x2 && l.y >= y1 && l.y <= y2) return d.id; }
+    }
+    return null;
+  }
+  let haKey = '', haArr = [];
+  function haSeries() {
+    const n = candles.length, last = candles[n - 1], key = cur.pair + '|' + cur.tf + '|' + n + '|' + last.c + '|' + last.h + '|' + last.l; if (key === haKey) return haArr;
+    const out = []; for (let i = 0; i < n; i++) { const c = candles[i], hc = (c.o + c.h + c.l + c.c) / 4, ho = i ? (out[i - 1].o + out[i - 1].c) / 2 : (c.o + c.c) / 2; out.push({ o: ho, c: hc, h: Math.max(c.h, ho, hc), l: Math.min(c.l, ho, hc) }); }
+    haKey = key; haArr = out; return out;
+  }
   function draw() {
     pruneSignals();
     const dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight; if (!W || !H) return;
     if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
-    const darkTheme = document.documentElement.dataset.theme !== 'light'; ctx.fillStyle = darkTheme ? '#111827' : '#ffffff'; ctx.fillRect(0, 0, W, H);
+    const darkTheme = document.documentElement.dataset.theme !== 'light'; ctx.fillStyle = darkTheme ? '#131722' : '#ffffff'; ctx.fillRect(0, 0, W, H);
+    const TXT = '#787b86', GRID = darkTheme ? '#1e222d' : '#f0f3fa', UP = '#26a69a', DN = '#ef5350', BGC = darkTheme ? '#131722' : '#ffffff';
     const g = geo(), { axis, padT, padB, cw, N, bw, n, end, start } = g; ctx.textBaseline = 'middle';
     // watermark
-    ctx.fillStyle = 'rgba(180,135,30,.075)'; ctx.font = '900 34px system-ui'; ctx.textAlign = 'center'; ctx.fillText(PAIRS[cur.pair].name, cw / 2, H / 2); ctx.textAlign = 'left';
-    if (!n) { ctx.fillStyle = darkTheme ? '#9ca3af' : '#64748b'; ctx.font = '13px system-ui'; ctx.fillText(status, 14, 58); return; }
+    ctx.fillStyle = darkTheme ? 'rgba(120,123,134,.14)' : 'rgba(120,123,134,.12)'; ctx.font = '800 40px system-ui'; ctx.textAlign = 'center'; ctx.fillText(PAIRS[cur.pair].name, cw / 2, H / 2); ctx.textAlign = 'left';
+    if (!n) { ctx.fillStyle = darkTheme ? '#9ca3af' : '#64748b'; ctx.font = '13px system-ui'; ctx.fillText(status, 14, 60); return; }
     let hi = -Infinity, lo = Infinity; for (let i = Math.max(0, start); i <= end; i++) { hi = Math.max(hi, candles[i].h); lo = Math.min(lo, candles[i].l); }
     const PB = positions().filter(p => p.pair === cur.pair), BK = {};
     ['BUY', 'SELL'].forEach(sd => { const G = PB.filter(p => p.side === sd); if (!G.length) return; const lots = G.reduce((a, p) => a + p.lot, 0), buy = sd === 'BUY', tps = G.map(p => p.tp).filter(v => v > 0), sls = G.map(p => p.sl).filter(v => v > 0), avg = G.reduce((a, p) => a + p.entry * p.lot, 0) / lots;
@@ -358,22 +528,33 @@ html[data-theme="dark"] #page-sniper .sn-logbox .k-OPEN{color:#38bdf8}html[data-
       [BK[sd].avg, BK[sd].tpNear, BK[sd].slNear].forEach(v => { if (v > 0) { hi = Math.max(hi, v); lo = Math.min(lo, v); } }); });
     const padP = (hi - lo) * 0.1 || 1; hi += padP; lo -= padP;
     const X = i => (i - start + 0.5) * bw, Y = p => padT + (hi - p) / (hi - lo) * (H - padT - padB), dec = PAIRS[cur.pair].dec;
+    frame = { start, bw, hi, lo, padT, padB, H, cw, n };
     // grid + price axis
-    ctx.font = '10px system-ui'; ctx.lineWidth = 1;
-    for (let k = 0; k <= 6; k++) { const p = lo + (hi - lo) * k / 6, y = Math.round(Y(p)) + .5; ctx.strokeStyle = 'rgba(51,65,85,.11)'; ctx.setLineDash([2, 4]); ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(cw, y); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = darkTheme ? '#9ca3af' : '#64748b'; ctx.fillText(p.toFixed(dec), cw + 6, y); }
+    ctx.font = '11px system-ui'; ctx.lineWidth = 1;
+    for (let k = 0; k <= 6; k++) { const p = lo + (hi - lo) * k / 6, y = Math.round(Y(p)) + .5; ctx.strokeStyle = GRID; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(cw, y); ctx.stroke(); ctx.fillStyle = TXT; ctx.fillText(p.toFixed(dec), cw + 6, y); }
     // time axis
-    const need = (80 / bw) * cur.tf, step = [60, 300, 900, 1800, 3600, 7200, 14400, 21600, 43200, 86400, 172800, 604800].find(v => v >= need) || 604800; ctx.fillStyle = darkTheme ? '#9ca3af' : '#64748b'; ctx.textAlign = 'center';
-    for (let i = Math.max(0, start); i <= end; i++) if (candles[i].t % step === 0) { const x = X(i); ctx.strokeStyle = 'rgba(51,65,85,.07)'; ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, H - padB); ctx.stroke(); ctx.fillText(tfLabel(candles[i].t, step), x, H - 9); }
+    const need = (80 / bw) * cur.tf, step = [60, 300, 900, 1800, 3600, 7200, 14400, 21600, 43200, 86400, 172800, 604800].find(v => v >= need) || 604800; ctx.fillStyle = TXT; ctx.textAlign = 'center';
+    for (let i = Math.max(0, start); i <= end; i++) if (candles[i].t % step === 0) { const x = X(i); ctx.strokeStyle = GRID; ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, H - padB); ctx.stroke(); ctx.fillText(tfLabel(candles[i].t, step), x, H - 9); }
     ctx.textAlign = 'left';
-    // candles
-    for (let i = Math.max(0, start); i <= end; i++) {
-      const c = candles[i], x = X(i), up = c.c >= c.o, col = up ? GREEN : RED, w = Math.max(1, bw * 0.66), y1 = Y(Math.max(c.o, c.c)), y2 = Y(Math.min(c.o, c.c)), bh = Math.max(1, y2 - y1);
-      ctx.strokeStyle = col; ctx.lineWidth = Math.max(1, Math.min(1.6, bw * 0.12)); ctx.beginPath(); ctx.moveTo(x, Y(c.h)); ctx.lineTo(x, Y(c.l)); ctx.stroke();
-      const gr = ctx.createLinearGradient(0, y1, 0, y1 + bh); gr.addColorStop(0, up ? '#34d673' : '#f46060'); gr.addColorStop(1, up ? '#169a4c' : '#c22f2f'); ctx.fillStyle = gr; ctx.fillRect(x - w / 2, y1, w, bh);
-    }
+    ctx.strokeStyle = darkTheme ? '#2a2e39' : '#e0e3eb'; ctx.beginPath(); ctx.moveTo(cw + .5, padT); ctx.lineTo(cw + .5, H - padB); ctx.moveTo(0, H - padB + .5); ctx.lineTo(cw, H - padB + .5); ctx.stroke();
+    // candles, in the chart style picked with the style button
+    { const from = Math.max(0, start), ser = cstyle === 'ha' ? haSeries() : candles;
+      if (cstyle === 'line' || cstyle === 'area') {
+        ctx.save(); ctx.beginPath(); ctx.rect(0, padT, cw, H - padT - padB); ctx.clip(); ctx.beginPath();
+        for (let i = from; i <= end; i++) { const x = X(i), y = Y(candles[i].c); if (i === from) ctx.moveTo(x, y); else ctx.lineTo(x, y); }
+        ctx.strokeStyle = '#2962ff'; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.stroke();
+        if (cstyle === 'area') { ctx.lineTo(X(end), H - padB); ctx.lineTo(X(from), H - padB); ctx.closePath(); const ag = ctx.createLinearGradient(0, padT, 0, H - padB); ag.addColorStop(0, 'rgba(41,98,255,.32)'); ag.addColorStop(1, 'rgba(41,98,255,0)'); ctx.fillStyle = ag; ctx.fill(); }
+        ctx.restore();
+      } else {
+        for (let i = from; i <= end; i++) {
+          const c = ser[i], x = X(i), up = c.c >= c.o, col = up ? UP : DN, w = Math.max(1, Math.round(bw * 0.7)), y1 = Y(Math.max(c.o, c.c)), y2 = Y(Math.min(c.o, c.c)), bh = Math.max(1, y2 - y1), xl = Math.round(x - w / 2) + (w % 2 ? .5 : 0);
+          ctx.strokeStyle = col; ctx.lineWidth = Math.max(1, Math.min(1.5, bw * 0.1)); ctx.beginPath(); ctx.moveTo(x, Y(c.h)); ctx.lineTo(x, Y(c.l)); ctx.stroke();
+          if (cstyle === 'hollow' && up && w > 3) { ctx.fillStyle = BGC; ctx.fillRect(xl, y1, w, bh); ctx.lineWidth = 1; ctx.strokeRect(xl, y1 + .5, w, Math.max(1, bh - 1)); } else { ctx.fillStyle = col; ctx.fillRect(xl, y1, w, bh); }
+        }
+      } }
     // EMA 50 (blue) and EMA 20 (green) trend lines
     const emaLine = (len, col, w) => { const k = 2 / (len + 1); let e = candles[0].c, on = false; ctx.beginPath(); for (let i = 0; i < n; i++) { if (i) e = candles[i].c * k + e * (1 - k); if (i < start - 1 || i > end) continue; const x = X(i), y = Y(e); if (!on) { ctx.moveTo(x, y); on = true; } else ctx.lineTo(x, y); } ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineJoin = 'round'; ctx.stroke(); };
-    ctx.save(); ctx.beginPath(); ctx.rect(0, padT, cw, H - padT - padB); ctx.clip(); emaLine(50, 'rgba(56,189,248,.85)', 1.2); emaLine(20, '#22c55e', 1.9); ctx.restore();
+    ctx.save(); ctx.beginPath(); ctx.rect(0, padT, cw, H - padT - padB); ctx.clip(); if (ov.ema50) emaLine(50, 'rgba(56,189,248,.85)', 1.2); if (ov.ema20) emaLine(20, '#22c55e', 1.9); ctx.restore();
     // open basket: profit / loss zones, average entry, nearest TP and SL, one dot per position
     const yy = v => Math.max(padT + 2, Math.min(H - padB - 2, Y(v)));
     Object.keys(BK).forEach(sd => {
@@ -392,6 +573,7 @@ html[data-theme="dark"] #page-sniper .sn-logbox .k-OPEN{color:#38bdf8}html[data-
       done.forEach((e, q) => { let i = -1; for (let k = n - 1; k >= 0; k--) if (candles[k].t <= e.t) { i = k; break; } if (i < start || i > end) return; const x = X(i), y = Y(e.price), w = e.pnl >= 0; ctx.fillStyle = w ? '#0ea5e9' : '#ef4444'; ctx.beginPath(); ctx.moveTo(x, y - 4.5); ctx.lineTo(x + 4.5, y); ctx.lineTo(x, y + 4.5); ctx.lineTo(x - 4.5, y); ctx.closePath(); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; ctx.stroke(); if (q >= done.length - 14) { ctx.font = '800 8.5px system-ui'; ctx.textAlign = 'center'; ctx.fillStyle = w ? '#0284c7' : '#dc2626'; ctx.fillText((e.pnl >= 0 ? '+' : '') + e.pnl.toFixed(2), x, y - 10); } }); ctx.restore(); ctx.textAlign = 'left'; }
     // BUY / SELL signals (past ones included) with a line to where each one ended
     const act = activeBias(), list = [...sigs.values()].sort((a, b) => a.t - b.t);
+    if (LEGACY_SIGNAL_DRAW) {
     list.forEach(s => {
       const i0 = candles.findIndex(c => c.t === s.mt); if (i0 < 0 || i0 > end) return; const r = outcome(s); if (!r || r.i < start) return;
       const x1 = X(i0), y1 = Y(s.price), x2 = X(Math.min(r.i, end)), y2 = r.i > end ? y1 + (Y(r.p) - y1) * (end - i0) / Math.max(1, r.i - i0) : Y(r.p);
@@ -420,31 +602,87 @@ html[data-theme="dark"] #page-sniper .sn-logbox .k-OPEN{color:#38bdf8}html[data-
     });
     // entry price of the live signal (dotted gold line)
     if (act) { const i0 = candles.findIndex(c => c.t === act.mt), ey = Math.max(padT + 6, Math.min(H - padB - 6, Y(act.price))); ctx.save(); ctx.strokeStyle = GOLD; ctx.lineWidth = 1.3; ctx.setLineDash([2, 3]); ctx.beginPath(); ctx.moveTo(i0 >= 0 ? Math.max(0, X(i0)) : 0, ey); ctx.lineTo(cw, ey); ctx.stroke(); ctx.restore(); ctx.fillStyle = GOLD; ctx.font = '800 9px system-ui'; ctx.fillText('ENTRY ' + act.price.toFixed(dec), cw - 98, ey - 7); }
+    }
+    // ITC Swing indicator (the Indicator button): zigzag lines, BUY at swing lows, SELL at swing highs, and how each one closed
+    if (ind.on) {
+      const SW = buildSwing();
+      if (SW && SW.piv.length) {
+        const Bs = SW.B, direct = Bs === candles, lb = t0 => { let a = 0, b = n; while (a < b) { const m = (a + b) >> 1; if (candles[m].t < t0) a = m + 1; else b = m; } return a; };
+        const loc = q => { if (direct) return q.i; let best = -1, bp = q.type === 'H' ? -Infinity : Infinity; for (let k = lb(q.t); k < n && candles[k].t < q.t + 300; k++) { if (q.type === 'H' ? candles[k].h > bp : candles[k].l < bp) { bp = q.type === 'H' ? candles[k].h : candles[k].l; best = k; } } return best; };
+        const pts = SW.piv.map(q => ({ q, k: loc(q) })).filter(o => o.k >= 0);
+        ctx.save(); ctx.beginPath(); ctx.rect(0, padT, cw, H - padT - padB); ctx.clip();
+        ctx.strokeStyle = darkTheme ? 'rgba(229,231,235,.92)' : 'rgba(15,23,42,.92)'; ctx.lineWidth = 1.7; ctx.lineJoin = 'round'; ctx.beginPath();
+        pts.forEach((o, j) => { const x = X(o.k), y = Y(o.q.p); if (!j) ctx.moveTo(x, y); else ctx.lineTo(x, y); });
+        const lp = pts[pts.length - 1], ex = SW.ext && (direct ? SW.ext.i : loc({ type: SW.ext.type, i: SW.ext.i, t: Bs[SW.ext.i].t }));
+        ctx.stroke();
+        if (lp && SW.ext && ex >= 0 && ex !== lp.k) { ctx.setLineDash([5, 4]); ctx.globalAlpha = .55; ctx.beginPath(); ctx.moveTo(X(lp.k), Y(lp.q.p)); ctx.lineTo(X(ex), Y(SW.ext.p)); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1; }   // forming leg, not confirmed yet
+        pts.forEach((o, j) => {
+          const q = o.q, x = X(o.k); if (x < -40 || x > cw + 40) return;
+          const buy = q.buy, col = buy ? GREEN : RED, y = Y(q.p), pw = 38, ph = 17, py = buy ? y + 8 : y - 8 - ph, latest = j === pts.length - 1;
+          ctx.save(); ctx.shadowColor = col; ctx.shadowBlur = latest ? 14 : 5; ctx.fillStyle = col;
+          ctx.beginPath(); ctx.moveTo(x, buy ? y + 2 : y - 2); ctx.lineTo(x - 5, buy ? y + 8 : y - 8); ctx.lineTo(x + 5, buy ? y + 8 : y - 8); ctx.closePath(); ctx.fill();
+          ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x - pw / 2, py, pw, ph, 6) : ctx.rect(x - pw / 2, py, pw, ph); ctx.fill(); ctx.restore();
+          ctx.fillStyle = '#fff'; ctx.font = '900 10px system-ui'; ctx.textAlign = 'center'; ctx.fillText(buy ? 'BUY' : 'SELL', x, py + ph / 2 + .5);
+          const nx = pts[j + 1];   // how this signal ended: written at the next swing, like "Close long" in the reference chart
+          if (nx && typeof q.pl === 'number' && X(nx.k) - x >= 70) { const nxX = X(nx.k), nyY = Y(nx.q.p), win = q.pl >= 0, nb = nx.q.type === 'L'; ctx.font = '800 9px system-ui'; ctx.fillStyle = win ? (darkTheme ? '#4ade80' : '#15803d') : (darkTheme ? '#f87171' : '#b91c1c'); ctx.fillText('Close ' + (buy ? 'long' : 'short') + ' ' + (q.pl >= 0 ? '+' : '') + q.pl.toFixed(dec), nxX, nb ? nyY + 8 + 17 + 12 : nyY - 8 - 17 - 8); }
+          ctx.textAlign = 'left';
+        });
+        ctx.restore();
+      }
+    }
+    // your drawings: trend line, horizontal line, rectangle, Fib retracement (anchored to time and price, so they stay put when you scroll, zoom or change timeframe)
+    { const D = getDr(), tags = [];
+      ctx.save(); ctx.beginPath(); ctx.rect(0, padT, cw, H - padT - padB); ctx.clip();
+      const one = (d, sel, ghost) => {
+        ctx.save(); if (ghost) ctx.globalAlpha = .6; ctx.lineWidth = sel ? 2.4 : 1.7; ctx.strokeStyle = '#2962ff'; ctx.fillStyle = '#2962ff';
+        if (d.k === 'h') { const y = Math.round(Y(d.p)) + .5; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(cw, y); ctx.stroke(); tags.push({ y, p: d.p }); }
+        else {
+          const ax = FX(d.a.t), ay = Y(d.a.p), bx = FX(d.b.t), by = Y(d.b.p);
+          if (d.k === 'tl') { ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke(); }
+          else if (d.k === 'rect') { ctx.globalAlpha = ghost ? .4 : .14; ctx.fillRect(Math.min(ax, bx), Math.min(ay, by), Math.abs(bx - ax), Math.abs(by - ay)); ctx.globalAlpha = ghost ? .6 : 1; ctx.strokeRect(Math.min(ax, bx), Math.min(ay, by), Math.abs(bx - ax), Math.abs(by - ay)); }
+          else if (d.k === 'fib') {
+            const x1 = Math.min(ax, bx), x2 = Math.max(ax, bx); ctx.font = '700 10px system-ui'; ctx.textAlign = 'left';
+            FIBS.forEach(([L, col], q) => { const pr = d.b.p + (d.a.p - d.b.p) * L, y = Y(pr), nx = FIBS[q + 1]; if (nx) { const y2 = Y(d.b.p + (d.a.p - d.b.p) * nx[0]); ctx.globalAlpha = .07; ctx.fillStyle = nx[1]; ctx.fillRect(x1, Math.min(y, y2), x2 - x1, Math.abs(y2 - y)); ctx.globalAlpha = ghost ? .6 : 1; }
+              ctx.strokeStyle = col; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(x1, y); ctx.lineTo(x2, y); ctx.stroke(); ctx.fillStyle = col; ctx.fillText(L + ' (' + pr.toFixed(dec) + ')', x1 + 4, y - 6); });
+            ctx.strokeStyle = '#787b86'; ctx.lineWidth = 1; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke(); ctx.setLineDash([]);
+          }
+          if (sel || ghost) [[ax, ay], [bx, by]].forEach(([hx, hy]) => { ctx.fillStyle = BGC; ctx.strokeStyle = '#2962ff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(hx, hy, 5, 0, 6.283); ctx.fill(); ctx.stroke(); });
+        }
+        ctx.restore();
+      };
+      D.forEach(d => one(d, d.id === selId, false));
+      if (pend && tool !== 'cursor') { if (hover && hover.x < cw) one({ k: tool, a: pend, b: pointAt(hover) }, false, true); else { ctx.fillStyle = BGC; ctx.strokeStyle = '#2962ff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(FX(pend.t), Y(pend.p), 5, 0, 6.283); ctx.fill(); ctx.stroke(); } }
+      ctx.restore();
+      ctx.font = '700 10px system-ui'; tags.forEach(t => { if (t.y < padT || t.y > H - padB) return; ctx.fillStyle = '#2962ff'; ctx.fillRect(cw, t.y - 9, axis, 18); ctx.fillStyle = '#fff'; ctx.fillText(t.p.toFixed(dec), cw + 5, t.y + .5); }); }
     // live price line: always visible, even when you scroll back or change timeframe
-    const last = candles[n - 1], lp = last.c, ly = Math.max(padT + 8, Math.min(H - padB - 8, Y(lp))), tcol = lp >= last.o ? GREEN : RED;
+    const last = candles[n - 1], lp = last.c, ly = Math.max(padT + 8, Math.min(H - padB - 8, Y(lp))), tcol = lp >= last.o ? UP : DN;
     ctx.strokeStyle = tcol; ctx.globalAlpha = .75; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.moveTo(0, ly); ctx.lineTo(cw, ly); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
     ctx.fillStyle = tcol; ctx.fillRect(cw, ly - 8, axis, 16); ctx.fillStyle = '#fff'; ctx.font = '800 10px system-ui'; ctx.fillText(lp.toFixed(dec), cw + 5, ly);
     const left = Math.max(0, last.t + cur.tf - Date.now() / 1000); if (left > 0 && cur.tf < 86400) { const mm = Math.floor(left / 60), ss = Math.floor(left % 60), tx = (mm >= 60 ? Math.floor(mm / 60) + 'h ' + (mm % 60) + 'm' : mm + ':' + String(ss).padStart(2, '0')); ctx.fillStyle = darkTheme ? '#374151' : '#e2e8f0'; ctx.fillRect(cw, ly + 8, axis, 14); ctx.fillStyle = darkTheme ? '#d1d5db' : '#334155'; ctx.font = '700 9px system-ui'; ctx.fillText(tx, cw + 5, ly + 15); }
     // higher-timeframe signals (outlined tags, e.g. "4H BUY")
-    if (HTF[cur.tf] && sigsH.size) { const hs = HTF[cur.tf], nm = HNAME[hs]; ctx.save(); ctx.beginPath(); ctx.rect(0, padT, cw, H - padT - padB); ctx.clip(); [...sigsH.values()].sort((a, b) => a.t - b.t).slice(-10).forEach(sg => { const ts = sg.t + hs; let i = -1; for (let k = n - 1; k >= 0; k--) if (candles[k].t <= ts) { i = k; break; } if (i < start || i > end) return; const buy = sg.side === 'BUY', col = buy ? '#16a34a' : '#dc2626', x = X(i), yb = buy ? Y(candles[i].l) + 30 : Y(candles[i].h) - 30; const lab = nm + ' ' + sg.side; ctx.font = '900 9.5px system-ui'; const w = ctx.measureText(lab).width + 14; ctx.fillStyle = darkTheme ? 'rgba(17,24,39,.9)' : 'rgba(255,255,255,.92)'; ctx.strokeStyle = col; ctx.lineWidth = 1.6; ctx.setLineDash([3, 2]); ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x - w / 2, yb - 9, w, 18, 9) : ctx.rect(x - w / 2, yb - 9, w, 18); ctx.fill(); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = col; ctx.textAlign = 'center'; ctx.fillText(lab, x, yb + .5); ctx.beginPath(); ctx.moveTo(x, buy ? yb - 9 : yb + 9); ctx.lineTo(x, buy ? Y(candles[i].l) + 12 : Y(candles[i].h) - 12); ctx.strokeStyle = col; ctx.globalAlpha = .5; ctx.stroke(); ctx.globalAlpha = 1; }); ctx.restore(); ctx.textAlign = 'left'; }
+    if (ind.on && LEGACY_SIGNAL_DRAW && HTF[cur.tf] && sigsH.size) { const hs = HTF[cur.tf], nm = HNAME[hs]; ctx.save(); ctx.beginPath(); ctx.rect(0, padT, cw, H - padT - padB); ctx.clip(); [...sigsH.values()].sort((a, b) => a.t - b.t).slice(-10).forEach(sg => { const ts = sg.t + hs; let i = -1; for (let k = n - 1; k >= 0; k--) if (candles[k].t <= ts) { i = k; break; } if (i < start || i > end) return; const buy = sg.side === 'BUY', col = buy ? '#16a34a' : '#dc2626', x = X(i), yb = buy ? Y(candles[i].l) + 30 : Y(candles[i].h) - 30; const lab = nm + ' ' + sg.side; ctx.font = '900 9.5px system-ui'; const w = ctx.measureText(lab).width + 14; ctx.fillStyle = darkTheme ? 'rgba(17,24,39,.9)' : 'rgba(255,255,255,.92)'; ctx.strokeStyle = col; ctx.lineWidth = 1.6; ctx.setLineDash([3, 2]); ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x - w / 2, yb - 9, w, 18, 9) : ctx.rect(x - w / 2, yb - 9, w, 18); ctx.fill(); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = col; ctx.textAlign = 'center'; ctx.fillText(lab, x, yb + .5); ctx.beginPath(); ctx.moveTo(x, buy ? yb - 9 : yb + 9); ctx.lineTo(x, buy ? Y(candles[i].l) + 12 : Y(candles[i].h) - 12); ctx.strokeStyle = col; ctx.globalAlpha = .5; ctx.stroke(); ctx.globalAlpha = 1; }); ctx.restore(); ctx.textAlign = 'left'; }
+    if (mktClosed || schedClosed(cur.pair)) { const t = 'MARKET CLOSED · LAST SESSION'; ctx.font = '800 9px system-ui'; const w = ctx.measureText(t).width + 16; ctx.fillStyle = 'rgba(245,158,11,.16)'; ctx.strokeStyle = 'rgba(245,158,11,.55)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(cw - w - 8, padT + 6, w, 18, 9) : ctx.rect(cw - w - 8, padT + 6, w, 18); ctx.fill(); ctx.stroke(); ctx.fillStyle = darkTheme ? '#fbbf24' : '#b45309'; ctx.textAlign = 'left'; ctx.fillText(t, cw - w, padT + 15.5); }
     // status pill: what the EA is doing right now
     { const cnt = PB.length, tot = PB.reduce((a, p) => a + (p.pnl || 0), 0), txt = 'ITC EA · ' + (bot.run ? (bot.activeBias || 'waiting') + ' · ' + cnt + ' open · ' + money(tot) : (cnt ? cnt + ' open · ' + money(tot) + ' · stopped' : 'stopped')); ctx.font = '800 10px system-ui'; const w = ctx.measureText(txt).width + 18; ctx.fillStyle = 'rgba(15,23,42,.84)'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(8, padT + 6, w, 20, 10) : ctx.rect(8, padT + 6, w, 20); ctx.fill(); ctx.fillStyle = bot.run ? '#4ade80' : '#94a3b8'; ctx.beginPath(); ctx.arc(18, padT + 16, 3.2, 0, 6.283); ctx.fill(); ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.fillText(txt, 26, padT + 16.5); }
     // crosshair + readout
     let ro = last;
     if (hover && hover.x < cw && hover.y > padT && hover.y < H - padB) {
       const hi2 = Math.max(0, Math.min(n - 1, Math.round(hover.x / bw - 0.5 + start))); ro = candles[hi2];
-      ctx.strokeStyle = 'rgba(51,65,85,.35)'; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(X(hi2), padT); ctx.lineTo(X(hi2), H - padB); ctx.moveTo(0, hover.y); ctx.lineTo(cw, hover.y); ctx.stroke(); ctx.setLineDash([]);
+      ctx.strokeStyle = darkTheme ? 'rgba(150,155,170,.55)' : 'rgba(80,90,110,.5)'; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(X(hi2), padT); ctx.lineTo(X(hi2), H - padB); ctx.moveTo(0, hover.y); ctx.lineTo(cw, hover.y); ctx.stroke(); ctx.setLineDash([]);
       const pv = hi - (hover.y - padT) / (H - padT - padB) * (hi - lo); ctx.fillStyle = darkTheme ? '#d1d5db' : '#334155'; ctx.fillRect(cw, hover.y - 8, axis, 16); ctx.fillStyle = '#fff'; ctx.font = '700 10px system-ui'; ctx.fillText(pv.toFixed(dec), cw + 5, hover.y);
+      { const dd = new Date(candles[hi2].t * 1000), lab = dd.toLocaleDateString([], { day: '2-digit', month: 'short' }) + ' ' + dd.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false }); ctx.font = '700 10px system-ui'; const tw = ctx.measureText(lab).width + 14, bx = Math.max(0, Math.min(cw - tw, X(hi2) - tw / 2)); ctx.fillStyle = darkTheme ? '#363a45' : '#131722'; ctx.fillRect(bx, H - padB, tw, 18); ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.fillText(lab, bx + 7, H - padB + 9.5); }
     }
-    const col = ro.c >= ro.o ? GREEN : RED; ctx.font = '700 11px system-ui'; ctx.fillStyle = darkTheme ? '#9ca3af' : '#64748b';
-    const items = [['O', ro.o], ['H', ro.h], ['L', ro.l], ['C', ro.c]]; let tx = 10; ctx.fillStyle = '#9a6b0b'; ctx.fillText(PAIRS[cur.pair].short + ' · ' + (TFS.find(t => t[1] === cur.tf) || ['', ''])[0], tx, 43); tx += ctx.measureText(PAIRS[cur.pair].short + ' · 00m').width + 8;
-    const legendX = () => { ctx.font = '800 9px system-ui'; ctx.fillStyle = '#22c55e'; ctx.fillText('EMA20', tx, 43); tx += ctx.measureText('EMA20 ').width + 3; ctx.fillStyle = '#38bdf8'; ctx.fillText('EMA50', tx, 43); ctx.font = '700 11px system-ui'; };
-    items.forEach(([k, v]) => { ctx.fillStyle = darkTheme ? '#9ca3af' : '#64748b'; ctx.fillText(k, tx, 43); tx += ctx.measureText(k).width + 3; ctx.fillStyle = col; const t = v.toFixed(dec); ctx.fillText(t, tx, 43); tx += ctx.measureText(t).width + 8; });
+    const col = ro.c >= ro.o ? UP : DN; ctx.font = '700 11px system-ui'; ctx.fillStyle = darkTheme ? '#9ca3af' : '#64748b';
+    const items = [['O', ro.o], ['H', ro.h], ['L', ro.l], ['C', ro.c]]; let tx = 10; ctx.fillStyle = '#9a6b0b'; ctx.fillText(PAIRS[cur.pair].short + ' · ' + (TFS.find(t => t[1] === cur.tf) || ['', ''])[0], tx, 17); tx += ctx.measureText(PAIRS[cur.pair].short + ' · 00m').width + 8;
+    const legendX = () => { ctx.font = '800 9px system-ui'; ctx.fillStyle = '#22c55e'; ctx.fillText('EMA20', tx, 17); tx += ctx.measureText('EMA20 ').width + 3; ctx.fillStyle = '#38bdf8'; ctx.fillText('EMA50', tx, 17); ctx.font = '700 11px system-ui'; };
+    items.forEach(([k, v]) => { ctx.fillStyle = darkTheme ? '#9ca3af' : '#64748b'; ctx.fillText(k, tx, 17); tx += ctx.measureText(k).width + 3; ctx.fillStyle = col; const t = v.toFixed(dec); ctx.fillText(t, tx, 17); tx += ctx.measureText(t).width + 8; });
+    if (tx < cw - 170) { const ch = ro.c - ro.o, pc = ro.o ? ch / ro.o * 100 : 0, t = (ch >= 0 ? '+' : '') + ch.toFixed(dec) + ' (' + (pc >= 0 ? '+' : '') + pc.toFixed(2) + '%)'; ctx.fillStyle = col; ctx.fillText(t, tx, 17); tx += ctx.measureText(t).width + 10; }
     if (tx < cw - 110) legendX();
   }
 
   // ---------- panel ----------
   function paintInfo() {
+    try { paintMkt(); } catch (_) {}
     pruneSignals();
     const n = candles.length, price = n ? candles[n - 1].c : null, b = lastSignal(), ls = lastSignal(), badge = $('#snBadge'), why = $('#snWhy'), plan = $('#snPlan');
     badge.className = 'sn-badge' + (b ? (b.side === 'BUY' ? ' buy' : ' sell') : ''); badge.textContent = b ? b.side : 'WAIT';
@@ -457,7 +695,8 @@ html[data-theme="dark"] #page-sniper .sn-logbox .k-OPEN{color:#38bdf8}html[data-
     const L = [...sigs.values()].filter(x => candles.findIndex(c => c.t === x.mt) >= 0); let w = 0, l = 0, o = 0;
     L.forEach(x => { const r = outcome(x); if (!r || !r.done || r.hit === null) o++; else if (r.hit) w++; else l++; });
     const lh = lastH(), hTxt = HTF[cur.tf] ? (lh ? 'Higher timeframe (' + HNAME[HTF[cur.tf]] + ') last signal: ' + lh.side + '. ' : 'Higher timeframe (' + HNAME[HTF[cur.tf]] + ') loading… ') : '';
-    $('#snStatus').textContent = hTxt + (L.length ? 'Past signals on this chart: ' + L.length + ' · reached target ' + w + ' · stopped out ' + l + (o ? ' · still open ' + o : '') + '. ' : '') + (cur.tf === 60 ? '1m chart uses the 5m indicator. ' : '') + 'Feed: ' + status + '. Chart candles are reference data; MT5 orders use your account quotes.';
+    const SWs = ind.on ? buildSwing() : null, swTxt = ind.on ? (SWs && SWs.piv.length ? 'Swing indicator: ' + SWs.piv.length + ' signals · closed in profit ' + SWs.w + ' · in loss ' + SWs.l + ' (measured from the candle that confirmed each swing; a swing is confirmed only after price turns, so a real entry comes a little after the tag). ' : 'Swing indicator: waiting for enough candles. ') : 'Indicator is OFF. ';
+    $('#snStatus').textContent = swTxt + hTxt + (L.length ? 'Past signals on this chart: ' + L.length + ' · reached target ' + w + ' · stopped out ' + l + (o ? ' · still open ' + o : '') + '. ' : '') + (cur.tf === 60 ? '1m chart uses the 5m indicator. ' : '') + 'Feed: ' + status + '. Chart candles are reference data; MT5 orders use your account quotes.';
     paintBot();
   }
   let raf = 0;
@@ -469,19 +708,19 @@ html[data-theme="dark"] #page-sniper .sn-logbox .k-OPEN{color:#38bdf8}html[data-
   setInterval(() => { if (page.classList.contains('active') && candles.length) draw(); }, 1000);   // candle countdown
 
   // ---------- Sniper Bot: fixed-money scalping and optional multi-market scan ----------
-  const LOTS = { XAU: { min: 0.01, step: 0.01 }, BTC: { min: 0.01, step: 0.01 }, GBP: { min: 0.01, step: 0.01 }, V75: { min: 0.001, step: 0.001 }, V100: { min: 0.001, step: 0.001 } };
+  const LOTS = { XAU: { min: 0.01, step: 0.01 }, BTC: { min: 0.01, step: 0.01 }, GBP: { min: 0.01, step: 0.01 }, V75: { min: 0.001, step: 0.001 }, V100: { min: 0.001, step: 0.001 }, ETH: { min: 0.01, step: 0.01 }, EUR: { min: 0.01, step: 0.01 }, JPY: { min: 0.01, step: 0.01 }, V25: { min: 0.001, step: 0.001 }, V50: { min: 0.001, step: 0.001 } };
   const TAG = 'ITC-Sniper';
-  const bot = { mode: 'sim', scan: false, run: false, activeBias: null, bal: 1500, pnl: 0, w: 0, l: 0, pos: [], id: 0, last: 0, warn: '', note: '', lot: 0.01, tpMoney: 1, slMoney: 3, riskPct: 20, gapMs: 500, inflight: 0, growthStep: 0, baseLot: 0.01, start: 0, peak: 0, fails: 0, lastSignals: {}, sigLogged: 0 };
+  const bot = { mode: 'sim', scan: false, run: false, activeBias: null, bal: 1500, pnl: 0, w: 0, l: 0, pos: [], id: 0, last: 0, warn: '', note: '', lot: 0.01, tpMoney: 1, slMoney: 3, riskPct: 20, gapMs: 500, inflight: 0, growthStep: 0, baseLot: 0.01, start: 0, peak: 0, fails: 0, lastSignals: {}, sigLogged: 0, tf: 3600 };
   var cloud = { on: false, note: '', busy: false };   // the 24/7 runner on the ITC server
   const live = { session: '', login: '', server: '', derivId: '', ok: false, acct: null, pos: [], spec: null, specs: {}, loadingSpecs: new Set(), busy: 0, closed: 0, wins: 0, loss: 0, be: new Set(), gone: new Set(), err: '', syncing: false, pendingDeals: new Map() };
-  try { const q = JSON.parse(localStorage.getItem(LS + '.bot2') || '{}'); if (Number(q.lot)>=0.001 && Number(q.lot)<=1) { bot.lot=Number(q.lot); bot.baseLot=bot.lot; } if (Number(q.tpMoney)>0) bot.tpMoney=Number(q.tpMoney); if (Number(q.slMoney)>0) bot.slMoney=Number(q.slMoney); if (Number(q.riskPct)>=1 && Number(q.riskPct)<=50) bot.riskPct=Number(q.riskPct); if (q.gapV===103 && Number(q.gapMs)>=500) bot.gapMs=Number(q.gapMs); bot.scan=q.scan===true; live.session = sessionStorage.getItem('ITC_MT5_SESSION') || ''; live.login = sessionStorage.getItem('ITC_MT5_LOGIN') || ''; live.server = sessionStorage.getItem('ITC_MT5_SERVER') || ''; live.derivId = sessionStorage.getItem('ITC_MT5_DERIV_ID') || ''; } catch (_) {}
+  try { const q = JSON.parse(localStorage.getItem(LS + '.bot2') || '{}'); if (Number(q.lot)>=0.001 && Number(q.lot)<=1) { bot.lot=Number(q.lot); bot.baseLot=bot.lot; } if ([300,900,1800,3600,14400].includes(Number(q.tf))) bot.tf=Number(q.tf); if (Number(q.tpMoney)>0) bot.tpMoney=Number(q.tpMoney); if (Number(q.slMoney)>0) bot.slMoney=Number(q.slMoney); if (Number(q.riskPct)>=1 && Number(q.riskPct)<=50) bot.riskPct=Number(q.riskPct); if (q.gapV===103 && Number(q.gapMs)>=500) bot.gapMs=Number(q.gapMs); bot.scan=q.scan===true; live.session = sessionStorage.getItem('ITC_MT5_SESSION') || ''; live.login = sessionStorage.getItem('ITC_MT5_LOGIN') || ''; live.server = sessionStorage.getItem('ITC_MT5_SERVER') || ''; live.derivId = sessionStorage.getItem('ITC_MT5_DERIV_ID') || ''; } catch (_) {}
   try { const r0 = JSON.parse(localStorage.getItem(LS + '.run') || 'null'); if (r0 && r0.mode === 'live' && !live.session) { const m0 = JSON.parse(localStorage.getItem(LS + '.mt5s') || 'null'); if (m0) { live.session = m0.s || ''; live.login = m0.l || ''; live.server = m0.v || ''; live.derivId = m0.d || ''; } } } catch (_) {}
   bot.adapt = true; bot.mix = true; bot.candle = true;
   try { const a = JSON.parse(localStorage.getItem(LS + '.adapt') || '{}'); if (typeof a.adapt === 'boolean') bot.adapt = a.adapt; if (typeof a.mix === 'boolean') bot.mix = a.mix; if (typeof a.candle === 'boolean') bot.candle = a.candle; } catch (_) {}
   bot.adapt = true; bot.mix = true; // built into Start: always on, no visible switches
   const saveAdapt = () => { try { localStorage.setItem(LS + '.adapt', JSON.stringify({ adapt: bot.adapt, mix: bot.mix, candle: bot.candle })); } catch (_) {} };
   const mixOn = () => bot.adapt && bot.mix;
-  const saveBot = () => { try { localStorage.setItem(LS + '.bot2', JSON.stringify({ lot:bot.lot, tpMoney:bot.tpMoney, slMoney:bot.slMoney, riskPct:bot.riskPct, gapMs:bot.gapMs, gapV:103, scan:bot.scan })); } catch (_) {} };
+  const saveBot = () => { try { localStorage.setItem(LS + '.bot2', JSON.stringify({ lot:bot.lot, tpMoney:bot.tpMoney, slMoney:bot.slMoney, riskPct:bot.riskPct, gapMs:bot.gapMs, gapV:103, scan:bot.scan, tf:bot.tf })); } catch (_) {} };
   $('#mLogin').value = live.login; $('#mServer').value = live.server;
   const workerUrl = () => String((window.ITC_CONFIG || {}).OAUTH_WORKER_URL || '').replace(/\/+$/, '');
   const derivAuth = () => window.ITC_DERIV_ACCOUNT && window.ITC_DERIV_ACCOUNT.getAccessToken ? window.ITC_DERIV_ACCOUNT.getAccessToken() : '';
@@ -489,7 +728,7 @@ html[data-theme="dark"] #page-sniper .sn-logbox .k-OPEN{color:#38bdf8}html[data-
   const money = v => (v < 0 ? '-' : '+') + ((live && live.acct && live.acct.currency) || 'USD') + ' ' + Math.abs(v).toFixed(2);
   const isLive = () => bot.mode === 'live';
   const liveSym = pair => PAIRS[pair || cur.pair].mt5;
-  const specNow = (pair=cur.pair) => { const d=PAIRS[pair], l=LOTS[pair], v=isLive() && (live.specs[pair] || (pair===cur.pair?live.spec:null)); return { size:(v&&v.contractSize)||d.size, min:(v&&v.minVolume)||l.min, step:(v&&v.volumeStep)||l.step, max:(v&&v.maxVolume)||100 }; };
+  const specNow = (pair=cur.pair) => { const d=PAIRS[pair], l=LOTS[pair], v=isLive() && (live.specs[pair] || (pair===cur.pair?live.spec:null)); const jpyPx = d.jpy ? Math.max(1, ((pair === cur.pair ? candles : ((typeof scanData !== 'undefined' && scanData[pair] && scanData[pair].candles) || [])).slice(-1)[0] || {}).c || 150) : 1; return { size:((v&&v.contractSize)||d.size) / jpyPx, min:(v&&v.minVolume)||l.min, step:(v&&v.volumeStep)||l.step, max:(v&&v.maxVolume)||100 }; };
   const balance = () => (isLive() ? (live.acct ? Number(live.acct.balance) : 0) : bot.bal);
   const equityNow = () => (isLive() ? (live.acct ? Number(live.acct.equity) : 0) : bot.bal + bot.pos.reduce((a, p) => a + p.pnl, 0));
   const positions = () => (isLive() ? live.pos : bot.pos);
@@ -704,7 +943,7 @@ html[data-theme="dark"] #page-sniper .sn-logbox .k-OPEN{color:#38bdf8}html[data-
   // Main entry point: let the engine decide the side, then open one position (main side, or a pullback trade on alternate seconds).
   function adaptiveFill(pair, arr, price, signal) {
     if (!(bot.scan ? scanBias[pair] : bot.activeBias)) return;
-    if (!tfOk()) { bot.note = 'Paused: the bot trades on the 30m and 1H signals. Switch the chart to 30m or 1H (1D is manual only).'; return; }
+    if (!tfOk()) { bot.note = 'Paused: the bot trades the ' + tfName(bot.tf) + ' timeframe you picked. Switch the chart back to ' + tfName(bot.tf) + '. Open positions keep their own TP/SL.'; return; }
     autoParams(pair); adaptTick(pair, arr, price);
     const side = bot.scan ? scanBias[pair] : bot.activeBias, s = adS(pair), keep = mixOn();
     // Activate does not mean "trade this very second": the first entry on a market waits for a good moment (a new signal, or momentum agreeing with the direction).
@@ -737,8 +976,9 @@ html[data-theme="dark"] #page-sniper .sn-logbox .k-OPEN{color:#38bdf8}html[data-
   }
 
   // ===== BUILD 105 =====
-  const BOT_TFS = [1800, 3600];                       // the bot trades on 30m and 1H signals only (1D is manual only)
-  const tfOk = () => BOT_TFS.includes(cur.tf);
+  const BOT_TFS = [300, 900, 1800, 3600, 14400];      // the timeframes the person can pick: the bot trades ONE of them
+  const tfName = t => ({ 300: '5m', 900: '15m', 1800: '30m', 3600: '1H', 14400: '4H' }[t] || '1H');
+  const tfOk = () => cur.tf === bot.tf;               // the chart must show the timeframe the bot trades (practice); the Live server runner does not depend on the chart
   let resumingNow = false;
   const savedRun = () => { try { return JSON.parse(localStorage.getItem(LS + '.run') || 'null'); } catch (_) { return null; } };
   function persistRun(on) {
@@ -846,8 +1086,9 @@ html[data-theme="dark"] #page-sniper .sn-logbox .k-OPEN{color:#38bdf8}html[data-
     if (A0 !== $('#bRisk')) $('#bRisk').value = bot.riskPct;
     if (A0 !== $('#bGap')) $('#bGap').value = bot.gapMs / 1000;
     $('#bScan').checked = bot.scan; $('#bAdapt').checked = bot.adapt; $('#bMix').checked = bot.mix; $('#bMix').disabled = !bot.adapt;
-    $('#bRun').disabled = bot.run;
-    $('#bStop').disabled = !bot.run; $('#bBal').disabled = bot.run || P.length > 0; $('#bBalWrap').style.display = lv ? 'none' : '';
+    setHTML($('#bTfRow'), '<b style="font:850 12px system-ui;width:100%">Bot timeframe · pick ONE <span style="font-weight:600;color:#787b86">(the bot trades only this one)</span></b>' + BOT_TFS.map(t => '<button class="sn-chip' + (bot.tf === t ? ' on' : '') + '" data-btf="' + t + '" type="button"' + (bot.run || cloud.on ? ' disabled' : '') + '>' + tfName(t) + '</button>').join(''));
+    $('#bRun').disabled = bot.run || cloud.on || cloud.busy; $('#bRun').textContent = cloud.on ? 'Running ✓' : 'Activate';
+    $('#bStop').disabled = !(bot.run || cloud.on); $('#bBal').disabled = bot.run || P.length > 0; $('#bBalWrap').style.display = lv ? 'none' : '';
     { const al = $('#bAlert'); let msg = '', tone = 'warn';
       if (lv && !live.ok) msg = 'Live MT5 is not connected, so no trades can be placed. Open "Connect MT5" below and connect your Deriv MT5 account (the connection is forgotten when the app is closed), or switch to Practice.';
       else if (bot.warn) msg = bot.warn;
@@ -862,6 +1103,7 @@ html[data-theme="dark"] #page-sniper .sn-logbox .k-OPEN{color:#38bdf8}html[data-
     setHTML($('#bPos'), P.length ? P.slice(-40).reverse().map(p => { const k = p.pair || Object.keys(PAIRS).find(x => PAIRS[x].mt5 === p.symbol) || cur.pair, dp = PAIRS[k].dec; return '<tr><td>' + PAIRS[k].short + '</td><td class="' + (p.side === 'BUY' ? 'up' : 'dn') + '">' + p.side + '</td><td>' + Number(p.lot).toFixed(3) + '</td><td>' + Number(p.entry).toFixed(dp) + '</td><td>' + Number(p.sl || 0).toFixed(dp) + '</td><td>' + Number(p.tp || 0).toFixed(dp) + '</td><td class="' + (p.pnl >= 0 ? 'up' : 'dn') + '">' + money(p.pnl) + '</td></tr>'; }).join('') : '<tr><td colspan="7" style="color:#64748b">No open trades.</td></tr>');
     if (logDirty) { logDirty = false; }
   }
+  $('#bTfRow').addEventListener('click',e=>{const b=e.target.closest('[data-btf]');if(!b||bot.run||cloud.on)return;bot.tf=Number(b.dataset.btf);saveBot();bot.warn='';paintBot();});
   $('#bMode').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b||bot.run)return;bot.mode=b.dataset.m;bot.warn='';if(isLive())loadSpec(cur.pair);paintBot();});
   $('#bLot').addEventListener('change',()=>{if(bot.run)return;const v=Number($('#bLot').value);if(Number.isFinite(v)&&v>=0.001&&v<=1){bot.lot=v;bot.baseLot=v;saveBot();}paintBot();});
   $('#bTPMoney').addEventListener('change',()=>{if(bot.run)return;const v=Number($('#bTPMoney').value);if(v>0)bot.tpMoney=v;saveBot();paintBot();});
@@ -874,8 +1116,13 @@ html[data-theme="dark"] #page-sniper .sn-logbox .k-OPEN{color:#38bdf8}html[data-
   $('#bScan').addEventListener('change',()=>{bot.scan=$('#bScan').checked;saveBot();if(bot.scan&&bot.run){if(isLive())Object.keys(PAIRS).forEach(loadSpec);startScanner();}else if(!bot.scan&&!bot.pos.some(p=>p.pair!==cur.pair)&&!live.pos.some(p=>p.pair!==cur.pair))stopScanner();paintBot();});
   $('#bBal').addEventListener('change',()=>{const v=Number($('#bBal').value);if(v>=10&&!bot.pos.length)bot.bal=v;paintBot();});
   $('#bRun').addEventListener('click',()=>{
-    if(cloud.on){bot.warn='The 24/7 server runner is active, so the app does not trade at the same time. Press Stop server first to run the EA here.';paintBot();return;}
-    if(!tfOk()){bot.warn=cur.tf===86400?'The 1D chart is for manual trading only. Switch the chart to 30m or 1H to let the bot trade.':'The bot trades on the 30m and 1H signals. Switch the chart to 30m or 1H, then press Activate.';paintBot();return;}
+    if(cloud.on){bot.warn='The EA is already running on the ITC server. It keeps trading until you press Stop.';paintBot();return;}
+    if(isLive()){   // Live: the server runs the EA, so it does not depend on this app, the market or the timeframe on your chart
+      if(resumingNow){persistRun(false);return;}
+      if(!live.ok||!live.acct){bot.warn='Live MT5 is not connected. Connect your Deriv MT5 account first (Connect MT5 below), or switch to Practice.';paintBot();return;}
+      loadSpec(cur.pair);cloudStart(true);return;
+    }
+    if(!tfOk()){cur.tf=bot.tf;save();paintChips();load();}   // practice: show the timeframe the bot trades
     if(isLive()){if(!live.ok||!live.acct){bot.warn='Live MT5 is not connected. Connect your Deriv MT5 account first (Connect MT5 below), or switch to Practice.';paintBot();return;}loadSpec(cur.pair);if(!resumingNow&&!confirm('LIVE: ITC EA will place REAL trades on Deriv MT5 account '+(live.acct.login||'')+' (balance '+live.acct.balance+' '+(live.acct.currency||'')+'). It stacks many small positions in one direction (with Mix both sides on, some on the other side as pullback trades), so the risk adds up. Start on a DEMO account first. Continue?'))return;}
     else{const v=Number($('#bBal').value);if(!bot.pos.length&&v>=10)bot.bal=v;}
     bot.run=true;bot.resumed=resumingNow;persistRun(true);bot.warn='';bot.note='';bot.fails=0;bot.inflight=0;bot.last=0;reversing=false;scanRot=0;pendingSignals.length=0;bot.lastSignals={};bot.activeBias=null;bot.sigLogged=0;Object.keys(AD).forEach(k=>delete AD[k]);Object.keys(adStreak).forEach(k=>delete adStreak[k]);Object.keys(adHist).forEach(k=>delete adHist[k]);adS(cur.pair).sigT=(lastSignal()||{}).t||0;Object.keys(scanBias).forEach(k=>delete scanBias[k]);
@@ -899,23 +1146,73 @@ html[data-theme="dark"] #page-sniper .sn-logbox .k-OPEN{color:#38bdf8}html[data-
     try { const j = await bx('/ea/status'); cloud.on = j.status === 'running'; cloud.note = j.status === 'none' ? '' : (j.note || ''); } catch (_) { /* keep the last status */ }
     cloudPaint();
   }
-  $('#bCloudGo').addEventListener('click', async () => {
-    if (!isLive() || !live.ok || !live.acct) { bot.warn = 'Connect Live MT5 first, then press Run 24/7.'; paintBot(); return; }
-    if (!confirm('LIVE 24/7: the ITC server will place REAL trades on Deriv MT5 account ' + (live.acct.login || '') + ' (balance ' + live.acct.balance + ' ' + (live.acct.currency || '') + '), every minute, even when this app is closed, until you press Stop server. Positions keep their own TP and SL. Start on a DEMO account first. Continue?')) return;
+  async function cloudStart(fromActivate) {
+    if (!isLive() || !live.ok || !live.acct) { bot.warn = 'Connect Live MT5 first, then press Activate.'; paintBot(); return; }
+    if (!confirm('LIVE: the ITC server will place REAL trades on Deriv MT5 account ' + (live.acct.login || '') + ' (balance ' + live.acct.balance + ' ' + (live.acct.currency || '') + '). It keeps trading on its own, every minute, even if you switch the market or timeframe or close this app, until you press Stop. Open positions are never closed by the EA: each keeps its own take profit and stop loss, so a position in loss can recover. Start on a DEMO account first. Continue?')) return;
     if (bot.run) { bot.run = false; persistRun(false); bot.activeBias = null; pendingSignals.length = 0; }
-    cloud.busy = true; cloudPaint();
-    try { const j = await bx('/ea/start', { pairs: bot.scan ? Object.keys(PAIRS) : [cur.pair], riskPct: bot.riskPct }); cloud.on = true; cloud.note = j.note || 'Running'; }
-    catch (e) { cloud.note = /404|Unknown/i.test(e.message) ? 'The ITC server is out of date. Redeploy worker.js first.' : e.message; }
+    cloud.busy = true; cloudPaint(); paintBot();
+    try { const j = await bx('/ea/start', { pairs: bot.scan ? [cur.pair, ...['XAU', 'BTC', 'V75', 'ETH', 'V100', 'GBP', 'EUR', 'V50', 'V25'].filter(k => k !== cur.pair)].filter(k => k !== 'JPY') : [cur.pair], riskPct: bot.riskPct, tf: bot.tf }); cloud.on = true; cloud.note = j.note || 'Running'; bot.warn = ''; }
+    catch (e) { cloud.note = /404|Unknown/i.test(e.message) ? 'The ITC server is out of date. Redeploy worker.js first.' : e.message; bot.warn = cloud.note; }
     cloud.busy = false; cloudPaint(); paintBot();
-  });
-  $('#bCloudStop').addEventListener('click', async () => {
-    cloud.busy = true; cloudPaint();
+  }
+  $('#bCloudGo').addEventListener('click', () => cloudStart(false));
+  async function cloudStop() {
+    cloud.busy = true; cloudPaint(); paintBot();
     try { await bx('/ea/stop', {}); cloud.on = false; cloud.note = 'Stopped · open positions keep their own TP/SL'; } catch (e) { cloud.note = e.message; }
-    cloud.busy = false; cloudPaint();
-  });
+    cloud.busy = false; cloudPaint(); paintBot();
+  }
+  $('#bCloudStop').addEventListener('click', cloudStop);
+
+  // ---------- ITC EA on the user's own MT5: try it in demo, buy it, install it ----------
+  function openEaStore() {
+    const C = window.ITC_CONFIG || {}, S = C.SOCIAL || {}, community = String(C.EA_COMMUNITY_URL || S.telegram || S.whatsappChannel || ''), file = String(C.EA_FILE_NAME || 'ITC-EA.ex5');
+    const old = document.getElementById('eaStoreModal'); if (old) old.remove();
+    const m = document.createElement('div'); m.id = 'eaStoreModal'; m.className = 'ea-modal'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true');
+    const safe = u => /^https:\/\//i.test(u) ? u.replace(/"/g, '%22') : '';
+    const guide = f => '<ol><li>Download the package and unzip it. Inside is the EA file, <strong>' + f.replace(/[<>&"]/g, '') + '</strong>.</li>'
+      + '<li>Open <strong>MetaTrader 5</strong> on your PC and log in to your Deriv MT5 account. Start with a <strong>Demo</strong> account.</li>'
+      + '<li>Click <strong>File → Open Data Folder</strong>, open <strong>MQL5 → Experts</strong> and paste the EA file there.</li>'
+      + '<li>Back in MT5, in the <strong>Navigator</strong> panel right-click <strong>Expert Advisors → Refresh</strong>. The ITC EA appears in the list.</li>'
+      + '<li>Go to <strong>Tools → Options → Expert Advisors</strong> and tick <strong>Allow algorithmic trading</strong>, then OK.</li>'
+      + '<li>Open a chart of your market (for example XAUUSD), on <strong>the one timeframe you chose</strong>, then drag the ITC EA from the Navigator onto the chart.</li>'
+      + '<li>In the window that opens, tick <strong>Allow Algo Trading</strong> on the Common tab, set your options on the Inputs tab, then press OK.</li>'
+      + '<li>Press the <strong>AutoTrading</strong> button at the top of MT5 so it turns green. A smiley face shows at the top right of the chart when the EA is running.</li>'
+      + '<li>For 24/7 trading keep your PC on, or rent a VPS (MT5 has a built-in one under View → Toolbox).</li></ol>';
+    m.innerHTML = '<div class="ea-sheet"><button class="ea-x" type="button" aria-label="Close" data-ea-x>×</button><h3>ITC EA for your own MT5</h3><p class="ea-sub">Run the ITC EA on your own Deriv MT5 account, on your PC or a VPS. It is a program you install in MT5, so it trades from your own terminal and trades one timeframe, the one you pick.</p>'
+      + '<div class="ea-step"><b><span class="ea-n">1</span>Test it in demo first</b><p>Watch how the EA behaves with a practice balance. No real money, no MT5 needed.</p><button class="ea-btn alt" type="button" data-ea-demo>Start in Practice mode</button></div>'
+      + '<div class="ea-step"><b><span class="ea-n">2</span>Join the community</b><p>Talk with the team, they will guide you and give you your <strong>authorization code</strong>.</p>' + (safe(community) ? '<a class="ea-btn" href="' + safe(community) + '" target="_blank" rel="noopener noreferrer">Join the community</a>' : '<span class="ea-btn" aria-disabled="true">Community link coming soon</span>') + '</div>'
+      + '<div class="ea-step" id="eaCodeStep"><b><span class="ea-n">3</span>Enter your authorization code</b><p>Type the code exactly as the team gave it, then unlock your download and the install guide.</p><input id="eaCode" type="text" inputmode="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Authorization code" style="width:100%;box-sizing:border-box;padding:12px;border:1px solid #cbd5e1;border-radius:10px;font:700 15px system-ui;background:inherit;color:inherit"><button class="ea-btn" type="button" data-ea-unlock>Unlock download</button><p id="eaMsg" role="status" style="min-height:0"></p></div>'
+      + '<div class="ea-step" id="eaUnlocked" hidden><b><span class="ea-n">4</span>Download and install</b><a class="ea-btn" id="eaDl" href="#" target="_blank" rel="noopener noreferrer">Download the EA package</a><div id="eaGuide"></div></div>'
+      + '<p class="ea-warn">Trading carries risk and the EA cannot promise profit. Test on a demo account first and only trade money you can afford to lose. MT5 on phones cannot run EAs, so use MT5 on a PC or a VPS.</p></div>';
+    const say = (t, bad) => { const el = m.querySelector('#eaMsg'); el.textContent = t; el.style.color = bad ? '#dc2626' : '#16a34a'; };
+    async function unlock() {
+      const code = m.querySelector('#eaCode').value.trim(), btn = m.querySelector('[data-ea-unlock]');
+      if (!code) { say('Type your authorization code first.', true); return; }
+      btn.disabled = true; btn.textContent = 'Checking…'; say('');
+      try {
+        const r = await fetch(workerUrl() + '/ea/license', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code }) }), j = await r.json().catch(() => ({}));
+        if (r.ok && j.ok && safe(j.url)) {
+          const dl = m.querySelector('#eaDl'); dl.href = safe(j.url); m.querySelector('#eaGuide').innerHTML = guide(String(j.file || file));
+          m.querySelector('#eaUnlocked').hidden = false; say('Code accepted. Your download is ready below. 🎉'); m.querySelector('#eaUnlocked').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        } else if (j.error === 'wrong_code') say('That code is not right. Check it with the team in the community.', true);
+        else if (j.error === 'too_many') say('Too many tries. Please wait 10 minutes and try again.', true);
+        else if (j.error === 'not_ready' || r.status === 404) say('Downloads are not open yet. Ask the team in the community.', true);
+        else say('Something went wrong. Try again in a moment.', true);
+      } catch (_) { say('Could not reach the ITC server. Check your connection.', true); }
+      btn.disabled = false; btn.textContent = 'Unlock download';
+    }
+    m.addEventListener('click', e => {
+      if (e.target === m || e.target.closest('[data-ea-x]')) { m.remove(); return; }
+      if (e.target.closest('[data-ea-unlock]')) { unlock(); return; }
+      if (e.target.closest('[data-ea-demo]')) { if (!bot.run && !cloud.on) { bot.mode = 'sim'; bot.warn = ''; paintBot(); } m.remove(); const c = $('#bCard'); if (c && c.scrollIntoView) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    });
+    m.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target && e.target.id === 'eaCode') { e.preventDefault(); unlock(); } });
+    document.body.appendChild(m);
+  }
+  $('#eaStoreBtn').addEventListener('click', openEaStore);
   setInterval(cloudRefresh, 15000); setTimeout(cloudRefresh, 4000);
   setTimeout(()=>resumeRun(0),2500);
-  $('#bStop').addEventListener('click',()=>{bot.run=false;persistRun(false);bot.activeBias=null;pendingSignals.length=0;logEv('STOP','Stopped. No new entries; open positions keep their own TP/SL (use Close all to exit them).');if(!bot.pos.some(p=>p.pair!==cur.pair)&&!live.pos.some(p=>p.pair!==cur.pair))stopScanner();paintBot();});
+  $('#bStop').addEventListener('click',()=>{if(cloud.on)cloudStop();bot.run=false;persistRun(false);bot.activeBias=null;pendingSignals.length=0;logEv('STOP','Stopped. No new entries; open positions keep their own TP/SL (use Close all to exit them).');if(!bot.pos.some(p=>p.pair!==cur.pair)&&!live.pos.some(p=>p.pair!==cur.pair))stopScanner();paintBot();});
   $('#bCloseAll').addEventListener('click',()=>{if(cloud.on){cloud.on=false;cloud.note='Stopped · closing all EA positions';bx('/ea/stop',{}).catch(()=>{});}persistRun(false);pendingSignals.length=0;botCloseAll().then(()=>{paintBot();draw();});});
   $('#mTest').addEventListener('click', async () => {
     const msg = $('#mMsg'), login = $('#mLogin').value.trim(), server = $('#mServer').value.trim(), password = $('#mPassword').value;
@@ -976,38 +1273,102 @@ html[data-theme="dark"] #page-sniper .sn-logbox .k-OPEN{color:#38bdf8}html[data-
   }
 
   // ---------- controls ----------
-  const marketSelect = $('#snMarket'), cfdMenu = $('#snCfdMenu'), cfdToggle = $('#snCfdToggle'), tfMenu = $('#snTfMenu'), tfToggle = $('#snTfToggle');
-  const paintChips = () => { tfMenu.innerHTML = TFS.map(t => '<button class="' + (t[1] === cur.tf ? 'on' : '') + '" data-tf="' + t[1] + '" type="button">' + t[0] + '</button>').join(''); const t=TFS.find(x=>x[1]===cur.tf); $('#snTfLabel').textContent=t?t[0]:'1H'; };
-  marketSelect.value = cur.pair; paintChips();
-  cfdToggle.addEventListener('click', () => { const open = cfdMenu.hidden; cfdMenu.hidden = !open; cfdToggle.setAttribute('aria-expanded', String(open)); });
-  tfToggle.addEventListener('click', () => { const open=tfMenu.hidden; tfMenu.hidden=!open; tfToggle.setAttribute('aria-expanded',String(open)); });
-  marketSelect.addEventListener('change', () => { const next = marketSelect.value; cfdMenu.hidden = true; cfdToggle.setAttribute('aria-expanded', 'false'); if (!PAIRS[next] || next === cur.pair) return; cur.pair = next; bot.activeBias = null; live.spec=null; save(); $('#snMarketHint').textContent = next === 'BTC' ? 'BTC/USD may require a Deriv Crypto MT5 account' : PAIRS[next].name; load(); loadSpec(); paintBot(); });
-  tfMenu.addEventListener('click', e => { const b = e.target.closest('[data-tf]'); if (!b) return; tfMenu.hidden = true; tfToggle.setAttribute('aria-expanded', 'false'); if (Number(b.dataset.tf) === cur.tf) return; cur.tf = Number(b.dataset.tf); save(); paintChips(); load(); if(bot.scan){stopScanner();startScanner();} });
-  document.addEventListener('click', e => { if (!cfdMenu.hidden && !e.target.closest('.sn-chartmarket')) { cfdMenu.hidden = true; cfdToggle.setAttribute('aria-expanded', 'false'); } if (!tfMenu.hidden && !e.target.closest('#snTfMenu') && !e.target.closest('#snTfToggle')) { tfMenu.hidden = true; tfToggle.setAttribute('aria-expanded', 'false'); } });
+  const mktBtn = $('#snMktBtn'), sheet = $('#snMktSheet'), tfs = $('#snTfs');
+  function paintMkt() {
+    const d = PAIRS[cur.pair], st = $('#snMktSt'), cl = schedClosed(cur.pair) || mktClosed;
+    $('#snMktSym').textContent = d.short; $('#snMktNm').textContent = d.sub; st.textContent = cl ? 'CLOSED' : 'LIVE'; st.classList.toggle('closed', cl);
+  }
+  const paintChips = () => {
+    tfs.innerHTML = TFS.map(t => '<button type="button" class="' + (t[1] === cur.tf ? 'on' : '') + '" data-tf="' + t[1] + '">' + t[0] + '</button>').join('');
+    const on = tfs.querySelector('.on'); if (on) tfs.scrollLeft = Math.max(0, on.offsetLeft - (tfs.clientWidth - on.offsetWidth) / 2);
+  };
+  const closeSheet = () => { sheet.hidden = true; mktBtn.setAttribute('aria-expanded', 'false'); };
+  function fillSheet() {
+    setHTML(sheet, MKT_GROUPS.map(([title, keys]) => '<div class="gh">' + title + '</div>' + keys.map(k => { const d = PAIRS[k], cl = schedClosed(k) || (k === cur.pair && mktClosed); return '<button type="button" data-pair="' + k + '" class="' + (k === cur.pair ? 'on' : '') + '"><b>' + d.short + '</b><span>' + d.sub + '</span><i class="' + (cl ? 'closed' : '') + '">' + (cl ? 'CLOSED' : 'LIVE') + '</i></button>'; }).join('')).join('') + '<p>A closed market still shows its last session, so you can study it. BTC and ETH may need a Deriv Crypto MT5 account to trade.</p>');
+  }
+  function selectMarket(next) {
+    closeSheet(); if (!PAIRS[next] || next === cur.pair) return;
+    cur.pair = next; bot.activeBias = null; live.spec = null; save(); paintMkt(); load(); loadSpec(); paintBot(); if (bot.pos.length || live.pos.length || bot.scan) { stopScanner(); startScanner(); }   // positions left on the old market keep being watched
+  }
+  paintChips(); paintMkt();
+  mktBtn.addEventListener('click', () => { const open = sheet.hidden; if (open) { closePop(); fillSheet(); } sheet.hidden = !open; mktBtn.setAttribute('aria-expanded', String(open)); });
+  sheet.addEventListener('click', e => { const b = e.target.closest('[data-pair]'); if (b) selectMarket(b.dataset.pair); });
+  tfs.addEventListener('click', e => { const b = e.target.closest('[data-tf]'); if (!b) return; const next = Number(b.dataset.tf); if (next === cur.tf) return; cur.tf = next; save(); paintChips(); load(); if (bot.scan || bot.pos.length || live.pos.length) { stopScanner(); startScanner(); } });
+  document.addEventListener('click', e => {
+    if (!sheet.hidden && !e.target.closest('#snMktSheet') && !e.target.closest('#snMktBtn')) closeSheet();
+    if (typeof pop !== 'undefined' && !pop.hidden && !e.target.closest('#snPop') && !e.target.closest('#snSide')) closePop();
+  });
+  // a market that was closed may have reopened: look again now and then (only for forex and gold, which have a schedule)
+  setInterval(() => { if (mktClosed && !schedClosed(cur.pair) && page.classList.contains('active')) load(); paintMkt(); }, 120000);
   const setZoom = z => { zoom = Math.max(15, Math.min(300, z)); save(); draw(); };
   $('#snZm').addEventListener('click', () => setZoom(zoom * 1.35));
   $('#snZp').addEventListener('click', () => setZoom(zoom / 1.35));
   $('#snNow').addEventListener('click', () => { off = 0; draw(); });
-  cv.addEventListener('wheel', e => { e.preventDefault(); setZoom(zoom * (e.deltaY > 0 ? 1.12 : 0.89)); }, { passive: false });
+  const paintInd = () => { const b = $('#snInd'); b.textContent = 'Indicator: ' + (ind.on ? 'ON' : 'OFF'); b.classList.toggle('on', ind.on); b.setAttribute('aria-pressed', String(ind.on)); };
+  paintInd(); $('#snInd').addEventListener('click', () => { ind.on = !ind.on; try { localStorage.setItem(LS + '.ind', ind.on ? '1' : '0'); } catch (_) {} paintInd(); if (popKind === 'fx') fillPop(); draw(); paintInfo(); });
+  // ---------- chart toolbar: drawing tools, chart style, indicators ----------
+  const pop = $('#snPop'), hint = $('#snHint'); let popKind = '';
+  const setHint = t => { hint.textContent = t || ''; hint.style.display = t ? 'block' : 'none'; };
+  const closePop = () => { pop.hidden = true; popKind = ''; };
+  const setTool = t => { tool = t; pend = null; dg = null; cv.style.touchAction = t === 'cursor' ? 'pan-y' : 'none'; $('#snBtnDraw').classList.toggle('on', t !== 'cursor'); setHint(t === 'cursor' ? '' : t === 'h' ? 'Tap the chart to place the line' : 'Tap the first point, then the second (or drag)'); draw(); };
+  const TOOLS = [['cursor', '↖  Cursor / select'], ['tl', '╱  Trend line'], ['h', '━  Horizontal line'], ['rect', '▭  Rectangle'], ['fib', '≣  Fib retracement']];
+  function fillPop() {
+    let h = '';
+    if (popKind === 'draw') h = TOOLS.map(t => '<button type="button" data-tool="' + t[0] + '" class="' + (tool === t[0] ? 'on' : '') + '">' + t[1] + '</button>').join('') + '<button type="button" data-act="del">🗑  ' + (selId ? 'Delete selected' : 'Clear all drawings') + '</button>';
+    else if (popKind === 'style') h = STYLES.map(t => '<button type="button" data-style="' + t[0] + '" class="' + (cstyle === t[0] ? 'on' : '') + '">' + t[1] + '</button>').join('');
+    else if (popKind === 'fx') h = '<label><input type="checkbox" data-ov="swing"' + (ind.on ? ' checked' : '') + '> Swing signals · BUY / SELL</label><label><input type="checkbox" data-ov="ema20"' + (ov.ema20 ? ' checked' : '') + '> EMA 20 (green)</label><label><input type="checkbox" data-ov="ema50"' + (ov.ema50 ? ' checked' : '') + '> EMA 50 (blue)</label>';
+    pop.innerHTML = h;
+  }
+  const showPop = k => { if (!sheet.hidden) closeSheet(); if (popKind === k && !pop.hidden) { closePop(); return; } popKind = k; fillPop(); pop.hidden = false; };
+  $('#snBtnDraw').addEventListener('click', () => showPop('draw'));
+  $('#snBtnStyle').addEventListener('click', () => showPop('style'));
+  $('#snBtnFx').addEventListener('click', () => showPop('fx'));
+  pop.addEventListener('click', e => {
+    const t = e.target.closest('[data-tool]'), st = e.target.closest('[data-style]'), ac = e.target.closest('[data-act]');
+    if (t) { setTool(t.dataset.tool); closePop(); }
+    else if (st) { cstyle = st.dataset.style; try { localStorage.setItem(LS + '.style', cstyle); } catch (_) {} closePop(); draw(); }
+    else if (ac) { getDr(); if (selId) { drList = drList.filter(d => d.id !== selId); drPair = cur.pair; selId = null; saveDr(); } else if (drList.length && confirm('Remove all drawings on this market?')) { drList = []; saveDr(); } closePop(); draw(); }
+  });
+  pop.addEventListener('change', e => {
+    const k = e.target && e.target.dataset && e.target.dataset.ov; if (!k) return;
+    if (k === 'swing') { ind.on = e.target.checked; try { localStorage.setItem(LS + '.ind', ind.on ? '1' : '0'); } catch (_) {} paintInd(); paintInfo(); }
+    else { ov[k] = e.target.checked; try { localStorage.setItem(LS + '.ov', JSON.stringify({ ema20: ov.ema20, ema50: ov.ema50 })); } catch (_) {} }
+    draw();
+  });
+
+  cv.addEventListener('wheel', e => { if (!(e.ctrlKey || e.metaKey)) return; e.preventDefault(); setZoom(zoom * (e.deltaY > 0 ? 1.12 : 0.89)); }, { passive: false });
   {
     const ptr = new Map(); let pan = null, pinch = null, moved = false;
     const local = e => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
     cv.addEventListener('pointerdown', e => {
       cv.setPointerCapture(e.pointerId); ptr.set(e.pointerId, { x: e.clientX, y: e.clientY }); moved = false;
-      if (ptr.size === 1) pan = { x: e.clientX, off }; else if (ptr.size === 2) { const [a, b] = [...ptr.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, zoom }; pan = null; hover = null; }
+      if (ptr.size === 1 && tool !== 'cursor') { const l = local(e); if (l.x < frame.cw && l.y > frame.padT && l.y < frame.H - frame.padB && candles.length) { dg = { p0: pointAt(l), l0: l, moved: false }; return; } }
+      if (ptr.size === 1) pan = { x: e.clientX, off }; else if (ptr.size === 2) { const [a, b] = [...ptr.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, zoom }; pan = null; hover = null; dg = null; }
     });
     cv.addEventListener('pointermove', e => {
       if (!ptr.has(e.pointerId)) { if (e.pointerType === 'mouse') { hover = local(e); draw(); } return; }
       ptr.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (dg && ptr.size === 1) { const l = local(e); if (Math.hypot(l.x - dg.l0.x, l.y - dg.l0.y) > 6) dg.moved = true; hover = l; if (dg.moved && !pend && tool !== 'h') pend = dg.p0; draw(); return; }
       if (ptr.size >= 2 && pinch) { const [a, b] = [...ptr.values()]; zoom = Math.max(15, Math.min(300, pinch.zoom * pinch.d / (Math.hypot(a.x - b.x, a.y - b.y) || 1))); moved = true; draw(); return; }
       if (pan) { const dx = e.clientX - pan.x; if (Math.abs(dx) > 4) moved = true; if (moved) { hover = null; off = Math.max(0, Math.min(Math.max(0, candles.length - 10), Math.round(pan.off + dx / geo().bw))); } else hover = local(e); draw(); }
     });
-    const up = e => { const wasOne = ptr.size === 1; ptr.delete(e.pointerId); if (pinch) save(); if (ptr.size < 2) pinch = null; if (ptr.size === 0) { if (!moved && wasOne && e.type === 'pointerup') { hover = hover ? null : local(e); } pan = null; draw(); } };
-    cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+    const up = e => {
+      const wasOne = ptr.size === 1; ptr.delete(e.pointerId);
+      if (dg) {
+        const g = dg; dg = null; const l = local(e), p1 = pointAt(l);
+        if (tool === 'h') { addDrawing({ k: 'h', p: p1.p }); setTool('cursor'); }
+        else if (g.moved) { addDrawing({ k: tool, a: g.p0, b: p1 }); setTool('cursor'); }
+        else if (!pend) { pend = g.p0; setHint('Now tap the second point'); }
+        else { addDrawing({ k: tool, a: pend, b: g.p0 }); setTool('cursor'); }
+        hover = null; draw(); return;
+      }
+      if (pinch) save(); if (ptr.size < 2) pinch = null;
+      if (ptr.size === 0) { if (!moved && wasOne && e.type === 'pointerup') { const l = local(e), id = tool === 'cursor' && candles.length ? hitDrawing(l) : null; if (id) { selId = id; hover = null; } else { selId = null; hover = hover ? null : l; } } pan = null; draw(); }
+    };
+    cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', e => { dg = null; up(e); });
     cv.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') { hover = null; draw(); } });
   }
   if (window.ResizeObserver) new ResizeObserver(() => draw()).observe(cv);
-  $('#snMarketHint').textContent = cur.pair === 'BTC' ? 'BTC/USD · may require a Deriv Crypto MT5 account' : PAIRS[cur.pair].name;
 
   // connect the first time the tab is opened
   const boot = () => { if (started || !page.classList.contains('active')) { if (started && page.classList.contains('active')) { draw(); paintInfo(); } return; } started = true; connect(); setTimeout(() => { draw(); paintInfo(); }, 50); };

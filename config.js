@@ -24,5 +24,9 @@ window.ITC_CONFIG = {
   },
   DEFAULT_SYMBOL: "1HZ100V",
   RECONNECT_MS: 3500,
-  MAX_TICKS: 1200
+  MAX_TICKS: 1200,
+  // ITC EA for users' own MT5 ("Get the ITC EA" in the ITC EA tab). People join your community, the team gives them an authorization code, and the code unlocks the download.
+  // The codes and the download link are NOT stored here (anyone could read them): set EA_AUTH_CODES and EA_DOWNLOAD_URL as secrets on your Cloudflare Worker.
+  EA_COMMUNITY_URL: "",   // leave empty to use your Telegram link from SOCIAL above
+  EA_FILE_NAME: "ITC-EA.ex5"
 };

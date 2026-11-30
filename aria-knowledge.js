@@ -2146,7 +2146,7 @@ window.ITC_ARIA_EXTRA = [
 "cfd bot",
 "cfd trading"
 ],
-"a": "**ITC EA** is our CFD chart page for **XAU/USD (Gold), BTC/USD, GBP/USD, V75 (1s) and V100**. 📈 The chart shows **BUY / SELL signals** from the ITC indicator, with the green and blue moving averages. If you connect your **Deriv MT5** account, the EA can also trade those signals for you with small positions, each with its own take profit and stop loss. It is not a guarantee of profit, so start on a **Practice** or **demo** account first. 🎮",
+"a": "**ITC EA** is our CFD chart page for **10 popular, fast markets: XAU/USD (Gold), BTC/USD, ETH/USD, EUR/USD, GBP/USD, USD/JPY and the volatility indices V25, V50, V75 and V100 (1s)**. 📈 The chart shows **BUY / SELL signals** from the ITC indicator, with the green and blue moving averages. If you connect your **Deriv MT5** account, the EA can also trade those signals for you with small positions, each with its own take profit and stop loss. It is not a guarantee of profit, so start on a **Practice** or **demo** account first. 🎮",
 "go": [
 [
 "sniper",
@@ -2266,5 +2266,443 @@ window.ITC_ARIA_EXTRA = [
 "x_itcea",
 "x_itcea_start"
 ]
+},
+{
+ "id": "x_jokes",
+ "q": "Do you have a sense of humour?",
+ "keys": [
+  "sense of humour",
+  "sense of humor",
+  "are you funny",
+  "do you joke",
+  "can you joke",
+  "tell jokes"
+ ],
+ "a": "Absolutely! 😄 I take your trading seriously, but not myself. Just say **\"tell me a joke\"** and I'll give you one. Ask for **\"another\"** and I'll keep them coming. 😉",
+ "go": [],
+ "next": [
+  "ariacan",
+  "start"
+ ]
+},
+{
+ "id": "x_itcea_everyone",
+ "q": "Do I need my own MetaApi token for MT5?",
+ "keys": [
+  "metaapi",
+  "meta api",
+  "metaapi token",
+  "my own token mt5",
+  "api token mt5",
+  "need a token for mt5",
+  "create a token mt5",
+  "mt5 token"
+ ],
+ "a": "No, you never need to create a token. 🙌 ITC's backend handles the connection for everyone. You only enter your own **Deriv MT5 login number**, the **exact server** and your **MT5 master trading password** in **ITC EA > Connect MT5**, and you must be **signed in to Deriv** on ITC with the same Deriv account. Each person's connection is kept separate from everybody else's. 🔐",
+ "go": [
+  [
+   "sniper",
+   "Open ITC EA"
+  ]
+ ],
+ "next": [
+  "x_itcea_mt5",
+  "x_itcea_pwsafe"
+ ]
+},
+{
+ "id": "x_itcea_pwsafe",
+ "q": "Is my MT5 password safe on ITC?",
+ "keys": [
+  "mt5 password safe",
+  "is my mt5 password safe",
+  "mt5 password stored",
+  "do you store my mt5 password",
+  "master password safe",
+  "share mt5 password"
+ ],
+ "a": "Your MT5 password is sent over a secure (HTTPS) connection to the service that links your MT5 account. ITC does **not** save it in the website or in its own database. Use only the **master trading password**, never your main Deriv password, and you can tap **Remove connection** any time or change the password in Deriv. 🔐\nAs with any trading tool, only connect an account you are comfortable with, and try a **demo MT5** first. 🎮",
+ "go": [
+  [
+   "sniper",
+   "Open ITC EA"
+  ]
+ ],
+ "next": [
+  "x_itcea_mt5",
+  "x_itcea_start"
+ ]
+},
+{
+ "id": "x_itcea_practice",
+ "q": "Is there a practice mode in ITC EA?",
+ "keys": [
+  "ea practice",
+  "practice mode",
+  "ea demo",
+  "simulated trades ea",
+  "practice balance",
+  "test the ea"
+ ],
+ "a": "Yes! 🎮 **Practice** mode runs the EA with a simulated balance and places no real trades, so you can watch how it behaves first. Switch to **Live MT5** only after you have connected your MT5 account and feel comfortable. Results in practice are not a promise of live results. ⚖️",
+ "go": [
+  [
+   "sniper",
+   "Open ITC EA"
+  ]
+ ],
+ "next": [
+  "x_itcea_start",
+  "x_itcea_risk"
+ ]
+},
+{
+ "id": "x_itcea_acc",
+ "q": "How reliable are the ITC EA signals?",
+ "keys": [
+  "ea accurate",
+  "ea signals accurate",
+  "are the signals accurate",
+  "signal accuracy",
+  "ea win rate",
+  "is the ea profitable",
+  "past signals",
+  "signal results"
+ ],
+ "a": "No signal is guaranteed, and I won't pretend otherwise. 😊 The chart shows **past BUY / SELL signals with how they ended**, so you can judge how the indicator behaved on that market and timeframe before you trust it. Higher timeframes give fewer, slower signals. Always use a stop loss and a small lot. 🛡️",
+ "go": [
+  [
+   "sniper",
+   "Open ITC EA"
+  ]
+ ],
+ "next": [
+  "x_itcea_chart",
+  "x_itcea_risk"
+ ]
+},
+{
+ "id": "x_proai_set",
+ "q": "What do I set in Pro AI?",
+ "keys": [
+  "what do i set in pro ai",
+  "pro ai settings",
+  "pro ai stake",
+  "pro ai number of trades",
+  "pro ai martingale",
+  "how to use pro ai",
+  "pro ai take profit"
+ ],
+ "a": "You set your **stake, take profit and stop loss**. Two optional extras: **Number of trades** (off = it runs until take profit or stop loss, on = it stops after that many trades) and the **Martingale** switch. Then tap **Scan & Run** and Pro AI looks for a market and trades one contract at a time on the account selected at the top. 🤖\nThe **percentages** it shows are how often the winning side appeared in the **last 1,000 ticks**. They describe the past and are not a promise for the next tick. 📊",
+ "go": [
+  [
+   "__ai",
+   "Open the AI"
+  ]
+ ],
+ "next": [
+  "proai",
+  "tpsl",
+  "martingale"
+ ]
+},
+{
+ "id": "x_proai_stop",
+ "q": "How do I stop Pro AI?",
+ "keys": [
+  "stop pro ai",
+  "pro ai wont stop",
+  "pro ai will not stop",
+  "how to stop pro ai",
+  "cancel pro ai"
+ ],
+ "a": "Open the AI button and tap the red **■ Stop** button. It also stops by itself at your **take profit**, your **stop loss**, or after your chosen number of trades. 🛑 Only one bot can trade at a time, so stop Pro AI before starting another bot.",
+ "go": [
+  [
+   "__ai",
+   "Open the AI"
+  ]
+ ],
+ "next": [
+  "proai",
+  "multibot"
+ ]
+},
+{
+ "id": "x_devices",
+ "q": "Does ITC work on phone, tablet and PC?",
+ "keys": [
+  "works on pc",
+  "works on laptop",
+  "works on computer",
+  "works on tablet",
+  "works on phone",
+  "desktop version",
+  "laptop version",
+  "which devices"
+ ],
+ "a": "Yes! 📱💻 ITC works in the browser on phones, tablets and computers, and you can **install it as an app** from your browser menu. Your layout adapts to the screen, so use whatever you have in your hand. 😊",
+ "go": [],
+ "next": [
+  "install",
+  "start"
+ ]
+},
+{
+ "id": "x_habits",
+ "q": "How do I trade more safely day to day?",
+ "keys": [
+  "trading habits",
+  "trade safely",
+  "daily routine",
+  "how to avoid big losses",
+  "protect my account",
+  "good habits",
+  "risk management tips",
+  "trading tips"
+ ],
+ "a": "A few habits that help most people: 🛡️\n- Start on a **Demo** account and keep the **stake small**.\n- Always set a **stop loss** you can really afford, and a **take profit** you will honestly stop at.\n- Take a **break after a losing streak** instead of chasing it.\n- Use one bot at a time and check how it behaves before raising the stake.\nNo bot or signal can remove risk, so trade only what you can afford to lose. 💛",
+ "go": [],
+ "next": [
+  "tpsl",
+  "stakehelp",
+  "safe"
+ ]
+},
+{
+ "id": "x_closedmkt",
+ "q": "Can I see a market that is closed?",
+ "keys": [
+  "closed market",
+  "market closed",
+  "weekend chart",
+  "market is closed",
+  "chart when market closed",
+  "last session",
+  "forex closed"
+ ],
+ "a": "Yes! 📈 A closed market (forex and gold close for the weekend) still shows its **last session** on the ITC EA chart, marked **MARKET CLOSED · LAST SESSION**, so you can study it and draw on it. The EA can't place trades on a closed market. Crypto and the **volatility indices run 24/7**. 😊",
+ "go": [
+  [
+   "sniper",
+   "Open ITC EA"
+  ]
+ ],
+ "next": [
+  "x_itcea_start",
+  "x_habits"
+ ]
+},
+{
+ "id": "x_ea_ownmt5",
+ "q": "Can I use the ITC EA on my own MT5?",
+ "keys": [
+  "ea on my own mt5",
+  "buy the ea",
+  "purchase the ea",
+  "install the ea",
+  "ea package",
+  "install ea in mt5",
+  "get the ea",
+  "own mt5 ea",
+  "ea download"
+ ],
+ "a": "Yes! 🛒 In the **ITC EA** tab tap **Get the ITC EA**. The steps are: **1)** test it in **Practice mode**, **2)** **join our community** and talk with the team, **3)** type the **authorization code** the team gives you, and your **download and install guide unlock straight away**. Then you install it in MetaTrader 5 on your PC (File → Open Data Folder → MQL5 → Experts, refresh the Navigator, allow algorithmic trading, drag it onto your chart, press AutoTrading). MT5 on phones can't run EAs, so use a PC or a VPS. Test on demo first. 💛",
+ "go": [
+  [
+   "sniper",
+   "Open ITC EA"
+  ]
+ ],
+ "next": [
+  "x_itcea_practice",
+  "x_itcea_pwsafe"
+ ]
+},
+{
+ "id": "x_ea_keeps",
+ "q": "Does the EA keep trading when I close the app or switch markets?",
+ "keys": [
+  "ea keeps trading",
+  "close the app ea",
+  "ea stops when i switch",
+  "switch market ea",
+  "ea after closing",
+  "does the ea stop",
+  "24/7 ea",
+  "run 24/7"
+ ],
+ "a": "In **Live MT5**, **Activate runs the EA on the ITC server**, so it keeps trading when you switch the market or timeframe, or close the app, until you press **Stop**. ⏱️ The EA never closes an open position by itself: each one keeps its own take profit and stop loss. **Close all** is the only button that exits them. Practice mode only runs while the app is open.",
+ "go": [
+  [
+   "sniper",
+   "Open ITC EA"
+  ]
+ ],
+ "next": [
+  "x_itcea_start",
+  "x_itcea_risk"
+ ]
+},
+{
+ "id": "x_ea_code",
+ "q": "How do I get the authorization code for the EA?",
+ "keys": [
+  "authorization code",
+  "authorisation code",
+  "ea code",
+  "unlock code",
+  "unlock the ea",
+  "code for the ea",
+  "where do i get the code",
+  "download code",
+  "ea password"
+ ],
+ "a": "Join our **community** (Get the ITC EA > Join the community) and talk with the team. They give you your **authorization code**. Type it exactly as given (capital letters matter), tap **Unlock download**, and your download and install guide appear right away. 🔑 Too many wrong tries pause the box for 10 minutes, so double check the code first.",
+ "go": [
+  [
+   "sniper",
+   "Open ITC EA"
+  ]
+ ],
+ "next": [
+  "x_ea_ownmt5",
+  "x_ea_tf"
+ ]
+},
+{
+ "id": "x_ea_tf",
+ "q": "Which timeframe does the EA trade?",
+ "keys": [
+  "ea timeframe",
+  "which timeframe ea",
+  "bot timeframe",
+  "pick a timeframe",
+  "one timeframe",
+  "ea trades which timeframe",
+  "timeframe for the bot",
+  "change the bot timeframe"
+ ],
+ "a": "You pick **ONE timeframe** (5m, 15m, 30m, 1H or 4H) in the **Bot timeframe** row of the ITC EA, and the bot trades **only that one**, so it never mixes signals and gets confused. ⏱️ Choose it before you press **Activate** (it locks while the bot runs; Stop to change it). In Practice mode the chart switches to your timeframe for you. 30m and 1H are the most used, so they are a good place to start.",
+ "go": [
+  [
+   "sniper",
+   "Open ITC EA"
+  ]
+ ],
+ "next": [
+  "x_ea_keeps",
+  "x_itcea_start"
+ ]
+},
+{
+ "id": "x_chart_tools",
+ "q": "What can I do on the ITC EA chart?",
+ "keys": [
+  "chart tools",
+  "drawing tools",
+  "draw on the chart",
+  "trend line",
+  "fibonacci",
+  "fib retracement",
+  "chart style",
+  "heikin ashi",
+  "candle style",
+  "hollow candles",
+  "line chart",
+  "area chart",
+  "indicators menu",
+  "ema on chart",
+  "rectangle tool",
+  "horizontal line"
+ ],
+ "a": "The chart works like a trading platform. 📈 Along the top: the **market button** (pick from 10 markets), the **drawing tools ✎** (trend line, horizontal line, rectangle, Fib retracement), the **style ▥** (Candles, Hollow, Heikin Ashi, Line, Area) and **fx** (swing BUY/SELL signals, EMA 20 and EMA 50). Under it are the **timeframe buttons**, and below the chart you have **Indicator ON/OFF**, zoom and **Latest**. Tap a drawing to select it, and delete it from the ✎ menu. Swipe up or down to scroll the page; swipe sideways to move the chart.",
+ "go": [
+  [
+   "sniper",
+   "Open ITC EA"
+  ]
+ ],
+ "next": [
+  "x_swing",
+  "x_markets10"
+ ]
+},
+{
+ "id": "x_swing",
+ "q": "What are the swing BUY and SELL signals?",
+ "keys": [
+  "swing signals",
+  "swing indicator",
+  "zigzag",
+  "zig zag",
+  "straight lines on chart",
+  "buy sell on chart",
+  "close long",
+  "close short",
+  "what is the line on the chart",
+  "indicator on off"
+ ],
+ "a": "The **swing indicator** joins the market's swing highs and lows with straight lines. A **BUY** tag sits at a swing bottom and a **SELL** tag at a swing top, and at the next swing you see how that trade ended (like \"Close long +12.30\"). 📈 A swing is only confirmed after price turns, and only closed candles are used, so signals never repaint, but a real entry comes a little after the tag. Use **Indicator: ON/OFF** to show or hide it. No signal is guaranteed. 🛡️",
+ "go": [
+  [
+   "sniper",
+   "Open ITC EA"
+  ]
+ ],
+ "next": [
+  "x_itcea_acc",
+  "x_chart_tools"
+ ]
+},
+{
+ "id": "x_markets10",
+ "q": "Which markets can I see on the ITC EA?",
+ "keys": [
+  "which markets",
+  "what markets",
+  "markets on ea",
+  "ten markets",
+  "10 markets",
+  "eth usd",
+  "eur usd",
+  "usd jpy",
+  "v25",
+  "v50",
+  "volatility 25",
+  "volatility 50",
+  "list of markets"
+ ],
+ "a": "**10 popular, fast markets**: XAU/USD (Gold), BTC/USD, ETH/USD, EUR/USD, GBP/USD, USD/JPY and the volatility indices **V25, V50, V75 and V100 (1s)**. 🌍 Tap the market button at the top of the chart to switch. Each shows **LIVE** or **CLOSED**: forex and gold close for the weekend, while crypto and the volatility indices run 24/7. A closed market still shows its last session.",
+ "go": [
+  [
+   "sniper",
+   "Open ITC EA"
+  ]
+ ],
+ "next": [
+  "x_closedmkt",
+  "x_chart_tools"
+ ]
+},
+{
+ "id": "x_cheer",
+ "q": "Can you cheer me up?",
+ "keys": [
+  "cheer me up",
+  "i feel down",
+  "i am sad",
+  "brighten my day",
+  "make me smile",
+  "i need a laugh",
+  "motivate me",
+  "positive vibes"
+ ],
+ "a": "Of course! 🌈 Remember: every expert was once a beginner, and every small step still counts. Say **\"tell me a joke\"** and I'll get a smile out of you. 😄 You're doing better than you think. 💛",
+ "go": [],
+ "next": [
+  "ariacan",
+  "start"
+ ]
 }
 ];

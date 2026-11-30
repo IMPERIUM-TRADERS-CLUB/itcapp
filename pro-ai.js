@@ -1,10 +1,10 @@
 // ITC Pro AI: a second assistant under the same floating AI button.
 //  - You set stake, take profit and stop loss (and, if you switch it on, a number of trades), then press Scan & Run.
-//  - Every scan MIXES what it trades. It rotates through Over 2, Under 7, Even and Odd, picks the best market for the kind it is on, locks on it and stays on it.
+//  - Every scan looks at Over 2, Under 7, Even and Odd on every market and picks the ONE setup with the HIGHEST percentage (share of the last 1,000 ticks on the winning side), locks on that market and stays on it.
 //      Over 2  : green + blue bars (top two digits) both above 4 (5-9);  skips 0, 1, 2 and trades when a digit above 2 lands.
 //      Under 7 : green + blue bars both below 5 (0-4);                    skips 7, 8, 9 and trades when a digit below 7 lands.
 //      Even/Odd: that side at 54% or more with the green + blue bars on it; trades every tick.
-//  - After a loss (martingale on) it goes straight to Even or Odd on the SAME market (the side that market leans to; after an Even/Odd loss, the other side) until a win, then returns to its main trade.
+//  - After a loss (martingale on) it goes straight to Even or Odd on the SAME market and ALTERNATES (Even, Odd, Even, Odd...) on every further loss until a win, then returns to its main trade.
 //  - ONE contract at a time. Number of trades switch: off = runs until take profit or stop loss; on = stops after that many trades (or take profit / stop loss, whichever comes first).
 (() => {
   'use strict';
@@ -42,12 +42,12 @@
     + '</div><div class="circle-ai-inline-toggle"><div><strong>Number of trades</strong><small>Off: runs until take profit or stop loss. On: stops after the number you set</small></div><label class="switch"><input id="proCnt" type="checkbox"><span></span></label></div>'
     + '<div id="proCntRow" hidden><label for="proCntN">Trades to place</label><input id="proCntN" class="regular-input" type="number" min="1" max="100" step="1" inputmode="numeric"></div>'
     + '<div hidden><input id="proMult" type="number"></div>'
-        + '<div class="circle-ai-inline-toggle"><div><strong>Martingale</strong><small>Recovery after a loss: Even / Odd on the same market, stake ×2</small></div><label class="switch"><input id="proMart" type="checkbox"><span></span></label></div>'
+        + '<div class="circle-ai-inline-toggle"><div><strong>Martingale</strong><small>Recovery after a loss: alternates Even, Odd, Even, Odd on the same market, stake ×2</small></div><label class="switch"><input id="proMart" type="checkbox"><span></span></label></div>'
     + '<div class="circle-ai-section-label">02 / SCAN & RUN</div>'
     + '<div class="pro-runs" style="grid-template-columns:1fr"><button type="button" id="proScan">Scan &amp; Run</button></div>'
     + '<button type="button" id="proAIStop" style="display:none">■ Stop</button>'
     + '<div class="pro-stats"><div><span>Net</span><b id="proNet">0.00</b></div><div><span>Wins</span><b id="proW">0</b></div><div><span>Losses</span><b id="proL">0</b></div></div>'
-    + '<div id="proAIStatus" class="circle-ai-status" aria-live="polite">Press Scan & Run. It mixes Over 2, Under 7, Even and Odd and picks the best market by itself. After a loss it recovers on Even or Odd on the same market.</div>'
+    + '<div id="proAIStatus" class="circle-ai-status" aria-live="polite">Press Scan & Run. It checks Over 2, Under 7, Even and Odd on every market and trades the one with the highest percentage. After a loss it recovers by alternating Even and Odd on the same market.</div>'
     + '<p class="circle-ai-footnote">It reads past digits and cannot predict the next tick. Profit is not guaranteed and a run can lose. Trades go on the account selected in the top bar.</p>';
   drawer.appendChild(panel);
   const g = id => $('#' + id);
@@ -89,10 +89,10 @@
     }
     return out;
   };
-  // main trade: rotates Over 2 / Under 7 / Even / Odd on every scan (so it is mixed), best market for the kind it is on
+  // main trade: the single setup (Over 2 / Under 7 / Even / Odd, any market) with the HIGHEST share of the last 1,000 ticks on its winning side
   function scanMain() {
-    const cands = { over: null, under: null, even: null, odd: null };
-    for (const { mk, one, digits, pref, R } of marketsWithDigits()) {
+    let best = null;
+    for (const { mk, one, digits, R } of marketsWithDigits()) {
       const ranked = R.getDigitCounts(digits).map((c, d) => ({ d, c })).sort((a, b) => b.c - a.c || a.d - b.d);
       const top = ranked.slice(0, 2).map(x => x.d);   // green + blue bars
       const n = digits.length, sh = f => digits.filter(f).length / n * 100, ev = sh(d => d % 2 === 0), od = 100 - ev;
@@ -101,14 +101,9 @@
       if (top.every(SETUP.under.top)) opts.push({ key: 'under', share: sh(SETUP.under.win) });
       if (ev >= 54 && top.every(d => d % 2 === 0)) opts.push({ key: 'even', share: ev });
       if (od >= 54 && top.every(d => d % 2 === 1)) opts.push({ key: 'odd', share: od });
-      for (const o of opts) {
-        const cand = { key: o.key, share: o.share, market: mk.name, symbol: mk.symbol, one, top }, b = cands[o.key];
-        if (!b || (pref === '1s-first' && cand.one !== b.one ? cand.one : cand.share > b.share)) cands[o.key] = cand;
-      }
+      for (const o of opts) if (!best || o.share > best.share) best = { key: o.key, share: o.share, market: mk.name, symbol: mk.symbol, one, top };
     }
-    const i = KINDS.indexOf(store.get('itc_pro_last', null));
-    for (let k = 1; k <= 4; k++) { const key = KINDS[(i + k + 4) % 4]; if (cands[key]) { store.set('itc_pro_last', key); return cands[key]; } }
-    return null;
+    return best;
   }
   // recovery side on the SAME market: the side that market leans to; after an Even/Odd loss, the other side
   function recSide(mk) {
@@ -139,20 +134,20 @@
     { const lk = window.ITC_LOCK && window.ITC_LOCK.acquire('Pro AI'); if (lk && !lk.ok) { status(lk.by + ' is running. Stop it first: only one bot can trade at a time.', 'err'); return; } }
     store.set('itc_pro_stake', base); store.set('itc_pro_tp', tp); store.set('itc_pro_sl', sl); store.set('itc_pro_mart', mart); store.set('itc_pro_cnt_on', cntOn); store.set('itc_pro_cnt', limit);
     const r = { stop: false }; S.run = r; Object.assign(S, { net: 0, wins: 0, losses: 0 }); paint(); lockUi(true);
-    let stake = base, inRec = false, mk = null, seen = 0, errors = 0, count = 0;
+    let stake = base, inRec = false, recSd = null, mk = null, seen = 0, errors = 0, count = 0;
     status('Scanning the markets…');
     while (!r.stop) {
       if (!mk) {
         mk = scanMain();
-        if (!mk) { status('Scanning for the best Over 2, Under 7, Even or Odd market… net ' + (S.net >= 0 ? '+' : '') + S.net.toFixed(2)); await sleep(400); continue; }
+        if (!mk) { status('Scanning for the market with the highest percentage… net ' + (S.net >= 0 ? '+' : '') + S.net.toFixed(2)); await sleep(400); continue; }
         const t0 = latest(mk.symbol); seen = t0 ? t0.epoch : 0;
-        status('Found ' + mk.market + ' · ' + (SETUP[mk.key] ? SETUP[mk.key].label : mk.key === 'even' ? 'Even' : 'Odd') + ' · ' + mk.share.toFixed(0) + '% of the last 1,000 ticks on the winning side. Trading now.', 'ok');
+        status('Found ' + mk.market + ' · ' + (SETUP[mk.key] ? SETUP[mk.key].label : mk.key === 'even' ? 'Even' : 'Odd') + ' · ' + mk.share.toFixed(0) + '% of the last 1,000 ticks on the winning side (the highest found). Trading now.', 'ok');
       }
       const t = latest(mk.symbol); if (!t || t.epoch <= seen) { await sleep(25); continue; }
       seen = t.epoch; const d = t.digit;
       const rec = inRec && mart; const params = { duration: 1, symbol: mk.symbol, symbolName: mk.market }; let label;
       const eo = side => { params.contract_type = side === 'even' ? 'DIGITEVEN' : 'DIGITODD'; return side === 'even' ? 'Even' : 'Odd'; };
-      if (rec) { label = eo(recSide(mk)) + ' on ' + mk.market + ' (recovery)'; }   // straight away, same market, no waiting
+      if (rec) { if (!recSd) recSd = recSide(mk); label = eo(recSd) + ' on ' + mk.market + ' (recovery)'; }   // straight away, same market, no waiting; the side alternates after every recovery loss
       else if (mk.key === 'even' || mk.key === 'odd') { label = eo(mk.key) + ' on ' + mk.market; }
       else {
         const setup = SETUP[mk.key];
@@ -179,7 +174,7 @@
       const res = await Promise.all(placed.map(c => Promise.race([c.settled, sleep(25000).then(() => ({ profit: 0, timeout: true }))])));
       if (r.stop) return;
       const profit = R2(res.reduce((a, x) => a + (Number(x.profit) || 0), 0)); S.net = R2(S.net + profit);
-      count++; if (profit > 0) { S.wins++; stake = base; inRec = false; } else if (profit < 0) { S.losses++; if (mart) { stake = R2(stake * mult); inRec = true; } }
+      count++; if (profit > 0) { S.wins++; stake = base; inRec = false; recSd = null; } else if (profit < 0) { S.losses++; if (mart) { stake = R2(stake * mult); if (rec) recSd = recSd === 'even' ? 'odd' : 'even'; else { inRec = true; recSd = null; } } }
       paint();
       if (S.net >= tp) { finish('Take profit reached. Net +' + S.net.toFixed(2), 'win'); return; }
       if (S.net <= -sl) { finish('Stop loss reached. Net ' + S.net.toFixed(2), 'loss'); return; }
