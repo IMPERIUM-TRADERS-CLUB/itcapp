@@ -3,50 +3,61 @@
   const $ = (s, root = document) => root.querySelector(s);
   const money = n => '$' + Number(n || 0).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2});
 
-  // Compact risk calculator. Estimates the cumulative stakes exposed by a loss sequence.
-  function calculateRisk() {
-    const capital = Number($('#riskCapital')?.value || 0);
-    const base = Number($('#riskStake')?.value || 0);
-    const tp = Math.max(0, Number($('#riskTP')?.value || 0));
-    const sl = Math.max(0, Number($('#riskSL')?.value || 0));
-    const martingale = Boolean($('#riskMartingale')?.checked);
-    const multiplier = Math.max(1, Math.min(10, Number($('#riskMultiplier')?.value || 1)));
-    const steps = Math.max(0, Math.min(12, Math.floor(Number($('#riskSteps')?.value || 0))));
-    const warning = $('#riskWarning');
-    if (!Number.isFinite(base) || base < 0.35) {
-      $('#riskStake').setCustomValidity('Minimum stake is $0.35.');
-      $('#riskStake').reportValidity();
-      $('#riskStake').setCustomValidity('');
-      return;
+  // Risk calculator: shows the balance, takes the total amount to risk on a dial pad, and gives stake 5% / take profit 10% / stop loss 20% of it,
+  // with the martingale (default x2) risk exposure. It estimates only; real payouts vary.
+  (() => {
+    const MIN_STAKE = 0.35, STAKE_PCT = 5, TP_PCT = 10, SL_PCT = 20, MAX_ROWS = 12;
+    const st = { amt: '', mult: 2 };
+    const balEl = document.getElementById('headerBalanceValue');
+    const curSym = () => { const t = (balEl && balEl.textContent || '').trim(), m = t.match(/^[^0-9\-.]*/), p = m ? m[0].trim() : ''; return /^(connect|no real|log)/i.test(t) ? '$' : (p || '$'); };
+    const num = v => Number(String(v).replace(/[^0-9.]/g, '')) || 0;
+    const fmt = n => curSym() + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    function paintBalance() {
+      const t = (balEl && balEl.textContent || '').trim(), note = document.getElementById('headerBalanceNote') || document.querySelector('.account-balance-widget small');
+      const has = /[0-9]/.test(t);
+      $('#rcBalance').textContent = has ? t : '—';
+      $('#rcBalNote').textContent = has ? ((note && note.textContent.trim()) || '') : 'Log in with Deriv to see your balance.';
+      $('#rcCur').textContent = curSym();
     }
-    if (!Number.isFinite(capital) || capital < 0.35) {
-      $('#riskCapital').setCustomValidity('Enter available capital of at least $0.35.');
-      $('#riskCapital').reportValidity();
-      $('#riskCapital').setCustomValidity('');
-      return;
+    function calc() {
+      const amt = num(st.amt), mart = $('#riskMartingale').checked, mult = st.mult;
+      $('#rcAmount').textContent = st.amt === '' ? '0' : st.amt;
+      $('#rcMultRow').style.opacity = mart ? '1' : '.4';
+      const out = id => $(id), warn = $('#rcWarn');
+      if (amt <= 0) { ['#rcStake', '#rcTP', '#rcSL', '#rcExposure', '#rcExpPct', '#rcSteps'].forEach(i => { out(i).textContent = '—'; }); $('#rcTable').innerHTML = ''; warn.textContent = 'Enter an amount to see your plan.'; warn.classList.remove('risk-danger-text'); return; }
+      let stake = amt * STAKE_PCT / 100, raised = false; if (stake < MIN_STAKE) { stake = MIN_STAKE; raised = true; }
+      const tp = amt * TP_PCT / 100, sl = amt * SL_PCT / 100, rows = []; let cum = 0, hit = -1;
+      for (let i = 0; i < MAX_ROWS; i++) { const s = stake * (mart ? Math.pow(mult, i) : 1); cum += s; rows.push({ s, cum }); if (cum >= sl) { hit = i; break; } }
+      const exposure = rows[rows.length - 1].cum, pct = exposure / amt * 100;
+      $('#rcStake').textContent = fmt(stake); $('#rcTP').textContent = fmt(tp); $('#rcSL').textContent = fmt(sl);
+      $('#rcExposure').textContent = fmt(exposure); $('#rcExpPct').textContent = pct.toFixed(0) + '%'; $('#rcSteps').textContent = hit >= 0 ? String(rows.length) : rows.length + '+';
+      $('#rcExpPct').classList.toggle('risk-danger', pct > 100);
+      $('#rcTable').innerHTML = '<div class="h"><span>Trade</span><span>Stake</span><span>Lost so far</span></div>' + rows.map((r, i) => '<div class="' + (i === hit ? 'hit' : '') + '"><span>' + (i === 0 ? 'Start' : 'After loss ' + i) + '</span><span>' + fmt(r.s) + '</span><span>' + fmt(r.cum) + (i === hit ? ' · stop loss' : '') + '</span></div>').join('');
+      const bal = num(balEl && balEl.textContent), msgs = [];
+      if (raised) msgs.push('Stake raised to the ' + fmt(MIN_STAKE) + ' minimum (5% was lower).');
+      if (mart && exposure > sl) msgs.push('The last martingale stake carries the loss past your ' + fmt(sl) + ' stop loss, to ' + fmt(exposure) + '.');
+      if (pct > 100) msgs.push('Warning: this sequence can lose more than the ' + fmt(amt) + ' you planned to risk. Do not assume martingale will recover losses.');
+      if (bal > 0 && amt > bal) msgs.push('That amount is more than your balance.');
+      warn.textContent = msgs.length ? msgs.join(' ') : 'If every trade in the list loses you lose ' + fmt(exposure) + ' (' + pct.toFixed(0) + '% of what you planned to risk). Estimate only; payouts vary.';
+      warn.classList.toggle('risk-danger-text', pct > 100 || (bal > 0 && amt > bal));
     }
-    const sequence = [];
-    for (let i = 0; i <= (martingale ? steps : 0); i++) sequence.push(base * (martingale ? Math.pow(multiplier, i) : 1));
-    const exposure = sequence.reduce((sum, stake) => sum + stake, 0);
-    const pct = capital > 0 ? exposure / capital * 100 : 0;
-    $('#riskOutTP').textContent = money(tp);
-    $('#riskOutSL').textContent = money(sl);
-    $('#riskOutExposure').textContent = money(exposure);
-    $('#riskOutPercent').textContent = `${pct.toFixed(1)}%`;
-    $('#riskOutPercent').classList.toggle('risk-danger', pct > 100);
-    $('#riskSequence').innerHTML = sequence.map((stake, i) => `<span><small>${i === 0 ? 'Base' : `Loss ${i}`}</small><strong>${money(stake)}</strong></span>`).join('');
-    warning.textContent = pct > 100
-      ? `Warning: the planned sequence exceeds available capital by ${money(exposure - capital)}. Do not assume Martingale will recover losses.`
-      : `Estimated total stake exposure: ${money(exposure)} (${pct.toFixed(1)}% of capital). This assumes every stake in the sequence loses; actual payouts vary.`;
-    warning.classList.toggle('risk-danger-text', pct > 100);
-  }
-  ['riskCapital','riskStake','riskTP','riskSL','riskMartingale','riskMultiplier','riskSteps'].forEach(id => {
-    const el = document.getElementById(id);
-    if (el) el.addEventListener('input', calculateRisk);
-    if (el) el.addEventListener('change', calculateRisk);
-  });
-  $('#calculateRisk')?.addEventListener('click', calculateRisk);
-  calculateRisk();
+    function press(k) {
+      let a = st.amt;
+      if (k === 'del') a = a.slice(0, -1);
+      else if (k === '.') { if (!a.includes('.')) a = (a || '0') + '.'; }
+      else { if (a.includes('.') && a.split('.')[1].length >= 2) return; if (a.replace('.', '').length >= 9) return; a = (a === '0' ? '' : a) + k; }
+      st.amt = a; calc();
+    }
+    $('#rcPad')?.addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) press(b.dataset.k); });
+    $('#rcClear')?.addEventListener('click', () => { st.amt = ''; calc(); });
+    $('#rcUseBal')?.addEventListener('click', () => { const b = num(balEl && balEl.textContent); if (b > 0) { st.amt = String(Math.floor(b * 100) / 100); calc(); } });
+    $('#rcMultMinus')?.addEventListener('click', () => { st.mult = Math.max(1, Math.round((st.mult - 0.5) * 10) / 10); $('#rcMult').textContent = st.mult; calc(); });
+    $('#rcMultPlus')?.addEventListener('click', () => { st.mult = Math.min(10, Math.round((st.mult + 0.5) * 10) / 10); $('#rcMult').textContent = st.mult; calc(); });
+    $('#riskMartingale')?.addEventListener('change', calc);
+    document.addEventListener('keydown', e => { const pg = document.getElementById('page-riskcalc'); if (!pg || !pg.classList.contains('active') || e.ctrlKey || e.metaKey || /INPUT|TEXTAREA|SELECT/.test((e.target.tagName || ''))) return; if (/^[0-9.]$/.test(e.key)) press(e.key); else if (e.key === 'Backspace') press('del'); });
+    if (balEl) new MutationObserver(() => { paintBalance(); calc(); }).observe(balEl, { childList: true, characterData: true, subtree: true });
+    setInterval(paintBalance, 3000); paintBalance(); calc();
+  })();
 
   // Smart Scanner ranks only observed recent ticks, and never claims to predict the next result.
   // ---- Smart Analysis: continuous scan. Keeps scanning (with a clock tick) until you press Stop; shows the best 5 right now ----

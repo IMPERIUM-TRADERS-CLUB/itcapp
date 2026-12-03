@@ -12,8 +12,8 @@
   <meta name="apple-mobile-web-app-title" content="ITC">
   <link rel="apple-touch-icon" href="icons/itc-192.png">
   <title>Imperium Traders Club</title>
-  <link rel="stylesheet" href="style.css?v=9.35">
-  <link rel="stylesheet" href="itc-theme.css?v=33">
+  <link rel="stylesheet" href="style.css?v=9.36">
+  <link rel="stylesheet" href="itc-theme.css?v=115">
   <script>try{if(localStorage.getItem("itc_pass_hash"))document.documentElement.classList.add("itc-locked")}catch(e){}</script>
   <link rel="stylesheet" href="security.css?v=1">
   <link rel="stylesheet" href="theme.css?v=11">
@@ -230,7 +230,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
           <div class="builder-layout">
           <article class="panel block-library" id="blockLibrary"><div class="panel-heading"><div><div class="panel-overline">DRAG-AND-DROP CONCEPT</div><h2>Block library</h2></div></div><p class="muted-text">Tap a block to add it to the workspace.</p><div class="block-category">TRIGGERS</div><button class="library-block trigger-block" data-block="Start when the bot runs"><span>⚑</span><span><strong>Start</strong><small>When bot is run</small></span><b>+</b></button><button class="library-block trigger-block" data-block="On every new tick"><span>⌁</span><span><strong>On every tick</strong><small>Market update trigger</small></span><b>+</b></button><div class="block-category">CONDITIONS</div><button class="library-block condition-block" data-block="Check last digit"><span>◈</span><span><strong>Check last digit</strong><small>Compare digit condition</small></span><b>+</b></button><button class="library-block condition-block" data-block="Compare tick direction"><span>↕</span><span><strong>Compare tick direction</strong><small>Rise or fall condition</small></span><b>+</b></button><div class="block-category">ACTIONS</div><button class="library-block action-block" data-block="Purchase demo contract"><span>⚡</span><span><strong>Purchase contract</strong><small>Simulation action only</small></span><b>+</b></button><button class="library-block action-block" data-block="Check take profit / stop loss"><span>◎</span><span><strong>Check risk limits</strong><small>TP / SL guard</small></span><b>+</b></button></article>
           <article class="panel workspace-panel" id="workspacePanel"><div class="panel-heading"><div><div class="panel-overline">VISUAL LOGIC</div><h2>My strategy <span class="draft-pill">DRAFT</span></h2></div><button class="more-button" id="clearWorkspace" aria-label="Clear workspace">⌫</button></div><div class="workspace-canvas" id="workspaceCanvas"><div class="workspace-grid"></div><div class="workspace-empty" id="workspaceEmpty"><div class="empty-icon">⠿</div><strong>Your workspace starts here</strong><p>Add a block from the library to build a flow.</p></div><div class="workspace-blocks" id="workspaceBlocks"><div class="logic-block start-logic" data-default-block="true"><span class="logic-type">START</span><strong>When bot is run</strong><button aria-label="Remove block">×</button></div><div class="logic-connector"></div><div class="logic-block condition-logic" data-default-block="true"><span class="logic-type">CONDITION</span><strong>Check last digit</strong><button aria-label="Remove block">×</button></div><div class="logic-connector"></div><div class="logic-block action-logic" data-default-block="true"><span class="logic-type">ACTION</span><strong>Purchase demo contract</strong><button aria-label="Remove block">×</button></div></div></div><div class="workspace-status"><span><i class="tiny-green-dot"></i> Local workspace</span><span id="blockCount">3 blocks</span><button class="subtle-link" id="exportStrategy">Save to My Bots ↗</button></div></article>
-          <article class="panel parameters-panel" id="parametersPanel"><div class="panel-heading"><div><div class="panel-overline">RISK & CONTRACT</div><h2>Trade parameters</h2></div></div><form id="parametersForm"><label for="marketSelect">Market</label><select id="marketSelect"><option>Volatility 100 (1s) Index</option><option>Volatility 75 Index</option><option>Volatility 50 Index</option><option>Volatility 50 (1s) Index</option><option>Volatility 100 Index</option><option>Volatility 25 Index</option><option>Volatility 10 Index</option><option>Volatility 25 (1s) Index</option><option>Volatility 10 (1s) Index</option></select><label for="contractSelect">Contract type</label><select id="contractSelect"><option>Even / Odd</option><option>Over / Under</option><option>Rise / Fall</option><option>Only Ups / Only Downs</option><option>Matches / Differs</option></select><div id="botExtras" class="hidden"><div class="x-field hidden" data-x="duration"><label for="xDuration">Duration (ticks)</label><select id="xDuration"><option value="5" selected>5</option></select></div><div class="x-field hidden" data-x="side"><label for="xSide">Side</label><select id="xSide"></select></div><div class="x-field hidden" data-x="digit"><label for="xDigit">Prediction digit</label><select id="xDigit"><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option></select></div><div class="x-field hidden" data-x="entry"><label for="xEntry">Entry digit (trading starts when this digit appears)</label><select id="xEntry"><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9" selected>9</option></select></div></div><label for="stakeInput">Stake (USD)</label><div class="input-with-unit"><span>$</span><input id="stakeInput" type="number" min="0.35" step="0.01" value="2.00" required></div><div class="form-two"><div><label for="takeProfitInput">Take profit</label><div class="input-with-unit"><span>$</span><input id="takeProfitInput" type="number" min="0" step="0.01" value="10.00"></div></div><div><label for="stopLossInput">Stop loss</label><div class="input-with-unit"><span>$</span><input id="stopLossInput" type="number" min="0" step="0.01" value="10.00"></div></div></div><div class="toggle-row x-field hidden" data-x="bulk"><div><strong>Bulk trading</strong><small>Place several trades at once on every run. Switch on or off.</small></div><label class="switch"><input id="xBulk" type="checkbox"><span></span></label></div><div class="x-field hidden" data-x="bulkn"><label for="xBulkN">Number of bulk trades</label><input class="regular-input" id="xBulkN" type="number" min="1" max="10" value="3"></div><label for="maxRunsInput">Stop after consecutive losses</label><input class="regular-input" id="maxRunsInput" type="number" min="1" max="20" value="3"><div class="toggle-row"><div><strong>Martingale</strong><small>Increase next stake after a loss</small></div><label class="switch"><input id="martingaleToggle" type="checkbox"><span></span></label></div><div id="martingaleOptions" class="martingale-options hidden"><label for="multiplierInput">Multiplier</label><input class="regular-input" id="multiplierInput" type="number" value="2" min="1" max="10" step="0.1"></div><button class="button primary full-button" type="submit">Save parameters</button><p class="form-footnote">These settings apply when you press Run. Trades are placed live on the selected account.</p></form></article>
+          <article class="panel parameters-panel" id="parametersPanel"><div class="panel-heading"><div><div class="panel-overline">RISK & CONTRACT</div><h2>Trade parameters</h2></div></div><form id="parametersForm"><label for="marketSelect">Market</label><select id="marketSelect"><option>Volatility 100 (1s) Index</option><option>Volatility 75 Index</option><option>Volatility 50 Index</option><option>Volatility 50 (1s) Index</option><option>Volatility 100 Index</option><option>Volatility 25 Index</option><option>Volatility 10 Index</option><option>Volatility 25 (1s) Index</option><option>Volatility 10 (1s) Index</option></select><label for="contractSelect">Contract type</label><select id="contractSelect"><option>Even / Odd</option><option>Over / Under</option><option>Rise / Fall</option><option>Only Ups / Only Downs</option><option>Matches / Differs</option></select><div id="botExtras" class="hidden"><div class="x-field hidden" data-x="duration"><label for="xDuration">Duration (ticks)</label><select id="xDuration"><option value="5" selected>5</option></select></div><div class="x-field hidden" data-x="side"><label for="xSide">Side</label><select id="xSide"></select></div><div class="x-field hidden" data-x="digit"><label for="xDigit">Prediction digit</label><select id="xDigit"><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option></select></div><div class="x-field hidden" data-x="entry"><label for="xEntry">Entry digit (trading starts when this digit appears)</label><select id="xEntry"><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9" selected>9</option></select></div></div><label for="stakeInput">Stake (USD)</label><div class="input-with-unit"><span>$</span><input id="stakeInput" type="number" min="0.35" step="0.01" value="2.00" required></div><div class="form-two"><div><label for="takeProfitInput">Take profit</label><div class="input-with-unit"><span>$</span><input id="takeProfitInput" type="number" min="0" step="0.01" value="10.00"></div></div><div><label for="stopLossInput">Stop loss</label><div class="input-with-unit"><span>$</span><input id="stopLossInput" type="number" min="0" step="0.01" value="10.00"></div></div></div><div class="toggle-row x-field hidden" data-x="bulk"><div><strong>Bulk trading</strong><small>Place several trades at once on every run. Switch on or off.</small></div><label class="switch"><input id="xBulk" type="checkbox"><span></span></label></div><div class="x-field hidden" data-x="bulkn"><label for="xBulkN">Number of bulk trades</label><input class="regular-input" id="xBulkN" type="number" min="1" max="10" value="3"></div><label for="maxRunsInput">Stop after consecutive losses</label><input class="regular-input" id="maxRunsInput" type="number" min="0" max="100" value="0"><div class="toggle-row"><div><strong>Martingale</strong><small>Increase next stake after a loss</small></div><label class="switch"><input id="martingaleToggle" type="checkbox"><span></span></label></div><div id="martingaleOptions" class="martingale-options hidden"><label for="multiplierInput">Multiplier</label><input class="regular-input" id="multiplierInput" type="number" value="2" min="1" max="10" step="0.1"></div><button class="button primary full-button" type="submit">Save parameters</button><p class="form-footnote">These settings apply when you press Run. Trades are placed live on the selected account.</p></form></article>
         </div>
         </div>
       </section>
@@ -282,20 +282,29 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
       </section>
 
       <section class="page" id="page-riskcalc">
-        <div class="page-heading"><div class="eyebrow"><span class="eyebrow-line"></span> QUICK PLANNING TOOL</div><h1>Risk <span>Calculator.</span></h1><p>Estimate take profit, stop loss and martingale exposure before testing a strategy.</p></div>
+        <div class="page-heading"><div class="eyebrow"><span class="eyebrow-line"></span> QUICK PLANNING TOOL</div><h1>Risk <span>Calculator.</span></h1><p>See your balance, enter how much you are willing to risk, and get your stake, take profit, stop loss and martingale exposure.</p></div>
         <div class="notice-bar"><span class="notice-icon">i</span><div><strong>Planning estimate only.</strong><span> Martingale can increase losses quickly and cannot guarantee recovery. Deriv contract payouts vary. Minimum stake is set to $0.35 as requested.</span></div></div>
-        <div class="riskcalc-grid">
-          <article class="panel riskcalc-panel"><div class="panel-heading"><div><div class="panel-overline">YOUR SETTINGS</div><h2>Quick risk setup</h2></div></div>
-            <label for="riskCapital">Available capital (USD)</label><div class="input-with-unit"><span>$</span><input id="riskCapital" type="number" min="0.35" step="0.01" value="20"></div>
-            <label for="riskStake">Base stake (USD)</label><div class="input-with-unit"><span>$</span><input id="riskStake" type="number" min="0.35" step="0.01" value="0.35"></div>
-            <div class="form-two"><div><label for="riskTP">Take profit (USD)</label><div class="input-with-unit"><span>$</span><input id="riskTP" type="number" min="0" step="0.01" value="2"></div></div><div><label for="riskSL">Stop loss (USD)</label><div class="input-with-unit"><span>$</span><input id="riskSL" type="number" min="0" step="0.01" value="3"></div></div></div>
-            <div class="toggle-row"><div><strong>Martingale</strong><small>Increase stake after a loss in the estimate</small></div><label class="switch"><input id="riskMartingale" type="checkbox" checked><span></span></label></div>
-            <div class="form-two"><div><label for="riskMultiplier">Multiplier</label><input class="regular-input" id="riskMultiplier" type="number" min="1" max="10" step="0.1" value="2"></div><div><label for="riskSteps">Loss steps</label><input class="regular-input" id="riskSteps" type="number" min="0" max="12" step="1" value="4"></div></div>
-            <button class="button primary full-button" id="calculateRisk">Calculate risk</button>
+        <div class="rc-wrap">
+          <article class="panel rc-balance"><div class="panel-overline">YOUR BALANCE</div><div class="rc-bal-line"><span>Your balance is</span><strong id="rcBalance">—</strong></div><small id="rcBalNote">Log in with Deriv to see your balance.</small></article>
+          <article class="panel rc-pad-card">
+            <div class="panel-overline">HOW MUCH ARE YOU WILLING TO RISK IN TOTAL?</div>
+            <div class="rc-display" id="rcDisplay" aria-live="polite"><span id="rcCur">$</span><b id="rcAmount">0</b></div>
+            <div class="rc-pad" id="rcPad" role="group" aria-label="Number pad">
+              <button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button>
+              <button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button>
+              <button type="button" data-k="7">7</button><button type="button" data-k="8">8</button><button type="button" data-k="9">9</button>
+              <button type="button" data-k=".">.</button><button type="button" data-k="0">0</button><button type="button" data-k="del" aria-label="Delete">⌫</button>
+            </div>
+            <div class="rc-pad-actions"><button type="button" class="button" id="rcClear">Clear</button><button type="button" class="button" id="rcUseBal">Use my balance</button></div>
+            <div class="rc-mart"><div class="toggle-row"><div><strong>Martingale</strong><small>Double the stake after each loss</small></div><label class="switch"><input id="riskMartingale" type="checkbox" checked><span></span></label></div>
+              <div class="rc-mult" id="rcMultRow"><span>Multiplier</span><button type="button" id="rcMultMinus" aria-label="Lower multiplier">−</button><b id="rcMult">2</b><button type="button" id="rcMultPlus" aria-label="Raise multiplier">+</button></div></div>
           </article>
-          <article class="panel risk-results"><div class="panel-heading"><div><div class="panel-overline">CALCULATED SUMMARY</div><h2>Risk snapshot</h2></div><span class="template-tag">ESTIMATE</span></div>
-            <div class="risk-result-cards"><div><span>Take profit target</span><strong id="riskOutTP">$2.00</strong></div><div><span>Stop loss limit</span><strong id="riskOutSL">$3.00</strong></div><div><span>Maximum estimated exposure</span><strong id="riskOutExposure">$10.85</strong></div><div><span>Capital at risk</span><strong id="riskOutPercent">54.3%</strong></div></div>
-            <h3 class="risk-sequence-title">Stake sequence</h3><div id="riskSequence" class="risk-sequence"></div><p class="form-footnote" id="riskWarning">Estimates assume every listed stake is lost. Actual outcomes and payout rules can differ.</p>
+          <article class="panel rc-results"><div class="panel-heading"><div><div class="panel-overline">YOUR PLAN</div><h2>Stake, take profit and stop loss</h2></div><span class="template-tag">ESTIMATE</span></div>
+            <div class="rc-cards"><div><span>Stake · 5%</span><strong id="rcStake">—</strong></div><div class="tp"><span>Take profit · 10%</span><strong id="rcTP">—</strong></div><div class="sl"><span>Stop loss · 20%</span><strong id="rcSL">—</strong></div></div>
+            <h3 class="risk-sequence-title">Risk exposure</h3>
+            <div class="rc-exp"><div><span>Maximum you can lose</span><strong id="rcExposure">—</strong></div><div><span>Of your risk amount</span><strong id="rcExpPct">—</strong></div><div><span>Losses in a row to hit stop loss</span><strong id="rcSteps">—</strong></div></div>
+            <div class="rc-table" id="rcTable"></div>
+            <p class="form-footnote" id="rcWarn">Enter an amount to see your plan.</p>
           </article>
         </div>
       </section>
@@ -334,7 +343,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
 
       <section class="page" id="page-speedbot">
         <article class="panel sb-sheet">
-          <h1 class="sb-title">ITC SPEEDBOT</h1>
+          
           <div class="sb-left"><div class="sb-row1"><label for="speedBotMarket">Market</label><select id="speedBotMarket" class="dark-select"><option>Volatility 100 (1s) Index</option><option>Volatility 75 Index</option><option>Volatility 50 Index</option><option>Volatility 50 (1s) Index</option><option>Volatility 100 Index</option><option>Volatility 25 Index</option><option>Volatility 10 Index</option><option>Volatility 25 (1s) Index</option><option>Volatility 10 (1s) Index</option></select></div>
           <div class="sb-row">
             <div class="sb-f"><label for="speedBotContract">Contract</label><select id="speedBotContract" class="dark-select"><option value="DIGITOVER">Over</option><option value="DIGITUNDER">Under</option><option value="DIGITEVEN">Even</option><option value="DIGITODD">Odd</option><option value="DIGITMATCH">Matches</option><option value="DIGITDIFF">Differs</option><option value="CALL">Rise</option><option value="PUT">Fall</option></select></div>
@@ -625,25 +634,25 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
   <div class="picker-backdrop hidden" id="botPickerBackdrop"><div class="picker panel" role="dialog" aria-modal="true" aria-labelledby="botPickerTitle"><div class="picker-head"><h2 id="botPickerTitle">Choose a strategy</h2><button class="modal-close" id="botPickerClose" aria-label="Close">×</button></div><p class="muted-text">Choose a ready-made strategy to load onto the canvas, or start building with blocks.</p><div class="picker-list" id="botPickerList"></div><button type="button" class="button secondary picker-upload" id="pickerForge">🤖 Build a bot with the Forge</button></div></div>
   <div class="modal-backdrop hidden" id="modalBackdrop"><div class="modal panel" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><button class="modal-close" id="modalClose" aria-label="Close dialog">×</button><div class="eyebrow"><span class="eyebrow-line"></span> IMPERIUM TRADERS CLUB</div><h2 id="modalTitle">Workspace notice</h2><p id="modalBody">Trades placed here are real contracts on your selected Deriv account (Demo or Real).</p><button class="button primary" id="modalOk">Understood</button></div></div>
   <script src="config.js?v=9.13"></script>
-  <script src="market-live.js?v=9.51"></script>
+  <script src="market-live.js?v=115"></script>
   <script src="charts-live.js?v=8.9"></script>
   <script src="https://unpkg.com/blockly@12.3.1/blockly.min.js"></script>
-  <script src="bots-data.js?v=9.72"></script>
-  <script src="app.js?v=9.6017"></script>
+  <script src="bots-data.js?v=117"></script>
+  <script src="app.js?v=117"></script>
   <script src="deriv-account.js?v=86"></script>
   <script src="account-display.js?v=7.8"></script>
   <script src="real-trading.js?v=9.44"></script>
-  <script src="bot-runner.js?v=9.55"></script>
+  <script src="bot-runner.js?v=117"></script>
   <script src="copy-trading.js?v=7.8"></script>
   <script src="market-hunter.js?v=9.67"></script>
   <script src="sound.js?v=9.9"></script>
-  <script src="enhancements.js?v=8"></script>
+  <script src="enhancements.js?v=9"></script>
   <script src="circle-ai.js?v=9.63.1"></script>
   <script src="pro-ai.js?v=1.7"></script>
-  <script src="aria-knowledge.js?v=110.2"></script>
-  <script src="aria.js?v=10.8"></script>
+  <script src="aria-knowledge.js?v=117"></script>
+  <script src="aria.js?v=117"></script>
   <script src="ui-polish.js?v=2"></script>
-  <script src="install-app.js?v=613"></script>
+  <script src="install-app.js?v=117"></script>
   <script src="signal-alerts.js"></script>
   <script src="speedbot.js?v=9.9"></script>
   <script src="quick-strategy.js?v=9.22"></script>
@@ -656,8 +665,8 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
   <script src="bot-extract.js?v=2"></script>
   <script src="auto-signals.js?v=9.21"></script>
   <script src="signal-link.js?v=3"></script>
-  <script src="bots-library.js?v=19.4"></script>
-  <script src="bot-maker.js?v=9.3"></script>
+  <script src="bots-library.js?v=117"></script>
+  <script src="bot-maker.js?v=117"></script>
   <script src="deriv-trader.js"></script>
   <script src="settings-page.js"></script>
   <script src="security.js?v=1"></script>
@@ -666,7 +675,8 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
   <script src="live-feed.js?v=9.0"></script>
   <script src="trader-ui.js?v=9.34"></script>
   <script src="tv-params.js?v=31"></script>
-  <script src="sniper.js?v=111"></script>
+  <script src="scalper-brain.js?v=114"></script>
+  <script src="sniper.js?v=114"></script>
   <script src="dbot-template.js"></script>
 </body>
 </html>

@@ -11,7 +11,7 @@
       <label>Stake (USD)<input id="fbStake" class="regular-input" type="number" min="0.35" step="0.01"></label>
       <label>Take profit<input id="fbTP" class="regular-input" type="number" min="0.01" step="0.01"></label>
       <label>Stop loss<input id="fbSL" class="regular-input" type="number" min="0.01" step="0.01"></label>
-      <label>Stop after consecutive losses<input id="fbLosses" class="regular-input" type="number" min="1" max="20" step="1"></label>
+      <label>Stop after consecutive losses<input id="fbLosses" class="regular-input" type="number" min="0" max="100" step="1"></label>
       <label class="fb-mart"><input id="fbMartOn" type="checkbox"> Martingale</label>
       <label>Martingale multiplier<input id="fbMult" class="regular-input" type="number" min="1" max="10" step="0.1"></label>
     </div>`;

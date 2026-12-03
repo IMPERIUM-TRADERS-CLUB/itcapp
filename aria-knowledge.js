@@ -1540,7 +1540,7 @@ window.ITC_ARIA_EXTRA = [
 "risk percent",
 "risk management"
 ],
-"a": "The **Risk Calculator** helps you decide how much to stake from your balance and the percentage you are willing to risk. A common rule is to risk only a **small percent** of your balance on each trade. 🧮",
+"a": "The **Risk Calculator** shows your **balance** first. Then you use the number pad to enter **how much you are willing to risk in total**, and it gives you a **stake of 5%**, a **take profit of 10%** and a **stop loss of 20%** of that amount. With **martingale** on (x2 by default) it lists the stake after each loss and shows your **maximum risk exposure**, so you can see the worst case before you trade. It is a planning estimate; real payouts vary. 🧮",
 "go": [
 [
 "riskcalc",
@@ -2146,7 +2146,7 @@ window.ITC_ARIA_EXTRA = [
 "cfd bot",
 "cfd trading"
 ],
-"a": "**ITC EA** is our CFD chart page for **10 popular, fast markets: XAU/USD (Gold), BTC/USD, ETH/USD, EUR/USD, GBP/USD, USD/JPY and the volatility indices V25, V50, V75 and V100 (1s)**. 📈 The chart shows **BUY / SELL signals** from the ITC indicator, with the green and blue moving averages. If you connect your **Deriv MT5** account, the EA can also trade those signals for you with small positions, each with its own take profit and stop loss. It is not a guarantee of profit, so start on a **Practice** or **demo** account first. 🎮",
+"a": "**ITC EA** is our CFD chart page for **10 popular, fast markets: XAU/USD (Gold), BTC/USD, ETH/USD, EUR/USD, GBP/USD, USD/JPY and the volatility indices V25, V50, V75 and V100 (1s)**. 📈 The bot is a **scalper**: you choose the **market**, and it chooses its own **timeframe** (1m, 5m or 15m), sizes the trade itself, takes small profits and trails them when momentum is strong. The chart shows the **swing BUY / SELL signals** (on by default); the EMAs are yours to turn on. Connect your **Deriv MT5** account to trade live. It is not a guarantee of profit, so start in **Practice** first. 🎮",
 "go": [
 [
 "sniper",
@@ -2174,7 +2174,7 @@ window.ITC_ARIA_EXTRA = [
 "restart ea",
 "start again"
 ],
-"a": "Pick your market, set your **lot, take profit, stop loss** and risk, then tap **Let it run**. It follows the **latest signal** straight away and opens one small position at a time, then keeps opening more in that direction as others close. 🚀\nIf a **new signal** appears the other way, it closes the old trades and switches to the new direction.\n**Stop** means no new trades (open ones keep their own TP and SL). **Close all** exits them. Tap **Let it run** again any time and it carries on with the latest signal. If it seems idle, read the message under the buttons: it tells you if the risk budget is full or the market is closed (Gold and forex rest on weekends, **V75 (1s)** runs 24/7). ⏰",
+"a": "Open the bot settings, tap the **market box** to choose the market you want the bot to trade, then tap **Activate**. 🚀 It starts trading **straight away** (it does not wait for extra confirmations). It picks its own **timeframe**, sizes the trade itself (auto lot), takes a small profit and then looks for its next signal. The market box locks while the bot runs. Turn on **Scan & trade multiple markets** if you want it to look at every market instead.\n**Stop** means no new trades (open ones keep managing themselves to their own take profit or stop loss). **Close all** exits them. If it seems idle, read the message under the buttons: it tells you what the bot is waiting for. ⏰",
 "go": [
 [
 "sniper",
@@ -2228,7 +2228,7 @@ window.ITC_ARIA_EXTRA = [
 "ea capacity",
 "how many positions"
 ],
-"a": "Every position uses your **lot size** (0.01 by default) with its own **take profit** and **stop loss**. 🎯 **Max open risk %** limits how much of your equity can be at risk at the same time, so the number of trades grows when your equity grows and shrinks when it falls. **Seconds between entries** spaces the trades out so they never open all at once. Many trades in the same direction add up, so keep the risk % modest and test on demo first. ⚖️",
+"a": "The bot does its **own risk management**. 🛡️ It sizes each trade from your equity (smaller on small accounts, so it can work from about **$10**), keeps a small **take profit** (around $2 to $5 as the account grows) and a fixed **stop loss**, and limits how many trades it holds at once. If your account falls below its recent peak it gets **smaller and pickier**, rests for a while if the drawdown gets deep, and stops at a 30% drawdown to protect what is left. On a very small account some markets (like Gold) need a bigger minimum lot than the account can safely risk; the bot tells you and suggests a cheaper market. Test on demo first. ⚖️",
 "go": [
 [
 "sniper",
@@ -2532,7 +2532,7 @@ window.ITC_ARIA_EXTRA = [
   "24/7 ea",
   "run 24/7"
  ],
- "a": "In **Live MT5**, **Activate runs the EA on the ITC server**, so it keeps trading when you switch the market or timeframe, or close the app, until you press **Stop**. ⏱️ The EA never closes an open position by itself: each one keeps its own take profit and stop loss. **Close all** is the only button that exits them. Practice mode only runs while the app is open.",
+ "a": "In **Live MT5**, **Activate runs the EA on the ITC server**, so it keeps trading when you switch the chart market or close the app, until you press **Stop**. ⏱️ The EA closes a trade by itself only when it is **already in profit** (a profit lock or a reversal candle). A trade in loss stays until its own stop loss or take profit. Once a trade is in profit, its **stop loss trails forward** to protect it, and it is never loosened. **Close all** exits everything. Practice mode only runs while the app is open. The server checks about once a minute, so Live trailing is a little less sharp than Practice.",
  "go": [
   [
    "sniper",
@@ -2583,7 +2583,7 @@ window.ITC_ARIA_EXTRA = [
   "timeframe for the bot",
   "change the bot timeframe"
  ],
- "a": "You pick **ONE timeframe** (5m, 15m, 30m, 1H or 4H) in the **Bot timeframe** row of the ITC EA, and the bot trades **only that one**, so it never mixes signals and gets confused. ⏱️ Choose it before you press **Activate** (it locks while the bot runs; Stop to change it). In Practice mode the chart switches to your timeframe for you. 30m and 1H are the most used, so they are a good place to start.",
+ "a": "You do **not** pick a timeframe any more. 🎯 The bot chooses its own: it looks at **1m, 5m and 15m** and trades the one with the best setup. The higher timeframes (30m, 1H, 4H) only make a setup stronger or weaker, they never stop the bot from trading. You only choose the **market** (or switch on multi-market scanning).",
  "go": [
   [
    "sniper",
@@ -2616,7 +2616,7 @@ window.ITC_ARIA_EXTRA = [
   "rectangle tool",
   "horizontal line"
  ],
- "a": "The chart works like a trading platform. 📈 Along the top: the **market button** (pick from 10 markets), the **drawing tools ✎** (trend line, horizontal line, rectangle, Fib retracement), the **style ▥** (Candles, Hollow, Heikin Ashi, Line, Area) and **fx** (swing BUY/SELL signals, EMA 20 and EMA 50). Under it are the **timeframe buttons**, and below the chart you have **Indicator ON/OFF**, zoom and **Latest**. Tap a drawing to select it, and delete it from the ✎ menu. Swipe up or down to scroll the page; swipe sideways to move the chart.",
+ "a": "The chart works like a trading platform. 📈 Along the top: the **market button** (pick from 10 markets), the **drawing tools ✎** (trend line, horizontal line, rectangle, Fib retracement), the **style ▥** (Candles, Hollow, Heikin Ashi, Line, Area) and **fx** (the **swing indicator is on by default**; EMA 20 and EMA 50 are off until you turn them on). Under it are the **timeframe buttons**, and below the chart you have **Indicator ON/OFF**, zoom and **Latest**. Tap a drawing to select it, and delete it from the ✎ menu. Swipe up or down to scroll the page; swipe sideways to move the chart.",
  "go": [
   [
    "sniper",
@@ -2704,5 +2704,431 @@ window.ITC_ARIA_EXTRA = [
   "ariacan",
   "start"
  ]
+},
+{
+"id": "x_ea_trail",
+"q": "How does the EA trail profit and the stop loss?",
+"keys": [
+"trailing stop",
+"trailing profit",
+"trail the stop loss",
+"trailing stop loss",
+"trail profit",
+"lock profit",
+"profit lock",
+"reversal"
+],
+"a": "When a trade moves in your favour, the EA first moves the **stop loss to break-even** and then keeps it **behind the price**, so it only ever moves forward and is **never loosened**. 🔒 In strong momentum it also pushes the **take profit further out** and keeps a **profit lock**. If a strong **reversal candle** appears while the trade is in profit, it banks the profit and then waits for its next signal.",
+"go": [
+[
+"sniper",
+"Open ITC EA"
+]
+],
+"next": [
+"x_itcea_risk",
+"x_ea_keeps"
+]
+},
+{
+"id": "x_ea_market",
+"q": "How do I choose the market the EA trades?",
+"keys": [
+"choose market for bot",
+"select market for bot",
+"which market does the bot trade",
+"market box",
+"bot market",
+"trade only one market",
+"multi scan",
+"scan multiple markets"
+],
+"a": "In the ITC EA settings tap the **market box** (under the chart) and pick one market. The bot then trades **only that market**, even if you browse other markets on the chart. 🎯 Switch on **Scan & trade multiple markets** if you want it to scan all of them instead. The box locks while the bot is running, so press **Stop** first to change it.",
+"go": [
+[
+"sniper",
+"Open ITC EA"
+]
+],
+"next": [
+"x_itcea_start"
+]
+},
+{
+"id": "x_ea_instant",
+"q": "Does the EA wait before it starts trading?",
+"keys": [
+"wait for confirmation",
+"does it wait",
+"trade instantly",
+"start instantly",
+"why not trading yet",
+"not trading"
+],
+"a": "No. 🚀 Tap **Activate** and the EA starts looking for a trade right away using the best setup it sees on 1m, 5m or 15m. Higher timeframes only add or remove strength, they are not a gate. After a profit it starts over with a new signal. If it is quiet, the message under the buttons says why (for example the market is closed, or it is holding the maximum trades for your account size).",
+"go": [
+[
+"sniper",
+"Open ITC EA"
+]
+],
+"next": [
+"x_ea_trail"
+]
 }
 ];
+
+
+// v115: more topics
+window.ITC_ARIA_EXTRA.push.apply(window.ITC_ARIA_EXTRA, [
+ {
+  "id": "x_consec0",
+  "q": "What does 'consecutive losses' mean in a bot?",
+  "keys": [
+   "consecutive losses",
+   "consecutive loss",
+   "losses in a row",
+   "number of losses",
+   "loss streak",
+   "max consecutive losses"
+  ],
+  "a": "It counts how many trades in a row the bot may lose before it reacts. 🔢 On every ITC bot it starts at **0**, which means the limit is **off**: a loss, even the first one, never stops the bot by itself. Type your own number if you want it. The bot then stops at whichever comes first: that many losses in a row, or your stop loss.",
+  "go": [
+   [
+    "botbuilder",
+    "Open Bot Builder"
+   ]
+  ],
+  "next": [
+   "martingale",
+   "safe"
+  ]
+ },
+ {
+  "id": "x_sbconfig",
+  "q": "How do I set up the SpeedBot?",
+  "keys": [
+   "speedbot setup",
+   "set up speedbot",
+   "configure speedbot",
+   "speedbot settings",
+   "speedbot configuration",
+   "how to use speedbot"
+  ],
+  "a": "Open the **SpeedBot** tab and you go straight to its settings. ⚡ Pick the **market**, **contract**, **digit**, **trades per tick**, **stake**, **take profit** and **stop loss**, then press **Run**. Turn on **Repeat after TP / SL** if you want it to start afresh each time it reaches take profit or stop loss.",
+  "go": [
+   [
+    "speedbot",
+    "Open SpeedBot"
+   ]
+  ],
+  "next": [
+   "speedbot",
+   "martingale"
+  ]
+ },
+ {
+  "id": "x_dcarrow",
+  "q": "What is the small arrow on the Digit Circles?",
+  "keys": [
+   "digit circles arrow",
+   "arrow on digit circles",
+   "small arrow",
+   "settings arrow",
+   "down arrow",
+   "what is the arrow"
+  ],
+  "a": "On the Analysis Tool, the top row shows your **market** and the contract you are watching, with a small **▾ arrow** at the end. 🎯 Tap the arrow to open the settings (contract type, side and prediction digit). Tap it again to hide them, so the digit circles stay big and easy to follow.",
+  "go": [
+   [
+    "signals",
+    "Open Analysis Tool"
+   ]
+  ],
+  "next": [
+   "analysis",
+   "entrydigit"
+  ]
+ },
+ {
+  "id": "x_support_icon",
+  "q": "What is the headset button?",
+  "keys": [
+   "headset",
+   "headset icon",
+   "support button",
+   "quick support",
+   "chat button",
+   "who is the headset"
+  ],
+  "a": "The **headset button** is your quick support. 🎧 Tap it and you chat with me, your ITC assistant. You can drag it anywhere on the screen, and when you open it you can see my photo too.",
+  "go": [],
+  "next": [
+   "contact",
+   "about"
+  ]
+ },
+ {
+  "id": "x_stay_login",
+  "q": "How long do I stay logged in?",
+  "keys": [
+   "stay logged in",
+   "keep me logged in",
+   "how long logged in",
+   "logged out",
+   "3 days",
+   "session length"
+  ],
+  "a": "You stay logged in for up to **3 days**, even if you switch tabs or close and reopen the website or app. 🔐 After 3 days you log in again. You can also use the **Log out** switch in Settings any time to clear the login on your device.",
+  "go": [
+   [
+    "settings",
+    "Open Settings"
+   ]
+  ],
+  "next": [
+   "login",
+   "password"
+  ]
+ },
+ {
+  "id": "x_logout",
+  "q": "How do I log out?",
+  "keys": [
+   "log out",
+   "logout",
+   "sign out",
+   "switch account",
+   "remove login",
+   "forget login"
+  ],
+  "a": "Open **Settings** and swipe the **Log out** switch. 🚪 ITC forgets that login on your device, so your next login starts fresh.",
+  "go": [
+   [
+    "settings",
+    "Open Settings"
+   ]
+  ],
+  "next": [
+   "login",
+   "x_stay_login"
+  ]
+ },
+ {
+  "id": "x_theme2",
+  "q": "Can I change between dark and light?",
+  "keys": [
+   "dark mode",
+   "light mode",
+   "white theme",
+   "black theme",
+   "change theme",
+   "switch theme"
+  ],
+  "a": "Yes! 🌗 The app opens in the **dark** theme, and you can switch to the **light** one from the side menu or Settings. In the light theme only the backgrounds turn white; the gold, green and other colours stay the same.",
+  "go": [
+   [
+    "settings",
+    "Open Settings"
+   ]
+  ],
+  "next": [
+   "themeq"
+  ]
+ },
+ {
+  "id": "x_riskcalc2",
+  "q": "How does the Risk Calculator work?",
+  "keys": [
+   "risk calculator",
+   "how much should i risk",
+   "calculate stake",
+   "calculate take profit",
+   "risk exposure",
+   "risk calc"
+  ],
+  "a": "Open the **Risk Calculator**. 🧮 It shows your balance first, then you enter how much you are willing to risk in total on the number pad. It gives a suggested **stake (5%)**, **take profit (10%)** and **stop loss (20%)** of that amount, plus a **martingale** plan (multiplier 2 by default) and the total risk it would create.",
+  "go": [
+   [
+    "riskcalc",
+    "Open Risk Calculator"
+   ]
+  ],
+  "next": [
+   "stakehelp",
+   "martingale"
+  ]
+ },
+ {
+  "id": "x_botload",
+  "q": "How do I load a bot into the Bot Builder?",
+  "keys": [
+   "load bot",
+   "load a bot",
+   "open a bot in bot builder",
+   "free bot to bot builder",
+   "use free bot",
+   "edit a free bot"
+  ],
+  "a": "Go to **Free Bots**, pick a bot and tap it to load it into the **Bot Builder**. 🤖 Then you can change the **market**, **contract type**, **trade type**, **stake**, **take profit** and **stop loss**. Press **Run** and the bot trades with the values you set, not the bot's defaults.",
+  "go": [
+   [
+    "freebots",
+    "Open Free Bots"
+   ],
+   [
+    "botbuilder",
+    "Open Bot Builder"
+   ]
+  ],
+  "next": [
+   "savedbots",
+   "bots"
+  ]
+ },
+ {
+  "id": "x_tpsl_basic",
+  "q": "What are take profit and stop loss?",
+  "keys": [
+   "what is take profit",
+   "what is stop loss",
+   "take profit meaning",
+   "stop loss meaning",
+   "tp sl",
+   "tp and sl"
+  ],
+  "a": "**Take profit** is the profit at which the bot stops, so you lock in a win. 🎯 **Stop loss** is the loss at which it stops, so one bad run cannot empty your account. Set both before you press Run.",
+  "go": [],
+  "next": [
+   "safe",
+   "stakehelp"
+  ]
+ },
+ {
+  "id": "x_installapp",
+  "q": "How do I install the ITC app?",
+  "keys": [
+   "install app",
+   "install the app",
+   "add to home screen",
+   "download the app",
+   "get the app",
+   "app install"
+  ],
+  "a": "Tap **Install the app** when the pop-up shows, or use your browser's **Add to Home Screen** option. 📲 Once installed, ITC opens like a normal app, in full screen, and stays logged in for up to 3 days.",
+  "go": [],
+  "next": [
+   "x_stay_login",
+   "about"
+  ]
+ },
+ {
+  "id": "x_social",
+  "q": "Where can I follow ITC?",
+  "keys": [
+   "telegram",
+   "tiktok",
+   "whatsapp channel",
+   "social media",
+   "follow itc",
+   "join community",
+   "community links"
+  ],
+  "a": "Open the **social links menu** in the app to reach our **Telegram**, **WhatsApp channel** and **TikTok**. 📣 That is where we share signals, updates and tips.",
+  "go": [],
+  "next": [
+   "contact",
+   "about"
+  ]
+ },
+ {
+  "id": "x_demoreset",
+  "q": "How do I reset my demo balance?",
+  "keys": [
+   "reset demo",
+   "demo balance",
+   "refill demo",
+   "demo money",
+   "reset my demo balance"
+  ],
+  "a": "Use the **rotating arrows** button beside the **Demo** account selector at the top. 🔄 It resets your demo balance so you can practise again.",
+  "go": [],
+  "next": [
+   "demo",
+   "start"
+  ]
+ },
+ {
+  "id": "x_nosimulation",
+  "q": "Can I practise without logging in?",
+  "keys": [
+   "practice without login",
+   "trade without login",
+   "no login",
+   "try without deriv",
+   "simulation mode"
+  ],
+  "a": "Trading needs a **Deriv login**, but you can log in and choose the **Demo** account to practise with virtual money. 🎮 No real money is used on Demo.",
+  "go": [],
+  "next": [
+   "demo",
+   "login"
+  ]
+ },
+ {
+  "id": "x_passcode2",
+  "q": "Can I lock the app with a passcode?",
+  "keys": [
+   "passcode",
+   "app lock",
+   "lock the app",
+   "pin code",
+   "set passcode",
+   "4 digit code"
+  ],
+  "a": "Yes. 🔒 Open **Settings**, switch **Passcode** on and choose a **4-digit** code. It is stored in your own browser, so only you can open the app on your device.",
+  "go": [
+   [
+    "settings",
+    "Open Settings"
+   ]
+  ],
+  "next": [
+   "safe",
+   "x_logout"
+  ]
+ },
+ {
+  "id": "x_hours",
+  "q": "When is the best time to trade?",
+  "keys": [
+   "best time to trade",
+   "when to trade",
+   "trading hours",
+   "is the market open",
+   "synthetic hours"
+  ],
+  "a": "Volatility (synthetic) markets run **24/7**, so you can trade any time. ⏰ The best time is when you are calm, rested and have your stake, take profit and stop loss set.",
+  "go": [],
+  "next": [
+   "safe",
+   "stakehelp"
+  ]
+ },
+ {
+  "id": "x_joke_ask",
+  "q": "Tell me something fun about trading",
+  "keys": [
+   "fun fact",
+   "something fun",
+   "trading fun",
+   "fun about trading",
+   "tell me a story"
+  ],
+  "a": "Here is one: the digit you see on a Deriv tick is just the **last digit of the price**. ✨ That is why digit contracts feel so quick. Want a joke too? Just say **\"tell me a joke\"**. 😄",
+  "go": [],
+  "next": [
+   "x_jokes"
+  ]
+ }
+]);

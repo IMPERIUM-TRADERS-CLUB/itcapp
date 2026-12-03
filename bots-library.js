@@ -175,7 +175,7 @@
       stake: numberOr(bot.stake, importedXml ? null : 1),
       tp: numberOr(bot.tp, importedXml ? null : 10),
       sl: numberOr(bot.sl, importedXml ? null : 10),
-      losses: numberOr(bot.losses, importedXml ? null : 3),
+      losses: numberOr(bot.losses, importedXml ? null : 0),
       martingale: importedXml ? (typeof bot.martingale === 'boolean' ? bot.martingale : null) : Boolean(bot.martingale),
       multiplier: numberOr(bot.multiplier, importedXml ? null : 2),
       symbol: bot.symbol || '', prediction: bot.description || '', side: bot.side || '',

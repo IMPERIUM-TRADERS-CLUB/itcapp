@@ -54,7 +54,7 @@
     { id: 'copy', q: 'What is Copy Trading?', keys: ['copy trading', 'copy', 'mirror', 'clients', 'client token', 'token'],
       a: '**Copy Trading** mirrors trades you place on your **Demo** account to your **Real** account, and to your clients\u2019 accounts if you add them. It only copies while the switch is ON.\nA client creates a token in their own Deriv account with **Trade** access only, never Admin or Payments, and can delete it any time to stop copying. Only add a token someone has knowingly given you.', go: [['copytrading', 'Open Copy Trading']], next: ['demo', 'safe'] },
     { id: 'risk', q: 'What is the Risk Calculator?', keys: ['risk calculator', 'calculator', 'exposure', 'capital at risk', 'how much can i lose'],
-      a: 'The **Risk Calculator** estimates your take profit, stop loss and worst-case martingale exposure before you test a strategy. It is a planning estimate only; real Deriv payouts vary.', go: [['riskcalc', 'Open Risk Calculator']], next: ['martingale', 'tpsl'] },
+      a: 'The **Risk Calculator** shows your **balance** first, then you use the number pad to enter how much you are willing to risk in total. It gives you a **stake of 5%**, a **take profit of 10%** and a **stop loss of 20%** of that amount, and with martingale on (x2 by default) it shows your maximum risk exposure. It is a planning estimate only; real Deriv payouts vary.', go: [['riskcalc', 'Open Risk Calculator']], next: ['martingale', 'tpsl'] },
     { id: 'martingale', q: 'What is martingale?', keys: ['martingale', 'multiplier', 'recovery', 'double my stake'],
       a: '**Martingale** raises the stake after a loss, hoping the next win makes it back. It can make losses grow very quickly and it does not guarantee recovery. Many ITC tools cap the stake so one loss cannot go past your stop loss, but the risk is real. Check the worst case in the Risk Calculator first, and you can switch it off any time.', go: [['riskcalc', 'Open Risk Calculator']], next: ['tpsl', 'safe'] },
     { id: 'tpsl', q: 'What are take profit and stop loss?', keys: ['take profit', 'stop loss', 'tp', 'sl', 'target', 'limit'],
@@ -151,8 +151,8 @@
       a: 'Yes. At the top of the **Analysis Tool** there is a **Quick Execution** panel. Choose a bot that is already loaded in the Bot Builder, press **Run bot**, or tap **Edit parameters** to change it first. You can watch the live digit statistics while it works.', go: [['signals', 'Open Analysis Tool']], next: ['analysis', 'bots', 'dock'] },
     { id: 'scancompare', q: 'How does the Smart Scanner compare markets?', keys: ['ticks to compare', 'compare markets', 'market comparison', 'scanner compare', 'smart scanner options', 'compare recent'],
       a: 'The **Smart Scanner** in the Analysis Tool compares recent digit patterns across the synthetic markets. You choose the **contract type** (Over/Under, Even/Odd, Matches or Differs), the side, the entry digit and **how many ticks to compare** (100, 500 or 1,000). It lists observations from past ticks, not predictions.', go: [['signals', 'Open Analysis Tool']], next: ['analysis', 'best_all', 'safe'] },
-    { id: 'riskfields', q: 'How do I use the Risk Calculator?', keys: ['how do i use the risk calculator', 'how to use the risk calculator', 'use the risk calculator', 'loss steps', 'available capital', 'capital at risk', 'risk setup', 'risk snapshot', 'calculate risk', 'stake sequence', 'base stake'],
-      a: 'Enter your **available capital**, **base stake**, **take profit** and **stop loss**. If you use martingale, turn it on and set the **multiplier** and the number of **loss steps**. Press **Calculate risk** to see the maximum estimated exposure, the % of your capital at risk and the stake sequence. It assumes every listed stake is lost, so real results can differ.', go: [['riskcalc', 'Open Risk Calculator']], next: ['martingale', 'stakehelp', 'tpsl'] },
+    { id: 'riskfields', q: 'How do I use the Risk Calculator?', keys: ['how do i use the risk calculator', 'how to use the risk calculator', 'use the risk calculator', 'loss steps', 'number pad', 'dial pad', 'keypad', 'how much to risk', 'risk exposure', 'capital at risk', 'risk setup', 'calculate risk', 'stake sequence', 'base stake'],
+      a: 'Look at your **balance** at the top, then tap the **number pad** to enter how much you are willing to risk in total. The calculator gives your **stake (5%)**, **take profit (10%)** and **stop loss (20%)** of that amount. Keep **Martingale** on to see the stake after each loss (the multiplier starts at x2, use + and - to change it) and the **risk exposure**: the most you can lose before the stop loss is reached. It assumes every listed stake is lost, so real results can differ.', go: [['riskcalc', 'Open Risk Calculator']], next: ['martingale', 'stakehelp', 'tpsl'] },
     { id: 'copydetail', q: 'How does Copy Trading copy my trades?', keys: ['real stake', 'copy log', 'demo to real', 'copy to real', 'copy clients', 'add client', 'copy multiplier', 'stake multiplier copy'],
       a: 'With the switch **ON**, every trade you place on your **Demo** account is also placed on your **Real** account, with the **Real stake \u00D7** multiplier you set. It applies to manual trades, Bulk Trader, bots and SpeedBot. Each client you add is copied too, and the **Copy log** lists what was copied. Client tokens are stored on this device only.', go: [['copytrading', 'Open Copy Trading']], next: ['copy', 'safe', 'demo'] },
     { id: 'password', q: 'Is my Deriv password safe?', keys: ['my password', 'deriv password', 'password safe', 'is my account safe', 'hack', 'hacked', 'steal', 'my token', 'privacy'],
@@ -241,10 +241,12 @@
   css.textContent += '@keyframes ariaSiren{0%,100%{box-shadow:0 0 0 2px #ff1f3d,0 0 5px 1px #ff1f3d66}50%{box-shadow:0 0 0 2px #ff3b55,0 0 18px 7px #ff1f3dcc}}'
     + '@keyframes ariaSirenImg{0%,100%{box-shadow:0 0 0 1px #ff1f3d,0 0 4px 1px #ff1f3d66}50%{box-shadow:0 0 0 1px #ff3b55,0 0 14px 5px #ff1f3dcc}}'
     + '#ariaLauncher{border:3px solid #ff1f3d;animation:ariaSiren 1.2s ease-in-out infinite}#ariaPanel .ah .av img{border:3px solid #ff1f3d;animation:ariaSirenImg 1.2s ease-in-out infinite}#ariaLight img{border-color:#ff1f3d;box-shadow:0 0 22px 4px #ff1f3d99}'
+    + '#ariaLauncher{display:grid;place-items:center}#ariaLauncher .ariaHeadset{display:block;pointer-events:none}'
     + '@media(prefers-reduced-motion:reduce){#ariaLauncher,#ariaPanel .ah .av img{animation:none;box-shadow:0 0 10px 3px #ff1f3d99}}';
   document.head.appendChild(css);
   const launcher = document.createElement('button'); launcher.id = 'ariaLauncher'; launcher.type = 'button'; launcher.setAttribute('aria-label', 'Chat with ' + NAME + ', your ITC assistant'); launcher.setAttribute('aria-expanded', 'false');
-  launcher.innerHTML = AVATAR + '<span class="dot"></span>';
+  const HEADSET = '<svg class="ariaHeadset" viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#f5c842" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="2.5" y="13" width="4" height="6" rx="1.6"/><rect x="17.5" y="13" width="4" height="6" rx="1.6"/><path d="M19.5 19v.5a2.5 2.5 0 0 1-2.5 2.5h-3.5"/><rect x="11" y="20.2" width="3.5" height="3" rx="1.2" fill="#f5c842"/></svg>';
+  launcher.innerHTML = HEADSET + '<span class="dot"></span>';
   const panel = document.createElement('section'); panel.id = 'ariaPanel'; panel.setAttribute('aria-label', NAME + ' \u00B7 ITC assistant');
   panel.innerHTML = '<div class="ah"><div class="av">' + AVATAR + '</div><div><b>' + NAME + '</b><small><i></i>ITC Assistant \u00B7 online</small></div><button id="ariaClear" type="button" aria-label="Start a new chat" title="New chat">\u21BB</button><button id="ariaClose" type="button" aria-label="Close chat">\u00D7</button></div>'
     + '<div id="ariaMsgs" aria-live="polite"></div><div id="ariaChips"></div><div id="ariaLight" role="dialog" aria-label="Photo"><img alt="' + NAME + '"><small>Tap anywhere to close</small></div>'
@@ -409,6 +411,24 @@
   let lastLead = '', lastEntry = null;
   const part = () => { const h = new Date().getHours(); return h < 5 ? 'night' : h < 12 ? 'morning' : h < 18 ? 'afternoon' : 'evening'; };
   const hello = () => part() === 'night' ? 'Hi, you\u2019re up late! \uD83C\uDF19' : 'Good ' + part() + '! \uD83D\uDC4B';
+  const welcomeText = () => {
+    const opener = pick([
+      hello() + ' Welcome to **Imperium Traders Club**! \uD83C\uDF1F I\u2019m **' + NAME + '**, your ITC assistant.',
+      hello() + ' So glad you\u2019re here! \uD83D\uDC9B I\u2019m **' + NAME + '**, your ITC assistant.',
+      hello() + ' Welcome in! \u2728 I\u2019m **' + NAME + '**, and I know this website inside out.'
+    ]);
+    const offer = pick([
+      'Bots, markets, deposits, settings or a quick best-market check: ask me in your own words.',
+      'Ask me anything about the site, from your first login to your first bot. I\u2019ll keep it simple.',
+      'Tell me what you want to do and I\u2019ll point you to the right place.'
+    ]);
+    const fun = pick([
+      'And yes, I do jokes. Say \u201Ctell me a joke\u201D any time. \uD83D\uDE04',
+      'I take your trading seriously, but not myself. Ask for a joke when you need a smile. \uD83D\uDE09',
+      'Need a break from the charts? Say \u201Ctell me a joke\u201D. \uD83D\uDE0E'
+    ]);
+    return opener + '\n' + offer + '\n' + fun + '\nTap **Show** under the chat to see topics.';
+  };
   const LEADS = ['Sure thing.', 'Good question!', 'Happy to explain.', 'Of course!', 'Glad you asked.', 'Let me help with that.', 'Okay, here\u2019s the idea.'];
   const LIST_LEADS = ['Sure, here\u2019s the quick version:', 'Here\u2019s how it goes:', 'Okay, step by step:'];
   const LEAD_BY = { safe: ['I\u2019ll be straight with you.'], fix: ['Don\u2019t worry, this is usually quick to sort out.', 'Let\u2019s work through it together.'], pay: ['Easy one.', 'Sure thing.'], about: ['Happy to tell you about us!'], martingale: ['Good thing to ask about before you use it.'] };
@@ -424,7 +444,7 @@
     if (isList) return [fmt(lead || pick(LIST_LEADS)), fmt(body + (outro ? '\n' + outro : ''))];
     return [fmt((lead ? lead + ' ' : '') + rows[0]), fmt(rows.slice(1).join('\n') + (outro ? '\n' + outro : ''))].filter(x => x !== '');
   }
-  async function say(parts, go, nextIds) {
+  async function say(parts, go, nextIds, open) {
     await wait(PAUSE_MIN + Math.random() * (PAUSE_MAX - PAUSE_MIN));   // nothing shown yet: she has not "seen" it
     for (let i = 0; i < parts.length; i++) {
       const plain = parts[i].replace(/<[^>]+>/g, '');
@@ -432,12 +452,15 @@
       const t = document.createElement('div'); t.className = 'am bot typing'; t.innerHTML = '<span>' + NAME + ' is typing</span><span class="d"><i></i><i></i><i></i></span>'; msgs.appendChild(t); scroll();
       await wait(ms); t.remove(); add('bot', parts[i], i === parts.length - 1 ? go : null);
     }
+    if (open) chipsOpen = true;
     showChips(nextIds); setBusy(false); if (panel.classList.contains('open') && window.innerWidth > 700) input.focus();
   }
-  const say1 = (text, go, next) => say([fmt(text)], go, next);
+  const say1 = (text, go, next, open) => say([fmt(text)], go, next, open);
   // small talk and feelings: she answers these like a person would, before looking for a topic
   const JOKES = ["Why don't scientists trust atoms? Because they make up everything! ⚛️", "I told my plants they were doing great. They've been growing on me ever since. 🌱", "Why did the scarecrow win an award? He was outstanding in his field! 🌾", "What do you call a fake noodle? An impasta! 🍝", "Why did the bicycle fall over? It was two-tired! 🚲", "I asked my phone for motivation. It said \"1% battery\" and still gave its best. 🔋", "Fun fact: you have survived 100% of your bad days so far. That's a perfect record! 💪", "Today's forecast: a 100% chance of you being awesome, with scattered moments of genius. 🌈", "Why did the sun go to school? To get a little brighter! ☀️", "I'm reading a book about anti-gravity. It's impossible to put down! 📚", "What did the ocean say to the beach? Nothing, it just waved. 🌊", "Why was the math book sad? Too many problems. Good thing you're great at solving them! ➗", "Two muffins are in an oven. One says, \"It's getting hot in here!\" The other says, \"Whoa, a talking muffin!\" 🧁", "Why did the tomato blush? It saw the salad dressing! 🍅", "Why do bees have sticky hair? Because they use honeycombs! 🐝", "My bed and I have a strong relationship. It's the hardest thing to leave every morning. 🛏️", "What do you call a bear with no teeth? A gummy bear! 🐻", "Why did the coffee file a police report? It got mugged! ☕", "I used to hate facial hair, but then it grew on me. 😄", "What's orange and sounds like a parrot? A carrot! 🥕", "Why did the cookie go to the doctor? It felt crumby. 🍪 Don't worry, you're not crumby, you're a whole cookie!", "I would tell you a construction joke, but I'm still working on it. 🏗️", "Why did the picture go to jail? It was framed! 🖼️", "Remember: even the moon has bad days, and it still shows up every night. 🌙", "What do you call a sleeping dinosaur? A dino-snore! 🦕", "Positivity tip: if life gives you lemons, ask for the salt and tequila. Or just make lemonade. 🍋 (Lemonade is wiser.)", "Why did the music teacher need a ladder? To reach the high notes! 🎵", "I'm so good at sleeping that I can do it with my eyes closed. 😴", "Why did the trader bring a ladder to the market? Because someone told them prices were going up! 🪜", "Patience is the only indicator that never repaints. 🧘", "I told my stop loss a secret. It said, \"Don't worry, I know exactly when to leave.\" 😎", "Why is Take Profit such a good friend? It knows when it's time to go home happy. 🏠💰", "Even and Odd walked into a café. The waiter asked, \"Who's paying?\" They said, \"It's 50/50.\" ☕", "A tick walked into a market and left before I could finish the story. ⏱️"];
   const JOKES_TRADE = ["Why did the trader bring a ladder to the market? Because someone told them prices were going up! 🪜", "Patience is the only indicator that never repaints. 🧘", "I told my stop loss a secret. It said, \"Don't worry, I know exactly when to leave.\" 😎", "Why is Take Profit such a good friend? It knows when it's time to go home happy. 🏠💰", "Even and Odd walked into a café. The waiter asked, \"Who's paying?\" They said, \"It's 50/50.\" ☕", "A tick walked into a market and left before I could finish the story. ⏱️"];
+  JOKES.push("My wallet and I have a lot in common: we both look better when green. 💚", "Why did the candlestick go to therapy? Too many ups and downs. 🕯️", "I tried to catch a falling knife once. Now I only watch it from a safe distance. 🔪😅", "What is a trader's favourite kind of music? Anything with a good run. 🎶", "Why don't traders play hide and seek? Good luck hiding when the market is always watching. 👀", "I asked the market for advice. It said, \"Wait.\" Then it moved without me. 😂", "Why did the digit 7 stay calm? It knew it was lucky. 🍀", "A trader's best exercise? Jumping to conclusions is not it. Stretching the stop loss is worse. 🏋️", "Zero is the only digit that can say it has nothing to lose. 😄", "Why did the stake go to school? To get a little more value. 🎓", "What did the demo account say to the real one? Don't worry, I'll show you how it's done. 🎮");
+  JOKES_TRADE.push("Why do traders love coffee? Because it's the only thing that goes up 5 times a day. ☕", "My take profit and I are in a relationship. It always knows when to say enough. 💍", "What's a trader's favourite number? The one after the take profit. 🎯", "Risk management is just saying 'no' to yourself, politely, with numbers. 🧮");
   let jokeBag = [], lastJoke = false;
   const nextJoke = (trading) => { if (trading) return pick(JOKES_TRADE) + '\n' + pick(['Want another one? 😄', 'Say "another" for more!']); if (!jokeBag.length) jokeBag = JOKES.slice().sort(() => Math.random() - 0.5); return jokeBag.pop() + '\n' + pick(['Want another one? 😄', 'I have plenty more, just say "another". 😉', 'Smile on! 😊 Ask me anything when you are ready.']); };
   const cheer = () => pick(['Here is a little sunshine for you: ', 'Sprinkling some good vibes: ', 'Brain break time! ', 'Because you deserve a smile: ']) + nextJoke();
@@ -530,14 +553,14 @@
       if (!e.live && Math.random() < 0.16 && !/loss|lose|risk|martingale|stoploss|tpsl|safe|habit|password|login|pay|deposit|withdraw|abepay|fix|contact|help/i.test(e.id) && parts.length) parts[parts.length - 1] += fmt('\n\n😄 ' + nextJoke());   // a light moment now and then, never on money or problem topics
       await say(parts, e.go, e.next || START); return;
     }
-    if (GREET.test(n)) { await say1(hello() + ' I\u2019m ' + NAME + ', your ITC assistant. Ask me anything about the website in your own words, or tap a question below.', null, START); return; }
+    if (GREET.test(n)) { await say1(hello() + ' I\u2019m ' + NAME + ', your ITC assistant. Ask me anything about the website in your own words, or tap a question below.', null, START, true); return; }
     if (THANKS.test(n)) { await say1(pick(['You\u2019re very welcome! \uD83D\uDE0A', 'Anytime!', 'Happy to help!', 'My pleasure!', 'Anytime! I only accept payment in good vibes. \uD83D\uDE04', 'You\u2019re welcome! I\u2019d wave, but I\u2019m just a chat bubble. \uD83D\uDC4B']) + ' Anything else I can help with?', null, START); return; }
-    { const c = suggest(n); if (c.length) { await say1(pick(['Hmm, I want to make sure I understand you. \uD83E\uDD14 Did you mean one of these?', 'I\u2019m not 100% sure what you mean yet. \uD83D\uDE0A Is it one of these?']) + '\nOr tell me a bit more in your own words.', null, c.map(x => x.id)); return; } }
-    await say1(pick(['Hmm, I\u2019m not sure I caught that. Could you say it another way?', 'Sorry, I didn\u2019t quite get that one. Could you rephrase it for me?', 'I want to get this right, but I\u2019m not sure what you mean. Could you try different words?']) + '\nI can help with logging in, bots, Market Hunter, the SCAN AI, passcode, settings and risk. For anything else, the team on ' + community() + ' will be glad to help.', null, START);
+    { const c = suggest(n); if (c.length) { await say1(pick(['Hmm, I want to make sure I understand you. \uD83E\uDD14 Did you mean one of these?', 'I\u2019m not 100% sure what you mean yet. \uD83D\uDE0A Is it one of these?']) + '\nOr tell me a bit more in your own words.', null, c.map(x => x.id), true); return; } }
+    await say1(pick(['Hmm, I\u2019m not sure I caught that. Could you say it another way?', 'Sorry, I didn\u2019t quite get that one. Could you rephrase it for me?', 'I want to get this right, but I\u2019m not sure what you mean. Could you try different words?']) + '\nI can help with logging in, bots, Market Hunter, the SCAN AI, passcode, settings and risk. For anything else, the team on ' + community() + ' will be glad to help.', null, START, true);
   }
   function setOpen(on) {
     panel.classList.toggle('open', on); launcher.setAttribute('aria-expanded', String(on)); if (!on) { const lb = document.getElementById('ariaLight'); if (lb) lb.classList.remove('open'); }
-    if (on && !welcomed) { welcomed = true; add('bot', fmt(hello() + ' I\u2019m **' + NAME + '**, your ITC assistant.\nAsk me anything about the site in your own words, or tap one of the questions below.')); showChips(START); }
+    if (on && !welcomed) { welcomed = true; add('bot', fmt(welcomeText())); chipsOpen = false; showChips(START); }
     if (on) { scroll(); }
   }
   const light = $('ariaLight'), lightImg = light.querySelector('img'), avBox = panel.querySelector('.ah .av');

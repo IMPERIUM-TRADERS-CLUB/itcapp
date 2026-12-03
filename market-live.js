@@ -552,16 +552,18 @@
     if(tools){
       tools.id='analysisTools'; tools.classList.add('collapsed');
       const bar=document.createElement('div'); bar.className='analysis-setup-bar'; bar.id='analysisSetupBar';
-      bar.innerHTML='<div class="asb-info"><span class="asb-label">TRADING</span><strong id="asbMarket">—</strong><span class="asb-chip" id="asbContract">—</span></div><button type="button" class="asb-toggle" id="asbToggle" aria-expanded="false" aria-controls="analysisTools" aria-label="Show or hide contract type and prediction digit settings"><span>Settings</span><i aria-hidden="true">▾</i></button>';
-      tools.before(bar);
-      const toggle=bar.querySelector('#asbToggle');
-      toggle.addEventListener('click',()=>{const open=tools.classList.toggle('collapsed')===false;toggle.setAttribute('aria-expanded',String(open));bar.classList.toggle('open',open);});
+      bar.innerHTML='<div class="asb-info"><strong id="asbMarket">—</strong><span class="asb-chip" id="asbContract">—</span></div><button type="button" class="asb-toggle" id="asbToggle" aria-expanded="false" aria-controls="analysisTools" aria-label="Show or hide contract type and prediction digit settings"><i aria-hidden="true">▾</i></button>';
+      // One compact row: the market picker, the current contract, and a small arrow that opens the settings.
+      const chip=bar.querySelector('#asbContract'), toggle=bar.querySelector('#asbToggle');
+      if(marketSlot){ marketSlot.classList.add('has-arrow'); marketSlot.appendChild(chip); marketSlot.appendChild(toggle); }
+      else { tools.before(bar); }
+      toggle.addEventListener('click',()=>{const open=tools.classList.toggle('collapsed')===false;toggle.setAttribute('aria-expanded',String(open));toggle.classList.toggle('open',open);bar.classList.toggle('open',open);});
       window.__itcSetupBar=()=>{
-        const m=bar.querySelector('#asbMarket'),c=bar.querySelector('#asbContract');
+        const m=bar.querySelector('#asbMarket'),c=document.getElementById('asbContract');
         const mode=state.analysisMode,side=state.analysisSide[mode],d=state.analysisThreshold;
         const name={over:'Over',under:'Under',even:'Even',odd:'Odd',matches:'Matches',differs:'Differs'}[side]||'';
         const txt=mode==='evenodd'?name:name+' '+d;
-        const mk=state.selected||'—'; if(m.textContent!==mk)m.textContent=mk; if(c.textContent!==txt)c.textContent=txt;
+        const mk=state.selected||'—'; if(m&&m.textContent!==mk)m.textContent=mk; if(c&&c.textContent!==txt)c.textContent=txt;
       };
       window.__itcSetupBar();
     }
@@ -592,6 +594,19 @@
     @media(max-width:560px){#digitCircleAnalysisPanel .analysis-bot-compact{gap:7px;padding:8px}#digitCircleAnalysisPanel .analysis-bot-compact .analysis-bot-launcher-copy{width:100%}#digitCircleAnalysisPanel .analysis-bot-compact .analysis-bot-controls{gap:5px}#digitCircleAnalysisPanel .analysis-bot-compact .analysis-bot-controls select{max-width:135px}#digitCircleAnalysisPanel .analysis-bot-compact .button{padding:6px 8px}}
   `;
   document.head.appendChild(botPanelCss);
+  const arrowCss=document.createElement('style');
+  arrowCss.textContent=`
+    #digitCircleAnalysisPanel>.panel-heading,#digitCircleAnalysisPanel .live-digit-foot{display:none!important}
+    #digitCircleAnalysisPanel .analysis-market-inline.has-arrow{display:flex!important;align-items:center;gap:8px;padding:6px 8px;margin:8px 0}
+    #digitCircleAnalysisPanel .analysis-market-inline.has-arrow>label,#digitCircleAnalysisPanel .analysis-market-inline.has-arrow>.template-tag{display:none!important}
+    #digitCircleAnalysisPanel .analysis-market-inline.has-arrow>select{flex:1 1 auto;min-width:0}
+    #digitCircleAnalysisPanel .analysis-market-inline .asb-chip{flex:0 0 auto;padding:4px 9px;border-radius:999px;border:1px solid #735b2e;background:#1b1505;color:#f6d37b;font-size:12px;font-weight:800;white-space:nowrap}
+    #digitCircleAnalysisPanel .analysis-market-inline .asb-toggle{flex:0 0 auto;display:inline-grid;place-items:center;width:34px;height:34px;padding:0;border:1px solid #735b2e;border-radius:10px;background:#15110a;color:#f6d37b;cursor:pointer}
+    #digitCircleAnalysisPanel .analysis-market-inline .asb-toggle i{font-style:normal;font-size:16px;line-height:1;transition:transform .18s}
+    #digitCircleAnalysisPanel .analysis-market-inline .asb-toggle.open i{transform:rotate(180deg)}
+    #digitCircleAnalysisPanel .analysis-tools.collapsed{display:none!important}
+  `;
+  document.head.appendChild(arrowCss);
   liveCss.textContent=`
     .analysis-view-chooser{margin:16px 0;display:grid;gap:12px;padding:16px;border:1px solid #293143;border-radius:14px;background:linear-gradient(135deg,#121a28,#0d121c)}
     .analysis-view-intro{display:flex;flex-direction:column;gap:4px}.analysis-view-intro strong{font-size:15px;color:#f1f4fb}.analysis-view-intro span{font-size:11px;color:#8e9ab0}

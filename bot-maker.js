@@ -36,7 +36,7 @@
     const out = {
       name: String(sp.name || '').replace(/[<>&"]/g, '').slice(0, 40) || 'My ITC Bot', contract, side, symbol, barrier,
       stake, takeProfit: num(sp.takeProfit, 0.1, 100000, 5), stopLoss: num(sp.stopLoss, 0.1, 100000, 20),
-      martingale: num(sp.martingale, 1, 10, 2), losses: int(sp.losses, 1, 20, 3),
+      martingale: num(sp.martingale, 1, 10, 2), losses: int(sp.losses, 0, 100, 0),
       duration: contract === 'risefall' ? int(sp.duration, 5, 10, 5) : int(sp.duration, 1, 10, 1),
       recovery: null, randomBarrier: null, entry: cleanEntry(sp.entry), recoveryEntry: null
     };
@@ -116,7 +116,7 @@
     const after = [iff([[B('contract_check_result', f('CHECK_RESULT', 'win')), resetToMain.concat([notify('success', 'Win.')])]], lose),
       iff([[cmp('GTE', B('total_profit'), get('Target Profit')), [notify('success', 'Target profit reached. Bot stopped.')]],
            [cmp('LTE', B('total_profit'), arith('MINUS', num_(0), get('Stop Loss'))), [notify('warn', 'Stop loss reached. Bot stopped.')]],
-           [cmp('GTE', get('Consecutive Losses'), get('Consecutive Loss Limit')), [notify('warn', 'Consecutive losses limit reached. Bot stopped.')]]], [S('trade_again')])];
+           [and(cmp('GT', get('Consecutive Loss Limit'), num_(0)), cmp('GTE', get('Consecutive Losses'), get('Consecutive Loss Limit'))), [notify('warn', 'Consecutive losses limit reached. Bot stopped.')]]], [S('trade_again')])];
     const sub = MARKETS.find(m => m[1] === sp.symbol)[0].startsWith('Jump') ? 'jump_index' : 'random_index';
     const top = '<block type="trade_definition" id="' + id() + '" deletable="false" x="0" y="110"><statement name="TRADE_OPTIONS">' + chain([
       S('trade_definition_market', f('MARKET_LIST', 'synthetic_index') + f('SUBMARKET_LIST', sub) + f('SYMBOL_LIST', sp.symbol)),
@@ -193,7 +193,7 @@
     const cond = e => !e ? '' : e.kind === 'digit' ? 'when the digit ' + e.digit + ' appears' : 'after the last ' + e.count + ' digits are ' + (e.test === 'above' ? 'above ' + e.threshold : e.test === 'below' ? 'below ' + e.threshold : e.test) + (e.then ? ' and the next digit is ' + e.then : '');
     if (sp.entry) bits.push('It only enters ' + cond(sp.entry) + '.');
     if (sp.recovery) { const rs = sp.recovery.side[0] + sp.recovery.side.slice(1).toLowerCase(); bits.push('After a loss it switches to recovery ' + rs + (sp.recovery.barrier !== null ? ' ' + sp.recovery.barrier : '') + (sp.recoveryEntry ? ', and only trades ' + cond(sp.recoveryEntry) : '') + ', then returns after a win.'); }
-    bits.push('Stake ' + sp.stake + ', take profit ' + sp.takeProfit + ', stop loss ' + sp.stopLoss + ', martingale ×' + sp.martingale + ', stop after ' + sp.losses + ' losses in a row.');
+    bits.push('Stake ' + sp.stake + ', take profit ' + sp.takeProfit + ', stop loss ' + sp.stopLoss + ', martingale ×' + sp.martingale + (sp.losses > 0 ? ', stop after ' + sp.losses + ' losses in a row.' : ', no consecutive-loss limit.'));
     return bits.join(' ');
   }
   const api = { sanitize, compile, localParse, describe, MARKETS, LABEL };
@@ -219,16 +219,17 @@
   function renderPreview(sp) {
     if (!preview) return;
     let exposure = 0, stake = sp.stake;
-    for (let i = 0; i < sp.losses; i++) { exposure += stake; stake *= sp.martingale; if (!Number.isFinite(exposure) || !Number.isFinite(stake)) break; }
+    const estN = sp.losses > 0 ? Math.min(sp.losses, 10) : 3;
+    for (let i = 0; i < estN; i++) { exposure += stake; stake *= sp.martingale; if (!Number.isFinite(exposure) || !Number.isFinite(stake)) break; }
     $('forgePreviewName').textContent = sp.name;
     $('forgePreviewDescription').textContent = describe(sp);
     $('forgeMetricStake').textContent = money(sp.stake);
     $('forgeMetricExposure').textContent = Number.isFinite(exposure) ? money(exposure) : 'Very high';
-    $('forgeMetricLosses').textContent = String(sp.losses);
+    $('forgeMetricLosses').textContent = sp.losses > 0 ? String(sp.losses) : 'Off';
     $('forgeMetricMultiplier').textContent = sp.martingale + '×';
     const warning = $('forgeRiskWarning');
     if (sp.martingale > 1) warning.textContent = 'Risk warning: if every trade in the configured loss sequence loses, the estimated stake total is ' + money(exposure) + '. The next stake would be ' + money(stake) + '. Martingale does not guarantee recovery.';
-    else warning.textContent = 'Flat-stake mode: the estimated total stake across ' + sp.losses + ' consecutive losses is ' + money(exposure) + '. Losses can still exceed this if the bot is changed or restarted.';
+    else warning.textContent = 'Flat-stake mode: the estimated total stake across ' + estN + ' consecutive losses is ' + money(exposure) + '. Losses can still exceed this if the bot is changed or restarted.';
     preview.classList.remove('hidden');
   }
   async function handle(userText) {

@@ -99,7 +99,7 @@
     const bulkN = o.bulk ? Math.max(2, Math.min(10, Math.floor(o.bulkN) || 3)) : 1;
     const rb = spec.randomBarrier; if (rb && !Array.isArray(rb)) spec.randomBarrier = [rb.from, rb.to];
     const sym = o.symbol || spec.symbol || '1HZ100V';
-    const st = { spec, base: Math.max(0.35, Number(o.stake) || 1), mult: (o.martingale === false || spec.contract === 'runs') ? 1 : (Number(o.multiplier) || spec.martingale || 2), entered: false, maxLosses: Math.max(1, Math.floor(Number(o.maxLosses)) || 3), lossRun: 0, tp: Number(o.tp) || 0, sl: Number(o.sl) || 0, stake: 0, profit: 0, n: 0, recovering: false, busy: false, stopped: false, digits: [] };
+    const st = { spec, base: Math.max(0.35, Number(o.stake) || 1), mult: (o.martingale === false || spec.contract === 'runs') ? 1 : (Number(o.multiplier) || spec.martingale || 2), entered: false, maxLosses: o.maxLosses == null ? 0 : Math.max(0, Math.floor(Number(o.maxLosses)) || 0), lossRun: 0, tp: Number(o.tp) || 0, sl: Number(o.sl) || 0, stake: 0, profit: 0, n: 0, recovering: false, busy: false, stopped: false, digits: [] };
     st.stake = st.base;
     const log = (m, s) => o.log && o.log(m, s || 'LIVE');
     const finish = why => {
@@ -145,7 +145,7 @@
         o.onResult && o.onResult(results[0], st);
         if (st.tp && st.profit >= st.tp) return finish('Take profit reached'), true;
         if (st.sl && st.profit <= -st.sl) return finish('Stop loss reached'), true;
-        if (sp.contract !== 'runs' && st.lossRun >= st.maxLosses) return finish('Consecutive losses limit reached (' + st.maxLosses + ' in a row)'), true;
+        if (sp.contract !== 'runs' && st.maxLosses > 0 && st.lossRun >= st.maxLosses) return finish('Consecutive losses limit reached (' + st.maxLosses + ' in a row)'), true;
       } catch (err) { log('Error: ' + (err.message || err), 'ERROR'); finish('Stopped on error'); return true; }
       st.busy = false; return false;
     }

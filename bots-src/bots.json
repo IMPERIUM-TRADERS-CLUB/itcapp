@@ -31,7 +31,7 @@
    "sl": 20,
    "section": "ai",
    "icon": "🎲",
-   "losses": 3,
+   "losses": 0,
    "file": "ITC Differs Smart Cycle.xml"
   },
   {
@@ -47,7 +47,7 @@
    "tp": 5,
    "sl": 20,
    "icon": "🛡️",
-   "losses": 3,
+   "losses": 0,
    "file": "ITC Under Shield.xml"
   },
   {
@@ -63,7 +63,7 @@
    "tp": 5,
    "sl": 20,
    "icon": "🚀",
-   "losses": 3,
+   "losses": 0,
    "file": "ITC Over Shield.xml"
   },
   {
@@ -80,7 +80,7 @@
    "sl": 20,
    "section": "ai",
    "icon": "🎯",
-   "losses": 3,
+   "losses": 0,
    "file": "ITC Over Recovery Sniper.xml"
   },
   {
@@ -97,7 +97,7 @@
    "sl": 20,
    "section": "ai",
    "icon": "⚡",
-   "losses": 3,
+   "losses": 0,
    "file": "Signal Autobot Even Odd.xml"
   },
   {
@@ -113,7 +113,7 @@
    "stake": 1,
    "tp": 5,
    "sl": 20,
-   "losses": 3,
+   "losses": 0,
    "file": "ITC Phoenix.xml"
   },
   {
@@ -129,7 +129,7 @@
    "stake": 1,
    "tp": 5,
    "sl": 20,
-   "losses": 3,
+   "losses": 0,
    "section": "ai",
    "file": "ITC Over 1 Recovery 3.xml"
   },
@@ -146,7 +146,7 @@
    "stake": 1,
    "tp": 5,
    "sl": 20,
-   "losses": 3,
+   "losses": 0,
    "section": "ai",
    "file": "ITC Under 8 Recovery 7.xml"
   },
@@ -163,7 +163,7 @@
    "stake": 1,
    "tp": 5,
    "sl": 20,
-   "losses": 3,
+   "losses": 0,
    "file": "ITC Even Odd Bot.xml"
   },
   {
@@ -179,7 +179,7 @@
    "stake": 1,
    "tp": 5,
    "sl": 20,
-   "losses": 3,
+   "losses": 0,
    "file": "ITC Bulk Trader Bot.xml"
   },
   {
@@ -195,7 +195,7 @@
    "stake": 1,
    "tp": 5,
    "sl": 20,
-   "losses": 3,
+   "losses": 0,
    "section": "ai",
    "file": "ITC Entry Digit Bot.xml"
   },
@@ -212,7 +212,7 @@
    "stake": 1,
    "tp": 5,
    "sl": 20,
-   "losses": 3,
+   "losses": 0,
    "section": "ai",
    "file": "ITC Scanner Bot.xml"
   }

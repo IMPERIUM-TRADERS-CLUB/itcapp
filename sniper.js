@@ -1,4 +1,5 @@
-// ITC EA V99 — indicator-directed micro-lot basket (one small position every ~second, each with its own TP/SL, refilled in the signal direction), real MT5 close tracking + activity log, richer chart.
+// ITC EA V114 — SCALPER: the bot picks its own timeframe (1m/5m/15m, 30m/1H/4H only strengthen a setup), you pick the market, small profits with a profit-only trailing lock (the stop loss trails forward), auto lot, drawdown-aware risk. Brain: scalper-brain.js.
+// (earlier note) V99 — indicator-directed micro-lot basket (one small position every ~second, each with its own TP/SL, refilled in the signal direction), real MT5 close tracking + activity log, richer chart.
 // No candlestick-entry strategy. Chart markers show indicator BUY/SELL signals; EMA trend supplies an immediate START direction when no historical marker exists.
 (() => {
   'use strict';
@@ -227,9 +228,10 @@ html[data-theme="dark"] #page-sniper .sn-logbox .k-OPEN{color:#38bdf8}html[data-
     <div class="sn-note" id="snStatus"></div></div>
   <div class="sn-card sn-hide-set" id="bCard">
     <div class="sn-row"><b style="font:900 14px system-ui;color:#f5c842">ITC EA · Automated Trader</b><span class="sn-note" id="bState"></span></div>
-    <div class="sn-row" id="bTfRow" style="flex-wrap:wrap"><b style="font:850 12px system-ui;width:100%">Bot timeframe · pick ONE</b></div><div class="sn-row" id="bMode"></div>
-    <div class="sn-grid sn-settings"><label class="sn-f" style="display:none">Lot size per position<input id="bLot" type="number" min="0.001" max="1.00" step="0.01" value="0.01"></label><label class="sn-f" style="display:none">Take profit per position<input id="bTPMoney" type="number" min="0.01" step="0.25" value="1"></label><label class="sn-f" style="display:none">Stop loss per position<input id="bSLMoney" type="number" min="0.01" step="0.25" value="3"></label><label class="sn-f">Max open risk · % of equity<input id="bRisk" type="number" min="1" max="50" step="1" value="20"></label><label class="sn-f">Seconds between entries<input id="bGap" type="number" min="0.5" max="60" step="0.5" value="1"></label></div>
-    <div class="sn-row sn-scanrow"><label class="sn-scan-toggle"><input id="bScan" type="checkbox"> <span class="sn-switch"></span> Scan & trade multiple markets</label><span class="sn-note">Off by default · scans all supported CFDs when enabled</span></div>
+    <div class="sn-row" id="bTfRow" style="flex-wrap:wrap"><b style="font:850 12px system-ui;width:100%">Timeframe</b></div><div class="sn-row" id="bMode"></div>
+    <div class="sn-grid sn-settings"><label class="sn-f" style="display:none">Lot size per position<input id="bLot" type="number" min="0.001" max="1.00" step="0.01" value="0.01"></label><label class="sn-f" style="display:none">Take profit per position<input id="bTPMoney" type="number" min="0.01" step="0.25" value="1"></label><label class="sn-f" style="display:none">Stop loss per position<input id="bSLMoney" type="number" min="0.01" step="0.25" value="3"></label><label class="sn-f" style="display:none">Max open risk · % of equity<input id="bRisk" type="number" min="1" max="50" step="1" value="20"></label><label class="sn-f" style="display:none">Seconds between entries<input id="bGap" type="number" min="0.5" max="60" step="0.5" value="1"></label></div>
+    <div class="sn-mpick"><span class="sn-mpick-l">Market the bot trades</span><button type="button" class="sn-mpick-btn" id="bMarketBtn" aria-expanded="false"></button><div class="sn-mpick-list" id="bMktList" hidden></div></div>
+    <div class="sn-row sn-scanrow"><label class="sn-scan-toggle"><input id="bScan" type="checkbox"> <span class="sn-switch"></span> Scan & trade multiple markets</label><span class="sn-note">Off · the bot trades only the market chosen above. On · it scans every market.</span></div>
     <div class="sn-row sn-scanrow" style="display:none"><label class="sn-scan-toggle"><input id="bAdapt" type="checkbox"> <span class="sn-switch"></span> Smart switching · follow the side that is winning</label></div>
     <div class="sn-row sn-scanrow" style="display:none"><label class="sn-scan-toggle"><input id="bMix" type="checkbox"> <span class="sn-switch"></span> Mix both sides · pullback trades</label></div>
     <div class="sn-note" id="bAdaptNote" style="display:none">Smart switching reads candlestick patterns, momentum and its own recent losses. When the current side keeps losing and the other side is moving into profit, it cuts the losing trades, lets the winners run to take profit and switches. Mix both sides also opens short pullback trades against the main direction. Lot size never increases after a loss.</div>
@@ -265,7 +267,7 @@ html[data-theme="dark"] #page-sniper .sn-logbox .k-OPEN{color:#38bdf8}html[data-
   let tool = 'cursor', dg = null, pend = null, selId = null;   // drawing tools
   const STYLES = [['candles', 'Candles'], ['hollow', 'Hollow candles'], ['ha', 'Heikin Ashi'], ['line', 'Line'], ['area', 'Area']];
   let cstyle = (() => { try { const v = localStorage.getItem(LS + '.style'); return STYLES.some(x => x[0] === v) ? v : 'candles'; } catch (_) { return 'candles'; } })();
-  const ov = (() => { try { return Object.assign({ ema20: true, ema50: true }, JSON.parse(localStorage.getItem(LS + '.ov') || '{}')); } catch (_) { return { ema20: true, ema50: true }; } })();
+  const ov = (() => { try { return Object.assign({ ema20: false, ema50: false }, JSON.parse(localStorage.getItem(LS + '.ov2') || '{}')); } catch (_) { return { ema20: false, ema50: false }; } })();   // only the Swing indicator is on by default; EMAs are the person's choice
   const base = () => (cur.tf === 60 ? candles5 : candles);   // the 1m chart trades the 5m indicator
   const sigs = new Map();                        // candle open time -> signal found on that closed candle
   try {
@@ -710,17 +712,19 @@ html[data-theme="dark"] #page-sniper .sn-logbox .k-OPEN{color:#38bdf8}html[data-
   // ---------- Sniper Bot: fixed-money scalping and optional multi-market scan ----------
   const LOTS = { XAU: { min: 0.01, step: 0.01 }, BTC: { min: 0.01, step: 0.01 }, GBP: { min: 0.01, step: 0.01 }, V75: { min: 0.001, step: 0.001 }, V100: { min: 0.001, step: 0.001 }, ETH: { min: 0.01, step: 0.01 }, EUR: { min: 0.01, step: 0.01 }, JPY: { min: 0.01, step: 0.01 }, V25: { min: 0.001, step: 0.001 }, V50: { min: 0.001, step: 0.001 } };
   const TAG = 'ITC-Sniper';
-  const bot = { mode: 'sim', scan: false, run: false, activeBias: null, bal: 1500, pnl: 0, w: 0, l: 0, pos: [], id: 0, last: 0, warn: '', note: '', lot: 0.01, tpMoney: 1, slMoney: 3, riskPct: 20, gapMs: 500, inflight: 0, growthStep: 0, baseLot: 0.01, start: 0, peak: 0, fails: 0, lastSignals: {}, sigLogged: 0, tf: 3600 };
+  const bot = { mode: 'sim', scan: false, run: false, activeBias: null, bal: 1500, pnl: 0, w: 0, l: 0, pos: [], id: 0, last: 0, warn: '', note: '', lot: 0.01, tpMoney: 1, slMoney: 3, riskPct: 20, gapMs: 500, inflight: 0, growthStep: 0, baseLot: 0.01, start: 0, peak: 0, fails: 0, lastSignals: {}, sigLogged: 0, tf: 3600, market: '', peakEq: 0 };
+  const mtf = {}, mtfPx = {};   // V113: candles per market and timeframe, and the latest price per market, for the scalper brain
   var cloud = { on: false, note: '', busy: false };   // the 24/7 runner on the ITC server
   const live = { session: '', login: '', server: '', derivId: '', ok: false, acct: null, pos: [], spec: null, specs: {}, loadingSpecs: new Set(), busy: 0, closed: 0, wins: 0, loss: 0, be: new Set(), gone: new Set(), err: '', syncing: false, pendingDeals: new Map() };
-  try { const q = JSON.parse(localStorage.getItem(LS + '.bot2') || '{}'); if (Number(q.lot)>=0.001 && Number(q.lot)<=1) { bot.lot=Number(q.lot); bot.baseLot=bot.lot; } if ([300,900,1800,3600,14400].includes(Number(q.tf))) bot.tf=Number(q.tf); if (Number(q.tpMoney)>0) bot.tpMoney=Number(q.tpMoney); if (Number(q.slMoney)>0) bot.slMoney=Number(q.slMoney); if (Number(q.riskPct)>=1 && Number(q.riskPct)<=50) bot.riskPct=Number(q.riskPct); if (q.gapV===103 && Number(q.gapMs)>=500) bot.gapMs=Number(q.gapMs); bot.scan=q.scan===true; live.session = sessionStorage.getItem('ITC_MT5_SESSION') || ''; live.login = sessionStorage.getItem('ITC_MT5_LOGIN') || ''; live.server = sessionStorage.getItem('ITC_MT5_SERVER') || ''; live.derivId = sessionStorage.getItem('ITC_MT5_DERIV_ID') || ''; } catch (_) {}
+  try { const q = JSON.parse(localStorage.getItem(LS + '.bot2') || '{}'); if (Number(q.lot)>=0.001 && Number(q.lot)<=1) { bot.lot=Number(q.lot); bot.baseLot=bot.lot; } if ([300,900,1800,3600,14400].includes(Number(q.tf))) bot.tf=Number(q.tf); if (Number(q.tpMoney)>0) bot.tpMoney=Number(q.tpMoney); if (Number(q.slMoney)>0) bot.slMoney=Number(q.slMoney); if (Number(q.riskPct)>=1 && Number(q.riskPct)<=50) bot.riskPct=Number(q.riskPct); if (q.gapV===103 && Number(q.gapMs)>=500) bot.gapMs=Number(q.gapMs); bot.scan=q.scan===true; if (PAIRS[q.market]) bot.market = q.market; live.session = sessionStorage.getItem('ITC_MT5_SESSION') || ''; live.login = sessionStorage.getItem('ITC_MT5_LOGIN') || ''; live.server = sessionStorage.getItem('ITC_MT5_SERVER') || ''; live.derivId = sessionStorage.getItem('ITC_MT5_DERIV_ID') || ''; } catch (_) {}
   try { const r0 = JSON.parse(localStorage.getItem(LS + '.run') || 'null'); if (r0 && r0.mode === 'live' && !live.session) { const m0 = JSON.parse(localStorage.getItem(LS + '.mt5s') || 'null'); if (m0) { live.session = m0.s || ''; live.login = m0.l || ''; live.server = m0.v || ''; live.derivId = m0.d || ''; } } } catch (_) {}
   bot.adapt = true; bot.mix = true; bot.candle = true;
   try { const a = JSON.parse(localStorage.getItem(LS + '.adapt') || '{}'); if (typeof a.adapt === 'boolean') bot.adapt = a.adapt; if (typeof a.mix === 'boolean') bot.mix = a.mix; if (typeof a.candle === 'boolean') bot.candle = a.candle; } catch (_) {}
   bot.adapt = true; bot.mix = true; // built into Start: always on, no visible switches
   const saveAdapt = () => { try { localStorage.setItem(LS + '.adapt', JSON.stringify({ adapt: bot.adapt, mix: bot.mix, candle: bot.candle })); } catch (_) {} };
   const mixOn = () => bot.adapt && bot.mix;
-  const saveBot = () => { try { localStorage.setItem(LS + '.bot2', JSON.stringify({ lot:bot.lot, tpMoney:bot.tpMoney, slMoney:bot.slMoney, riskPct:bot.riskPct, gapMs:bot.gapMs, gapV:103, scan:bot.scan, tf:bot.tf })); } catch (_) {} };
+  const saveBot = () => { try { localStorage.setItem(LS + '.bot2', JSON.stringify({ lot:bot.lot, tpMoney:bot.tpMoney, slMoney:bot.slMoney, riskPct:bot.riskPct, gapMs:bot.gapMs, gapV:103, scan:bot.scan, tf:bot.tf, market:bot.market })); } catch (_) {} };
+  if (!bot.market) bot.market = cur.pair;
   $('#mLogin').value = live.login; $('#mServer').value = live.server;
   const workerUrl = () => String((window.ITC_CONFIG || {}).OAUTH_WORKER_URL || '').replace(/\/+$/, '');
   const derivAuth = () => window.ITC_DERIV_ACCOUNT && window.ITC_DERIV_ACCOUNT.getAccessToken ? window.ITC_DERIV_ACCOUNT.getAccessToken() : '';
@@ -728,7 +732,7 @@ html[data-theme="dark"] #page-sniper .sn-logbox .k-OPEN{color:#38bdf8}html[data-
   const money = v => (v < 0 ? '-' : '+') + ((live && live.acct && live.acct.currency) || 'USD') + ' ' + Math.abs(v).toFixed(2);
   const isLive = () => bot.mode === 'live';
   const liveSym = pair => PAIRS[pair || cur.pair].mt5;
-  const specNow = (pair=cur.pair) => { const d=PAIRS[pair], l=LOTS[pair], v=isLive() && (live.specs[pair] || (pair===cur.pair?live.spec:null)); const jpyPx = d.jpy ? Math.max(1, ((pair === cur.pair ? candles : ((typeof scanData !== 'undefined' && scanData[pair] && scanData[pair].candles) || [])).slice(-1)[0] || {}).c || 150) : 1; return { size:((v&&v.contractSize)||d.size) / jpyPx, min:(v&&v.minVolume)||l.min, step:(v&&v.volumeStep)||l.step, max:(v&&v.maxVolume)||100 }; };
+  const specNow = (pair=cur.pair) => { const d=PAIRS[pair], l=LOTS[pair], v=isLive() && (live.specs[pair] || (pair===cur.pair?live.spec:null)); const jpyPx = d.jpy ? Math.max(1, mtfPx[pair] || ((pair === cur.pair ? candles : ((typeof scanData !== 'undefined' && scanData[pair] && scanData[pair].candles) || [])).slice(-1)[0] || {}).c || 150) : 1; return { size:((v&&v.contractSize)||d.size) / jpyPx, min:(v&&v.minVolume)||l.min, step:(v&&v.volumeStep)||l.step, max:(v&&v.maxVolume)||100 }; };
   const balance = () => (isLive() ? (live.acct ? Number(live.acct.balance) : 0) : bot.bal);
   const equityNow = () => (isLive() ? (live.acct ? Number(live.acct.equity) : 0) : bot.bal + bot.pos.reduce((a, p) => a + p.pnl, 0));
   const positions = () => (isLive() ? live.pos : bot.pos);
@@ -755,7 +759,7 @@ html[data-theme="dark"] #page-sniper .sn-logbox .k-OPEN{color:#38bdf8}html[data-
     } catch (e) { live.err = e.message; if (!live.session) live.ok = false; } finally { live.syncing = false; }
     resolveDeals();
   }
-  setInterval(() => { if (isLive()) liveSync().then(()=>{ if(bot.run) botStep(); paintBot(); }); else if(bot.run) botStep(); }, 1000);
+  setInterval(() => { if (isLive()) liveSync().then(()=>{ if(bot.run) botStep(); paintBot(); }); else if(bot.run || bot.pos.length) botStep(); }, 1000);
   const loadSpec = (pair=cur.pair) => { if (!live.ok || live.specs[pair] || live.loadingSpecs.has(pair)) return; live.loadingSpecs.add(pair); bx('/spec', { symbol: liveSym(pair) }).then(j => { live.specs[pair]=j.spec; if(pair===cur.pair) live.spec=j.spec; live.err=''; paintBot(); processTradeQueue(); }).catch(e => { live.err='This Deriv MT5 account does not expose '+PAIRS[pair].short+' ('+liveSym(pair)+'): '+e.message; for(let i=pendingSignals.length-1;i>=0;i--)if(pendingSignals[i].pair===pair)pendingSignals.splice(i,1); paintBot(); processTradeQueue(); }).finally(()=>live.loadingSpecs.delete(pair)); };
 
   const MAGIC = 860086;
@@ -796,8 +800,8 @@ html[data-theme="dark"] #page-sniper .sn-logbox .k-OPEN{color:#38bdf8}html[data-
   async function openPos(b, pl, price, pair=cur.pair) {
     bot.last = Date.now(); const dir = b.side === 'BUY' ? 1 : -1;
     if (!isLive()) {
-      const id = ++bot.id; bot.pos.push({ id, pair, side: b.side, entry: price, lot: pl.lot, size: specNow(pair).size, sl: price - dir * pl.slD, tp: price + dir * pl.tpD, pnl: 0, t0: Math.floor(Date.now() / 1000) });
-      logEv('OPEN', b.side + ' ' + pl.lot + ' ' + PAIRS[pair].short + ' @ ' + fmtP(price, pair) + ' · TP ' + fmtP(price + dir * pl.tpD, pair) + ' · SL ' + fmtP(price - dir * pl.slD, pair) + ' · practice #' + id); return;
+      const id = ++bot.id; bot.pos.push({ id, pair, side: b.side, entry: price, lot: pl.lot, size: specNow(pair).size, sl: price - dir * pl.slD, tp: price + dir * pl.tpD, pnl: 0, t0: Math.floor(Date.now() / 1000), tpD: pl.tpD, tf: b.tf || 0, peak: 0, chase: false, lock: 0, ext: 0 });
+      logEv('OPEN', b.side + ' ' + pl.lot + ' ' + PAIRS[pair].short + ' @ ' + fmtP(price, pair) + ' · TP ' + fmtP(price + dir * pl.tpD, pair) + ' · SL ' + fmtP(price - dir * pl.slD, pair) + ' · ' + (b.tf ? 'TF ' + SC.TF_NAME[b.tf] + ' · ' : '') + (b.why || '') + ' · practice #' + id); return;
     }
     live.busy++;
     try {
@@ -812,7 +816,7 @@ html[data-theme="dark"] #page-sniper .sn-logbox .k-OPEN{color:#38bdf8}html[data-
     finally { live.busy--; }
   }
   async function closePos(p, price, why='CLOSE') {
-    if (!isLive()) { const pl = pnlOf(p, price); bot.pos = bot.pos.filter(x => x !== p); bot.pnl += pl; bot.bal += pl; if (pl >= 0) bot.w++; else bot.l++; adRecord(p.pair, p.side, pl); maybeCompound(); logEv(why === 'TP' || why === 'SL' ? why : why, p.side + ' ' + p.lot + ' ' + PAIRS[p.pair].short + ' · in ' + fmtP(p.entry, p.pair) + ' → out ' + fmtP(price, p.pair) + ' · ' + money(pl) + ' · practice #' + p.id, { pair: p.pair, price: Number(price), pnl: pl, t: Math.floor(Date.now() / 1000), side: p.side }); return true; }
+    if (!isLive()) { if (!bot.pos.includes(p)) return false; const pl = pnlOf(p, price); if (pl < 0) scAddPen(p.pair, p.tf); bot.pos = bot.pos.filter(x => x !== p); bot.pnl += pl; bot.bal += pl; if (pl >= 0) bot.w++; else bot.l++; adRecord(p.pair, p.side, pl); maybeCompound(); logEv(why === 'TP' || why === 'SL' ? why : why, p.side + ' ' + p.lot + ' ' + PAIRS[p.pair].short + ' · in ' + fmtP(p.entry, p.pair) + ' → out ' + fmtP(price, p.pair) + ' · ' + money(pl) + ' · practice #' + p.id, { pair: p.pair, price: Number(price), pnl: pl, t: Math.floor(Date.now() / 1000), side: p.side }); return true; }
     if (p.closing) return false; p.closing = true;
     try { await bx('/close', { positionId: p.id }); live.gone.add(p.id); live.pos = live.pos.filter(x => x !== p); trackClosed(p, why); return true; }
     catch (e) { p.closing = false; bot.warn = 'MT5: ' + e.message; logEv('ERR', 'Close #' + p.id + ' failed: ' + e.message); return false; }
@@ -827,7 +831,7 @@ html[data-theme="dark"] #page-sniper .sn-logbox .k-OPEN{color:#38bdf8}html[data-
   }
   async function botCloseAll() {
     const price = candles.length ? candles[candles.length - 1].c : 0;
-    if (!isLive()) { const n = bot.pos.length; bot.pos.slice().forEach(p => { const px = p.pair === cur.pair ? price : ((scanData[p.pair]?.candles || []).slice(-1)[0]?.c || p.entry); p.pnl = pnlOf(p, px); closePos(p, px, 'CLOSE ALL'); }); if (n) logEv('INFO', 'Close all: ' + n + ' practice position(s).'); return; }
+    if (!isLive()) { const n = bot.pos.length; bot.pos.slice().forEach(p => { const px = mtfPx[p.pair] || (p.pair === cur.pair ? price : ((scanData[p.pair]?.candles || []).slice(-1)[0]?.c || p.entry)); p.pnl = pnlOf(p, px); closePos(p, px, 'CLOSE ALL'); }); if (n) logEv('INFO', 'Close all: ' + n + ' practice position(s).'); return; }
     const list = live.pos.slice();
     try { await bx('/closeall', {}); list.forEach(p => { live.gone.add(p.id); trackClosed(p, 'CLOSE ALL'); }); live.pos = []; logEv('INFO', 'Close all sent to MT5 for ' + list.length + ' position(s).'); }
     catch (e) { bot.warn = 'MT5: ' + e.message; logEv('ERR', 'Close all: ' + e.message); liveSync(); }   // do not hide positions that may still be open; the next sync shows the truth
@@ -978,7 +982,7 @@ html[data-theme="dark"] #page-sniper .sn-logbox .k-OPEN{color:#38bdf8}html[data-
   // ===== BUILD 105 =====
   const BOT_TFS = [300, 900, 1800, 3600, 14400];      // the timeframes the person can pick: the bot trades ONE of them
   const tfName = t => ({ 300: '5m', 900: '15m', 1800: '30m', 3600: '1H', 14400: '4H' }[t] || '1H');
-  const tfOk = () => cur.tf === bot.tf;               // the chart must show the timeframe the bot trades (practice); the Live server runner does not depend on the chart
+  const tfOk = () => true;   // V113: the bot picks its own timeframe, it no longer depends on the chart               // the chart must show the timeframe the bot trades (practice); the Live server runner does not depend on the chart
   let resumingNow = false;
   const savedRun = () => { try { return JSON.parse(localStorage.getItem(LS + '.run') || 'null'); } catch (_) { return null; } };
   function persistRun(on) {
@@ -995,24 +999,115 @@ html[data-theme="dark"] #page-sniper .sn-logbox .k-OPEN{color:#38bdf8}html[data-
     bot.mode = r.mode === 'live' ? 'live' : 'sim'; bot.scan = r.scan === true; resumingNow = true; try { $('#bRun').click(); } finally { resumingNow = false; }
     logEv('START', 'EA resumed after the app was reopened.'); paintBot();
   }
-  function botStep() {
-    if (bot.scan) { scanStep(); return; }   // the optional scanner has its own market streams
-    const n = candles.length; if (!n) return; const price = candles[n - 1].c;
-    // Practice exits use the live price only (a candle's old high/low can pre-date the entry and would fake a win).
-    if (!isLive()) bot.pos.filter(p => p.pair === cur.pair).slice().forEach(p => { p.pnl = pnlOf(p, price); const buy = p.side === 'BUY', hitSL = buy ? price <= p.sl : price >= p.sl, hitTP = buy ? price >= p.tp : price <= p.tp; if (hitSL) closePos(p, p.sl, 'SL'); else if (hitTP) closePos(p, p.tp, 'TP'); });
-    if (!bot.run) return;
-    // A NEW structure signal changes the direction. Between signals the adaptive engine may switch sides by itself (see adaptTick).
-    const latest = lastSignal(), st0 = adS(cur.pair);
-    if (latest && latest.t !== st0.sigT) {
-      st0.sigT = latest.t; st0.ok = true; logEv('SIGNAL', latest.side + ' · ' + latest.why + ' @ ' + fmtP(latest.price));
-      if (bot.activeBias && bot.activeBias !== latest.side && mixOn()) cutLosers(cur.pair, bot.activeBias);
-      if (bot.activeBias !== latest.side) st0.lastFlip = Date.now();
-      bot.activeBias = latest.side;
-    }
-    if (!bot.activeBias) { const seed = currentTrendBias(); if (seed) bot.activeBias = seed.side; }
-    if (!bot.activeBias) return;
-    adaptiveFill(cur.pair, base(), price, latest || currentTrendBias());
+  function paintMarketPick() {
+    const btn = $('#bMarketBtn'), list = $('#bMktList'); if (!btn || !list) return;
+    const d = PAIRS[bot.market] || PAIRS.XAU, locked = bot.run || cloud.on || bot.scan;
+    setHTML(btn, '<span class="sn-mpick-sym">' + d.short + '</span><span class="sn-mpick-nm">' + (bot.scan ? 'All markets (scanner on)' : d.sub) + '</span><span class="sn-mpick-car">' + (locked ? '🔒' : '▾') + '</span>');
+    btn.disabled = locked; btn.setAttribute('aria-expanded', String(!list.hidden));
+    if (locked) list.hidden = true;
+    if (!list.hidden) setHTML(list, MKT_GROUPS.map(([title, keys]) => '<div class="gh">' + title + '</div><div class="grid">' + keys.map(k => '<button type="button" data-mk="' + k + '" class="' + (k === bot.market ? 'on' : '') + '"><b>' + PAIRS[k].short + '</b><span>' + PAIRS[k].sub + '</span></button>').join('') + '</div>').join(''));
   }
+  (() => { const st = document.createElement('style'); st.textContent = '#page-sniper .sn-mpick{margin:2px 0 10px}#page-sniper .sn-mpick-l{display:block;font:800 10px system-ui;letter-spacing:.08em;text-transform:uppercase;color:#787b86;margin:0 0 5px 2px}#page-sniper .sn-mpick-btn{display:flex;align-items:center;gap:10px;width:100%;height:46px;padding:0 14px;border:1.5px solid #2962ff55;border-radius:12px;background:linear-gradient(180deg,#fff,#f3f6ff);color:#131722;cursor:pointer;text-align:left;box-shadow:0 2px 8px #2962ff14}#page-sniper .sn-mpick-btn:disabled{opacity:.75;cursor:not-allowed;border-color:#d4dbe5;box-shadow:none}#page-sniper .sn-mpick-sym{font:850 15px system-ui}#page-sniper .sn-mpick-nm{flex:1;min-width:0;font:600 12px system-ui;color:#787b86;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#page-sniper .sn-mpick-car{font-size:13px;color:#2962ff}#page-sniper .sn-mpick-list{margin-top:6px;padding:4px 8px 8px;border:1px solid #d4dbe5;border-radius:12px;background:#fff;box-shadow:0 10px 26px #0f172a22}#page-sniper .sn-mpick-list[hidden]{display:none}#page-sniper .sn-mpick-list .gh{padding:9px 4px 5px;font:800 10px system-ui;letter-spacing:.08em;text-transform:uppercase;color:#787b86}#page-sniper .sn-mpick-list .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:6px}#page-sniper .sn-mpick-list button{display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:9px 11px;border:1px solid #e0e5ec;border-radius:10px;background:#f8fafc;color:#131722;cursor:pointer;text-align:left}#page-sniper .sn-mpick-list button b{font:800 13px system-ui}#page-sniper .sn-mpick-list button span{font:600 11px system-ui;color:#787b86}#page-sniper .sn-mpick-list button.on{background:#e3ebff;border-color:#2962ff}html[data-theme="dark"] #page-sniper .sn-mpick-btn{background:linear-gradient(180deg,#1e222d,#171b26);color:#d1d4dc;border-color:#2962ff77}html[data-theme="dark"] #page-sniper .sn-mpick-list{background:#1e222d;border-color:#2a2e39}html[data-theme="dark"] #page-sniper .sn-mpick-list button{background:#252a37;border-color:#2a2e39;color:#d1d4dc}html[data-theme="dark"] #page-sniper .sn-mpick-list button.on{background:#1f3a8a55;border-color:#2962ff}'; document.head.appendChild(st); })();
+  function botStep() { scalpStep(); }
+  // ===== V113 · SCALPER ENGINE (practice) =====
+  // The bot chooses its own timeframe per market. The person chooses the market (or switches multi-market scanning on).
+  // Higher timeframes (30m / 1H / 4H) only confirm. Each trade gets a small take profit and a fixed stop loss; in strong momentum the
+  // profit target moves out with a forward-only profit lock, the stop loss trails forward behind the price (never loosened), and a reversal candle banks the profit.
+  const SC = window.ITCScalperBrain.makeScalper({ atrOf, signalAt });
+  const SC_TFS = [60, 300, 900, 1800, 3600, 14400];
+  let scWs = null, scOpen = false, scQT = null, scReqN = 0, scTick = 0;
+  const scQueue = [], scQueued = new Set(), scReq = {}, scFetched = {}, scSubbed = new Set(), scPen = {}, scRisk = {}, scKeys = {}, scLast = {}, scWhy = {}, scInfo = {};
+  function scReset() { [scPen, scRisk, scKeys, scLast, scWhy, scInfo].forEach(o => Object.keys(o).forEach(k => delete o[k])); bot.peakEq = equityNow(); }
+  const scPenNow = k => { const q = scPen[k]; return q ? Math.max(0, q.v - (Date.now() - q.t) / 60000 * 0.5) : 0; };   // a timeframe that just lost is trusted less for a while
+  function scAddPen(pair, tf) { if (!tf) return; const k = pair + ':' + tf; scPen[k] = { v: scPenNow(k) + 1.5, t: Date.now() }; }
+  function scWanted() { const s = new Set(bot.run ? (bot.scan ? Object.keys(PAIRS) : [bot.market]) : []); bot.pos.forEach(p => s.add(p.pair)); return [...s]; }
+  const scReady = () => { const a = mtf[bot.market]; return !!(a && a[60] && a[60].length >= 55); };
+  function startMtf() {
+    if (scWs) return;
+    try { scWs = new WebSocket(WS_URL); } catch (_) { bot.warn = 'Market data could not start.'; paintBot(); return; }
+    scWs.onopen = () => { scOpen = true; scSubTicks(); scQueueAll(true); };
+    scWs.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (_) { return; } scMsg(m); };
+    scWs.onclose = () => { scWs = null; scOpen = false; scSubbed.clear(); scQueued.clear(); scQueue.length = 0; if (bot.run || bot.pos.length) setTimeout(startMtf, 2500); };
+    scWs.onerror = () => {};
+    if (!scQT) scQT = setInterval(scPump, 150);
+  }
+  function stopMtf() { const w = scWs; scWs = null; scOpen = false; scSubbed.clear(); scQueue.length = 0; scQueued.clear(); if (scQT) { clearInterval(scQT); scQT = null; } if (w) { try { w.onclose = null; w.close(); } catch (_) {} } }
+  function scSubTicks() { if (!scOpen) return; scWanted().forEach(pair => { if (!scSubbed.has(pair)) { scSubbed.add(pair); scWs.send(JSON.stringify({ ticks: PAIRS[pair].sym, subscribe: 1 })); } }); }
+  function scQueueAll(force) {
+    const now = Date.now();
+    scWanted().forEach(pair => SC_TFS.forEach(tf => { const k = pair + ':' + tf, every = tf <= 900 ? 25000 : 120000; if (!scQueued.has(k) && (force || !scFetched[k] || now - scFetched[k] > every)) { scQueued.add(k); scQueue.push({ pair, tf, k }); } }));
+  }
+  function scPump() {   // one history request every 150 ms so a many-market scan never floods the feed
+    if (!scOpen || !scQueue.length || !scWs || scWs.readyState !== 1) return;
+    const r = scQueue.shift(); scQueued.delete(r.k); scFetched[r.k] = Date.now(); const id = ++scReqN; scReq[id] = r;
+    scWs.send(JSON.stringify({ ticks_history: PAIRS[r.pair].sym, adjust_start_time: 1, count: 300, end: 'latest', style: 'candles', granularity: r.tf, req_id: id }));
+  }
+  function scMsg(m) {
+    if (m.error) { const r = m.echo_req && scReq[m.echo_req.req_id]; if (r) { scWhy[r.pair] = PAIRS[r.pair].short + ': ' + (m.error.message || 'no data'); delete scReq[m.echo_req.req_id]; } return; }
+    if (m.msg_type === 'candles' && m.echo_req) { const r = scReq[m.echo_req.req_id]; if (!r) return; delete scReq[m.echo_req.req_id]; (mtf[r.pair] || (mtf[r.pair] = {}))[r.tf] = mapC(m.candles); return; }
+    if (m.msg_type === 'tick' && m.tick) {
+      const pair = Object.keys(PAIRS).find(k => PAIRS[k].sym === m.tick.symbol); if (!pair) return;
+      const px = +m.tick.quote, ep = Number(m.tick.epoch); mtfPx[pair] = px;
+      SC_TFS.forEach(tf => { const arr = mtf[pair] && mtf[pair][tf]; if (!arr || !arr.length) return; const bk = Math.floor(ep / tf) * tf, last = arr[arr.length - 1]; if (bk > last.t) { arr.push({ t: bk, o: px, h: px, l: px, c: px }); if (arr.length > 400) arr.shift(); } else if (bk === last.t) { last.c = px; if (px > last.h) last.h = px; if (px < last.l) last.l = px; } });
+    }
+  }
+  function scManage(p) {   // exits for one open practice trade; the stop loss is never moved
+    const px = mtfPx[p.pair]; if (!px) return;
+    p.pnl = pnlOf(p, px); const buy = p.side === 'BUY';
+    if (buy ? px <= p.sl : px >= p.sl) { closePos(p, p.sl, 'SL'); return; }
+    if (buy ? px >= p.tp : px <= p.tp) { closePos(p, p.tp, 'TP'); return; }
+    const arr = mtf[p.pair] && mtf[p.pair][p.tf || 60]; if (!arr || arr.length < 55) return;
+    const atr = atrOf(arr.slice(0, -1)) * Math.min(1, Math.sqrt(300 / (p.tf || 60)));
+    const o = SC.manage(p, px, arr, atr); p.peak = o.peak; p.chase = o.chase; p.lock = o.lock; p.ext = o.ext;
+    if (o.slTo !== null && o.slTo > 0) { const dir = buy ? 1 : -1, lvl = p.entry + dir * o.slTo; if ((lvl - p.sl) * dir > 0.15 * atr && (px - lvl) * dir > 0) { const first = !p.trailed; p.sl = lvl; p.trailed = true; if (first) logEv('TRAIL', PAIRS[p.pair].short + ' · stop loss moved to ' + fmtP(lvl, p.pair) + ' to protect profit · it only moves forward'); } }
+    if (!o.action) return;
+    if (o.action.type === 'tp') { p.tpD = o.action.tpD; p.tp = p.entry + (buy ? 1 : -1) * o.action.tpD; logEv('TRAIL', PAIRS[p.pair].short + ' · strong momentum: profit target moved to ' + fmtP(p.tp, p.pair) + ' · profit locked from ' + fmtP(p.entry + (buy ? 1 : -1) * p.lock, p.pair) + ' · stop loss trails behind'); }
+    else if (o.action.type === 'close' && p.pnl > 0) closePos(p, px, o.action.why.indexOf('Reversal') === 0 ? 'REVERSAL' : 'LOCK');
+  }
+  function scEntry(pair, mode, eq) {
+    if (schedClosed(pair)) { scWhy[pair] = PAIRS[pair].short + ' is closed right now. Waiting for it to open.'; return; }
+    const feeds = mtf[pair], px = mtfPx[pair];
+    if (!feeds || !feeds[60] || feeds[60].length < 55 || !px) { scWhy[pair] = 'Loading ' + PAIRS[pair].short + ' data…'; return; }
+    const open = bot.pos.filter(p => p.pair === pair), baseMax = eq < 50 ? 2 : eq < 200 ? 3 : 5, maxOpen = Math.max(1, Math.round(baseMax * mode.maxOpenMul));
+    const now = Date.now(); if (now - (scLast[pair] || 0) < 4000) return;
+    if (open.length >= maxOpen) { scWhy[pair] = 'Holding ' + open.length + ' trade' + (open.length > 1 ? 's' : '') + ' on ' + PAIRS[pair].short + ' (limit for this account size).'; return; }
+    const pen = {}; SC.ENTRY.forEach(tf => { pen[tf] = scPenNow(pair + ':' + tf); });
+    const r = SC.pick(feeds, { minScore: mode.minScore, confirmAll: mode.confirmAll, pen });
+    scInfo[pair] = r.best ? { tf: r.best.tf, side: r.best.side, score: r.best.score, conf: r.best.conf, ok: r.ok } : null;
+    if (!r.ok) { scWhy[pair] = r.why; return; }
+    const b = r.best, opp = open.find(p => p.side !== b.side);
+    if (opp) { scWhy[pair] = 'Waiting for the open ' + opp.side + ' trade on ' + PAIRS[pair].short + ' to finish before trading ' + b.side + '.'; return; }
+    const key = pair + ':' + b.tf + ':' + b.side + ':' + b.t;       // one entry per signal: after a profit it starts over with a signal of its own
+    if (scKeys[key]) { scWhy[pair] = 'Taken ' + PAIRS[pair].short + ' ' + b.side + ' on ' + SC.TF_NAME[b.tf] + '. Waiting for the next signal.'; return; }
+    const pl = SC.plan(b, specNow(pair), eq, mode);
+    if (!pl.ok) { scWhy[pair] = pl.why; return; }
+    scKeys[key] = now; scLast[pair] = now; scWhy[pair] = '';
+    logEv('SIGNAL', PAIRS[pair].short + ' · ' + b.side + ' · ' + SC.TF_NAME[b.tf] + ' · ' + b.why + ' · ' + b.conf + ' · score ' + b.score + (mode.name !== 'normal' ? ' · ' + mode.name + ' mode' : ''));
+    openPos({ side: b.side, why: b.why, tf: b.tf }, pl, px, pair);
+  }
+  function scalpStep() {
+    if (isLive()) return;
+    if (!scWs) startMtf(); else { scSubTicks(); if (Date.now() - scTick > 5000) { scTick = Date.now(); scQueueAll(); } }
+    bot.pos.slice().forEach(scManage);
+    if (!bot.run) { if (!bot.pos.length) stopMtf(); return; }
+    const eq = equityNow(); bot.peakEq = Math.max(bot.peakEq || eq, eq);
+    const mode = SC.riskMode(eq, bot.peakEq, scRisk, Date.now()); bot.scMode = mode;
+    if (mode.stop) { bot.run = false; persistRun(false); logEv('STOP', mode.note); paintBot(); return; }
+    if (mode.pause) return;
+    const pairs = bot.scan ? Object.keys(PAIRS) : [bot.market], pair = pairs[scanRot++ % pairs.length];
+    scEntry(pair, mode, eq);
+  }
+  function scStatus() {
+    const m = bot.scMode, mn = m && m.note ? m.note + ' ' : '';
+    if (bot.scan) { const ok = Object.keys(scInfo).filter(k => scInfo[k] && scInfo[k].ok).map(k => PAIRS[k].short + ' ' + SC.TF_NAME[scInfo[k].tf] + ' ' + scInfo[k].side); return mn + 'Scanning every market and choosing the best timeframe for each.' + (ok.length ? ' Setups now: ' + ok.join(', ') + '.' : ' No confirmed setup yet.'); }
+    const i = scInfo[bot.market], w = scWhy[bot.market];
+    return mn + PAIRS[bot.market].short + ' · the bot chose ' + (i ? SC.TF_NAME[i.tf] + ' timeframe · ' + i.side + ' (score ' + i.score + ', ' + i.conf + ')' : 'a timeframe automatically') + (w ? ' · ' + w : '');
+  }
+  function scInfoText() {
+    const eq = equityNow(), tp = Math.min(5, Math.max(0.2, eq * 0.03));
+    return 'Scalper: you choose the market, the bot chooses the timeframe (1m, 5m or 15m, whichever has the best setup) and uses the 30m / 1H / 4H to strengthen or weaken a setup (they never hold it back from trading). It sizes every trade itself (lot, stop loss, a small take profit of about ' + money(tp).replace('+', '') + ' at the current equity). It starts trading as soon as you press Activate. In strong momentum the profit target moves out, the stop loss trails forward behind the price (it never loosens) and a reversal candle banks the profit. After a profit it starts over with a new signal. It works from a ' + money(10).replace('+', '') + ' account and gets smaller and pickier when the account is in drawdown.' + (bot.scan ? ' Multi-market scanner ON.' : ' Trading ' + PAIRS[bot.market].short + ' only.') + (lv0() && live.err ? ' MT5: ' + live.err : '');
+  }
+  const lv0 = () => isLive();
   // Scan mode: on START every market resumes in the direction of its latest signal (or its EMA trend), no need to wait for a brand-new one.
   function pairBias(arr) {
     if (!arr || arr.length < 45) return null;
@@ -1052,6 +1147,7 @@ html[data-theme="dark"] #page-sniper .sn-logbox .k-OPEN{color:#38bdf8}html[data-
     queueEntry(pair, b, price);
   }
   function executeSignal(pair, b, price) {
+    return;   // V113: entries now come from the scalper brain, not from the old per-signal scanner
     if (!bot.run) return;
     const key = pair + ':' + b.t + ':' + b.side; if (bot.lastSignals[key]) return;
     bot.lastSignals[key] = true; const prevSide = scanBias[pair]; bot.activeBias = b.side; scanBias[pair] = b.side; adS(pair).lastFlip = Date.now(); adS(pair).ok = true; if (prevSide && prevSide !== b.side && mixOn()) cutLosers(pair, prevSide);
@@ -1086,24 +1182,26 @@ html[data-theme="dark"] #page-sniper .sn-logbox .k-OPEN{color:#38bdf8}html[data-
     if (A0 !== $('#bRisk')) $('#bRisk').value = bot.riskPct;
     if (A0 !== $('#bGap')) $('#bGap').value = bot.gapMs / 1000;
     $('#bScan').checked = bot.scan; $('#bAdapt').checked = bot.adapt; $('#bMix').checked = bot.mix; $('#bMix').disabled = !bot.adapt;
-    setHTML($('#bTfRow'), '<b style="font:850 12px system-ui;width:100%">Bot timeframe · pick ONE <span style="font-weight:600;color:#787b86">(the bot trades only this one)</span></b>' + BOT_TFS.map(t => '<button class="sn-chip' + (bot.tf === t ? ' on' : '') + '" data-btf="' + t + '" type="button"' + (bot.run || cloud.on ? ' disabled' : '') + '>' + tfName(t) + '</button>').join(''));
+    setHTML($('#bTfRow'), '<b style="font:850 12px system-ui;width:100%">Timeframe · <span style="color:#16a34a">Auto</span> <span style="font-weight:600;color:#787b86">(the bot picks 1m, 5m or 15m; 30m, 1H and 4H confirm)</span></b>');
+    paintMarketPick();
     $('#bRun').disabled = bot.run || cloud.on || cloud.busy; $('#bRun').textContent = cloud.on ? 'Running ✓' : 'Activate';
     $('#bStop').disabled = !(bot.run || cloud.on); $('#bBal').disabled = bot.run || P.length > 0; $('#bBalWrap').style.display = lv ? 'none' : '';
     { const al = $('#bAlert'); let msg = '', tone = 'warn';
       if (lv && !live.ok) msg = 'Live MT5 is not connected, so no trades can be placed. Open "Connect MT5" below and connect your Deriv MT5 account (the connection is forgotten when the app is closed), or switch to Practice.';
       else if (bot.warn) msg = bot.warn;
       else if (bot.run && lv && !live.specs[cur.pair] && !live.spec) msg = 'Started. Loading this market\u2019s details from MT5; the first trade opens as soon as they arrive.';
-      else if (bot.run && bot.note) msg = bot.note;
-      else if (bot.run && !candles.length) msg = 'Started. Waiting for chart data to load; trading begins automatically.';
-      else if (bot.run) { tone = 'ok'; msg = 'Running. ' + (bot.activeBias ? 'Direction: ' + bot.activeBias + '.' : 'Choosing a direction.') + adaptStatus(); }
+      else if (bot.run && bot.note && lv) msg = bot.note;
+      else if (bot.run && !lv && !scReady() && !bot.scan) msg = 'Started. Loading market data for the timeframes; trading begins automatically.';
+      else if (bot.run) { tone = 'ok'; msg = 'Running. ' + scStatus(); }
       if (al) { al.style.display = msg ? '' : 'none'; if (al._m !== msg) { al._m = msg; al.textContent = msg; } al.style.borderColor = tone === 'ok' ? '#22c55e55' : '#f59e0b55'; al.style.background = tone === 'ok' ? '#22c55e18' : '#f59e0b18'; al.style.color = tone === 'ok' ? '#15803d' : '#b45309'; } }
-    $('#bInfo').textContent = 'How it trades: START follows the latest BUY/SELL signal (or the EMA trend if none yet). It opens one small ' + Number(bot.lot.toFixed(3)) + '-lot position about every ' + (bot.gapMs / 1000) + 's, each with its own broker-side take profit ' + money(bot.tpMoney) + ' and stop loss ' + money(-bot.slMoney) + '. When a position closes, the next one opens in the same direction. A new opposite signal closes the basket and reverses.' + (bot.adapt ? ' Smart switching is ON: it can also switch sides on its own when candle patterns and momentum turn and the current side keeps losing' + (mixOn() ? ', and it opens short pullback trades against the main direction' : '') + '.' : '') + ' Up to ' + bot.riskPct + '% of equity is risked at once (room for ' + availableTradeSlots() + ' more right now). ' + (bot.scan ? 'Multi-market scanner ON.' : 'Trading the selected chart market only.') + (bot.run && bot.note ? ' ' + bot.note : '') + (bot.warn ? ' ' + bot.warn : '') + (lv && live.err ? ' MT5: ' + live.err : '') + (lv && !live.ok ? ' Connect your Deriv MT5 account before live trading.' : '');
+    $('#bInfo').textContent = scInfoText() + (bot.warn ? ' ' + bot.warn : '') + (lv && !live.ok ? ' Connect your Deriv MT5 account before live trading.' : '');
     const won = lv ? live.wins : bot.w, lost = lv ? live.loss : bot.l, closed = lv ? live.closed : bot.pnl, fl = P.reduce((a, p) => a + (p.pnl || 0), 0);
     setHTML($('#bStats'), '<span>Balance ' + money(balance()) + '</span><span>Equity ' + money(equityNow()) + '</span><span style="color:' + (closed >= 0 ? '#15803d' : '#dc2626') + '">Closed ' + money(closed) + '</span><span style="color:' + (fl >= 0 ? '#15803d' : '#dc2626') + '">Floating ' + money(fl) + '</span><span>Won ' + won + ' · Lost ' + lost + '</span><span>Open ' + P.length + ' · room for ' + availableTradeSlots() + ' more</span>');
     setHTML($('#bPos'), P.length ? P.slice(-40).reverse().map(p => { const k = p.pair || Object.keys(PAIRS).find(x => PAIRS[x].mt5 === p.symbol) || cur.pair, dp = PAIRS[k].dec; return '<tr><td>' + PAIRS[k].short + '</td><td class="' + (p.side === 'BUY' ? 'up' : 'dn') + '">' + p.side + '</td><td>' + Number(p.lot).toFixed(3) + '</td><td>' + Number(p.entry).toFixed(dp) + '</td><td>' + Number(p.sl || 0).toFixed(dp) + '</td><td>' + Number(p.tp || 0).toFixed(dp) + '</td><td class="' + (p.pnl >= 0 ? 'up' : 'dn') + '">' + money(p.pnl) + '</td></tr>'; }).join('') : '<tr><td colspan="7" style="color:#64748b">No open trades.</td></tr>');
     if (logDirty) { logDirty = false; }
   }
-  $('#bTfRow').addEventListener('click',e=>{const b=e.target.closest('[data-btf]');if(!b||bot.run||cloud.on)return;bot.tf=Number(b.dataset.btf);saveBot();bot.warn='';paintBot();});
+  $('#bMarketBtn').addEventListener('click',()=>{if($('#bMarketBtn').disabled)return;const l=$('#bMktList');l.hidden=!l.hidden;paintMarketPick();});
+  $('#bMktList').addEventListener('click',e=>{const b=e.target.closest('[data-mk]');if(!b||bot.run||cloud.on)return;const v=b.dataset.mk;if(PAIRS[v]){bot.market=v;saveBot();bot.warn='';if(isLive())loadSpec(v);}$('#bMktList').hidden=true;paintBot();});
   $('#bMode').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b||bot.run)return;bot.mode=b.dataset.m;bot.warn='';if(isLive())loadSpec(cur.pair);paintBot();});
   $('#bLot').addEventListener('change',()=>{if(bot.run)return;const v=Number($('#bLot').value);if(Number.isFinite(v)&&v>=0.001&&v<=1){bot.lot=v;bot.baseLot=v;saveBot();}paintBot();});
   $('#bTPMoney').addEventListener('change',()=>{if(bot.run)return;const v=Number($('#bTPMoney').value);if(v>0)bot.tpMoney=v;saveBot();paintBot();});
@@ -1113,25 +1211,19 @@ html[data-theme="dark"] #page-sniper .sn-logbox .k-OPEN{color:#38bdf8}html[data-
   $('#bSettingsBtn').addEventListener('click',()=>{const c=$('#bCard'),h=c.classList.toggle('sn-hide-set');$('#bSettingsBtn').setAttribute('aria-expanded',String(!h));$('#bSettingsBtn').textContent=h?'⚙ Settings':'✕ Hide settings';});
   $('#bAdapt').addEventListener('change',()=>{bot.adapt=$('#bAdapt').checked;saveAdapt();paintBot();});
   $('#bMix').addEventListener('change',()=>{bot.mix=$('#bMix').checked;saveAdapt();paintBot();});
-  $('#bScan').addEventListener('change',()=>{bot.scan=$('#bScan').checked;saveBot();if(bot.scan&&bot.run){if(isLive())Object.keys(PAIRS).forEach(loadSpec);startScanner();}else if(!bot.scan&&!bot.pos.some(p=>p.pair!==cur.pair)&&!live.pos.some(p=>p.pair!==cur.pair))stopScanner();paintBot();});
+  $('#bScan').addEventListener('change',()=>{if(cloud.on){$('#bScan').checked=bot.scan;return;}bot.scan=$('#bScan').checked;saveBot();if(bot.run){if(isLive())Object.keys(PAIRS).forEach(loadSpec);startMtf();scQueueAll(true);}paintBot();});
   $('#bBal').addEventListener('change',()=>{const v=Number($('#bBal').value);if(v>=10&&!bot.pos.length)bot.bal=v;paintBot();});
   $('#bRun').addEventListener('click',()=>{
     if(cloud.on){bot.warn='The EA is already running on the ITC server. It keeps trading until you press Stop.';paintBot();return;}
-    if(isLive()){   // Live: the server runs the EA, so it does not depend on this app, the market or the timeframe on your chart
+    if(isLive()){   // Live: the server runs the EA, so it does not depend on this app, the chart market or the chart timeframe
       if(resumingNow){persistRun(false);return;}
       if(!live.ok||!live.acct){bot.warn='Live MT5 is not connected. Connect your Deriv MT5 account first (Connect MT5 below), or switch to Practice.';paintBot();return;}
-      loadSpec(cur.pair);cloudStart(true);return;
+      loadSpec(bot.market);cloudStart(true);return;
     }
-    if(!tfOk()){cur.tf=bot.tf;save();paintChips();load();}   // practice: show the timeframe the bot trades
-    if(isLive()){if(!live.ok||!live.acct){bot.warn='Live MT5 is not connected. Connect your Deriv MT5 account first (Connect MT5 below), or switch to Practice.';paintBot();return;}loadSpec(cur.pair);if(!resumingNow&&!confirm('LIVE: ITC EA will place REAL trades on Deriv MT5 account '+(live.acct.login||'')+' (balance '+live.acct.balance+' '+(live.acct.currency||'')+'). It stacks many small positions in one direction (with Mix both sides on, some on the other side as pullback trades), so the risk adds up. Start on a DEMO account first. Continue?'))return;}
-    else{const v=Number($('#bBal').value);if(!bot.pos.length&&v>=10)bot.bal=v;}
-    bot.run=true;bot.resumed=resumingNow;persistRun(true);bot.warn='';bot.note='';bot.fails=0;bot.inflight=0;bot.last=0;reversing=false;scanRot=0;pendingSignals.length=0;bot.lastSignals={};bot.activeBias=null;bot.sigLogged=0;Object.keys(AD).forEach(k=>delete AD[k]);Object.keys(adStreak).forEach(k=>delete adStreak[k]);Object.keys(adHist).forEach(k=>delete adHist[k]);adS(cur.pair).sigT=(lastSignal()||{}).t||0;Object.keys(scanBias).forEach(k=>delete scanBias[k]);
-    logEv('START',(isLive()?'Live MT5':'Practice')+' · lot '+bot.lot+' · TP '+money(bot.tpMoney)+' · SL '+money(-bot.slMoney)+' · max open risk '+bot.riskPct+'% · one entry every '+(bot.gapMs/1000)+'s');
-    const seed=lastSignal() || currentTrendBias();
-    if(!seed){bot.warn='Chart data is still loading. START is armed; the engine will select a direction as soon as timeframe data is available.';}
-    else if(!bot.scan){bot.activeBias=seed.side;bot.sigLogged=seed.t;logEv('SIGNAL','Direction: '+seed.side+' · '+seed.why+' · waiting for a good moment to enter');}
-    if(bot.scan){if(isLive())Object.keys(PAIRS).forEach(loadSpec);startScanner();seedScanBias();}
-    paintBot();
+    const v=Number($('#bBal').value);if(!bot.pos.length&&v>=10)bot.bal=v;
+    bot.run=true;bot.resumed=resumingNow;persistRun(true);bot.warn='';bot.note='';bot.fails=0;bot.inflight=0;bot.last=0;reversing=false;scanRot=0;pendingSignals.length=0;bot.lastSignals={};scReset();
+    logEv('START','Practice scalper · '+(bot.scan?'all markets':PAIRS[bot.market].short)+' · the bot picks its own timeframe · equity '+money(equityNow()).replace('+',''));
+    startMtf();scQueueAll(true);paintBot();
   });
   // ---- 24/7 server runner: the ITC server checks the 1H and 30m signals every minute and trades your connected MT5 account, even when this app is closed ----
   function cloudPaint() {
@@ -1148,10 +1240,11 @@ html[data-theme="dark"] #page-sniper .sn-logbox .k-OPEN{color:#38bdf8}html[data-
   }
   async function cloudStart(fromActivate) {
     if (!isLive() || !live.ok || !live.acct) { bot.warn = 'Connect Live MT5 first, then press Activate.'; paintBot(); return; }
-    if (!confirm('LIVE: the ITC server will place REAL trades on Deriv MT5 account ' + (live.acct.login || '') + ' (balance ' + live.acct.balance + ' ' + (live.acct.currency || '') + '). It keeps trading on its own, every minute, even if you switch the market or timeframe or close this app, until you press Stop. Open positions are never closed by the EA: each keeps its own take profit and stop loss, so a position in loss can recover. Start on a DEMO account first. Continue?')) return;
+    if (!bot.scan && bot.market === 'JPY') { bot.warn = 'USD/JPY works in practice only. Pick another market for live trading.'; paintBot(); return; }
+    if (!confirm('LIVE: the ITC server will place REAL trades on Deriv MT5 account ' + (live.acct.login || '') + ' (balance ' + live.acct.balance + ' ' + (live.acct.currency || '') + '). It keeps trading on its own, every minute, even if you switch the market or timeframe or close this app, until you press Stop. The EA only closes a trade early when it is already in profit (profit lock or reversal); a trade in loss stays until its own stop loss or take profit. Once a trade is in profit its stop loss trails forward to protect it and is never loosened. Start on a DEMO account first. Continue?')) return;
     if (bot.run) { bot.run = false; persistRun(false); bot.activeBias = null; pendingSignals.length = 0; }
     cloud.busy = true; cloudPaint(); paintBot();
-    try { const j = await bx('/ea/start', { pairs: bot.scan ? [cur.pair, ...['XAU', 'BTC', 'V75', 'ETH', 'V100', 'GBP', 'EUR', 'V50', 'V25'].filter(k => k !== cur.pair)].filter(k => k !== 'JPY') : [cur.pair], riskPct: bot.riskPct, tf: bot.tf }); cloud.on = true; cloud.note = j.note || 'Running'; bot.warn = ''; }
+    try { const j = await bx('/ea/start', { pairs: bot.scan ? [bot.market, ...['XAU', 'BTC', 'V75', 'ETH', 'V100', 'GBP', 'EUR', 'V50', 'V25'].filter(k => k !== bot.market)].filter(k => k !== 'JPY') : [bot.market], riskPct: bot.riskPct, tf: 0, scalper: 1 }); cloud.on = true; cloud.note = j.note || 'Running'; bot.warn = ''; }
     catch (e) { cloud.note = /404|Unknown/i.test(e.message) ? 'The ITC server is out of date. Redeploy worker.js first.' : e.message; bot.warn = cloud.note; }
     cloud.busy = false; cloudPaint(); paintBot();
   }
@@ -1212,7 +1305,7 @@ html[data-theme="dark"] #page-sniper .sn-logbox .k-OPEN{color:#38bdf8}html[data-
   $('#eaStoreBtn').addEventListener('click', openEaStore);
   setInterval(cloudRefresh, 15000); setTimeout(cloudRefresh, 4000);
   setTimeout(()=>resumeRun(0),2500);
-  $('#bStop').addEventListener('click',()=>{if(cloud.on)cloudStop();bot.run=false;persistRun(false);bot.activeBias=null;pendingSignals.length=0;logEv('STOP','Stopped. No new entries; open positions keep their own TP/SL (use Close all to exit them).');if(!bot.pos.some(p=>p.pair!==cur.pair)&&!live.pos.some(p=>p.pair!==cur.pair))stopScanner();paintBot();});
+  $('#bStop').addEventListener('click',()=>{if(cloud.on)cloudStop();bot.run=false;persistRun(false);bot.activeBias=null;pendingSignals.length=0;logEv('STOP','Stopped. No new entries; open trades keep managing themselves to their own take profit or stop loss (use Close all to exit them).');if(!bot.pos.some(p=>p.pair!==cur.pair)&&!live.pos.some(p=>p.pair!==cur.pair))stopScanner();paintBot();});
   $('#bCloseAll').addEventListener('click',()=>{if(cloud.on){cloud.on=false;cloud.note='Stopped · closing all EA positions';bx('/ea/stop',{}).catch(()=>{});}persistRun(false);pendingSignals.length=0;botCloseAll().then(()=>{paintBot();draw();});});
   $('#mTest').addEventListener('click', async () => {
     const msg = $('#mMsg'), login = $('#mLogin').value.trim(), server = $('#mServer').value.trim(), password = $('#mPassword').value;
@@ -1332,7 +1425,7 @@ html[data-theme="dark"] #page-sniper .sn-logbox .k-OPEN{color:#38bdf8}html[data-
   pop.addEventListener('change', e => {
     const k = e.target && e.target.dataset && e.target.dataset.ov; if (!k) return;
     if (k === 'swing') { ind.on = e.target.checked; try { localStorage.setItem(LS + '.ind', ind.on ? '1' : '0'); } catch (_) {} paintInd(); paintInfo(); }
-    else { ov[k] = e.target.checked; try { localStorage.setItem(LS + '.ov', JSON.stringify({ ema20: ov.ema20, ema50: ov.ema50 })); } catch (_) {} }
+    else { ov[k] = e.target.checked; try { localStorage.setItem(LS + '.ov2', JSON.stringify({ ema20: ov.ema20, ema50: ov.ema50 })); } catch (_) {} }
     draw();
   });
 
