@@ -521,6 +521,14 @@
   }
   let offer = null;   // what she just asked the person, so a short "yes" or a digit carries on the conversation
   const YES = /^(yes|yeah|yep|yup|sure|ok|okay|please|yes please|go ahead|do it|why not|alright|sure thing)$/;
+  // "How did my bots do today?" is answered from the person's own saved trades (ea-extras.js keeps the journal).
+  const resultsIntent = n => {
+    const mine = /\b(my|our)\b/.test(n) && /\b(bot|bots|ea|trades?|results?|profits?|performance|win ?rate|journal|wins|losses)\b/.test(n);
+    const how = /\b(how (did|is|are|was|have|has)|what (is|was|were|are)|show|tell me|any)\b/.test(n) && /\b(bot|bots|ea|trades?|results?|profits?|performance|win ?rate)\b/.test(n) && /\b(today|week|so far|doing|did|done|made|earned|lost|results?|profit|performance|overall|total|all time)\b/.test(n);
+    if (!(mine || how)) return null;
+    if (/\b(how (do|can|to)|why|what is a|what are the)\b/.test(n) && !/\bmy\b/.test(n)) return null;
+    return /\b(week|7 days|seven days)\b/.test(n) ? 'week' : /\b(all time|overall|total|ever|since the start)\b/.test(n) ? 'all' : 'today';
+  };
   async function ask(text, entry) {
     if (busy) return; const q = String(text || '').trim(); if (!q) return;
     add('me', esc(q)); input.value = ''; setBusy(true);
@@ -536,6 +544,7 @@
       const h = human(n);
       if (h) { if (!h.keep) lastEntry = null; if (h.open) setTimeout(() => open_(h.open), 3500); await say1(h.text, h.go, h.next || START); return; }
     }
+    if (!entry) { const rs = resultsIntent(n); if (rs) { const r = window.ITC_EA_STATS ? window.ITC_EA_STATS(rs) : null; await say1(r ? r.text + (r.empty ? '' : '\nOpen **Tools** on the ITC EA for every trade, the backtest and the market ranking.') : 'Open the ITC EA once and I will start keeping track of your trades.', [['sniper', 'Open ITC EA']], START); return; } }
     const sc = !entry && parseScan(n);
     if (sc) { await scanReply(sc); return; }
     if (!entry && lastScan && /\b(another|other|next|different|else|more)\b.*\b(market|markets|one|ones|option|options)\b|\b(try|check|look|scan|search|find)\b.*\b(again|another|other|different|next)\b|^(again|another|another one|next|next one|something else|any other|what about another)$|\bsomething else\b/.test(n)) {

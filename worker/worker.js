@@ -697,8 +697,11 @@ async function mt5Route(request, env, headers, path) {
       const q = await request.json().catch(() => ({}));
       const pairs = [...new Set((Array.isArray(q.pairs) ? q.pairs : ['XAU']).map(String).filter(x => EA_PAIRS[x]))].slice(0, 5);
       if (!pairs.length) throw new Error('Choose at least one market for the 24/7 EA.');
-      const riskPct = Math.min(30, Math.max(1, Number(q.riskPct) || 20)), tf = 0;   // V113: the scalper picks its own timeframe
-      const job = { v: 2, tf, accountId, login: session.login, pairs, riskPct, status: 'running', startedAt: Date.now(), startEquity: 0, fails: 0, opened: 0, note: 'Scalper starting · it picks its own timeframe · the first check happens within a minute', bias: {}, specs: {}, snap: null, lastRun: 0, lockUntil: 0 };
+      const riskPct = Math.min(30, Math.max(1, Number(q.riskPct) || 20)), tf = [300, 900, 1800, 3600].includes(Number(q.tf)) ? Number(q.tf) : 0;   // V122: 0 = Auto (the bot picks and sticks with the best timeframe), or the one the person chose
+      const tpUser = Math.min(100, Math.max(0, Number(q.tpMoney) || 0)), slUser = Math.min(100, Math.max(0, Number(q.slMoney) || 0));   // optional dollar take profit / stop loss per trade (0 = automatic); the lot stays automatic
+      const qz = q.quiet && Number.isFinite(Number(q.quiet.from)) && Number.isFinite(Number(q.quiet.to)) ? { from: Math.min(1439, Math.max(0, Math.round(Number(q.quiet.from)))), to: Math.min(1439, Math.max(0, Math.round(Number(q.quiet.to)))), tz: Math.min(840, Math.max(-840, Math.round(Number(q.quiet.tz) || 0))) } : null;   // quiet hours: no new trades in this window
+      const alertChat = /^-?\d{5,20}$/.test(String(q.alertChat || '').trim()) ? String(q.alertChat).trim() : '';   // optional Telegram chat for trade alerts
+      const job = { v: 3, tf, tpUser, slUser, quiet: qz, alertChat, events: [], known: {}, autoTf: {}, accountId, login: session.login, pairs, riskPct, status: 'running', startedAt: Date.now(), startEquity: 0, fails: 0, opened: 0, note: 'Scalper starting · ' + (tf ? EA_TF_NAME[tf] + ' timeframe' : 'Auto timeframe') + (tpUser || slUser ? ' · your take profit / stop loss' : '') + ' · the first check happens within a minute', bias: {}, specs: {}, snap: null, lastRun: 0, lockUntil: 0 };
       await env.ITC_KV.put(await eaJobKey(session.mappingKey), JSON.stringify(job));
       return json({ ok: true, status: 'running', note: eaStatusText(job), pairs }, 200, headers);
     }
@@ -712,7 +715,7 @@ async function mt5Route(request, env, headers, path) {
     if (path === '/ea/status') {
       const job = await env.ITC_KV.get(await eaJobKey(session.mappingKey), 'json');
       if (!job) return json({ ok: true, status: 'none', note: '' }, 200, headers);
-      return json({ ok: true, status: job.status, note: eaStatusText(job), pairs: job.pairs, lastRun: job.lastRun || 0, opened: job.opened || 0, snap: job.snap || null }, 200, headers);
+      return json({ ok: true, status: job.status, note: eaStatusText(job), pairs: job.pairs, lastRun: job.lastRun || 0, opened: job.opened || 0, snap: job.snap || null, events: (job.events || []).slice(-30) }, 200, headers);
     }
     if (path === '/disconnect') {
       const positions = await meta('/positions');
@@ -832,7 +835,7 @@ function eaPlan(bias, spec, equity, tp2, maxLot) {
 // SCALP_BEGIN (generated from scalper-brain.js: edit that file, then paste it here again)
 function makeScalper(D) {
   const atrOf = D.atrOf, signalAt = D.signalAt;
-  const ENTRY = [60, 300, 900], CONFIRM = [1800, 3600, 14400], CW = { 1800: 1, 3600: 1.5, 14400: 1 };
+  const ENTRY = [60, 300, 900], CONFIRM = [1800, 3600, 14400], CW = { 300: 0.6, 900: 0.8, 1800: 1, 3600: 1.5, 14400: 1 };
   const TF_NAME = { 60: '1m', 300: '5m', 900: '15m', 1800: '30m', 3600: '1H', 14400: '4H' };
   const ema = (cs, n) => { const k = 2 / (n + 1); let e = cs[0].c; for (let i = 1; i < cs.length; i++) e = cs[i].c * k + e * (1 - k); return e; };
 
@@ -902,10 +905,12 @@ function makeScalper(D) {
   // feeds: { [granularity seconds]: candles }. opts: { minScore, pen: {tf: penalty}, confirmAll }. Returns the best timeframe + side, or null (and `why`).
   function pick(feeds, opts) {
     opts = opts || {}; const minScore = opts.minScore || 2.6, pen = opts.pen || {};
-    const confirmTrend = {}; CONFIRM.forEach(tf => { const a = feeds[tf]; if (a && a.length >= 55) { let t = trendOf(a); if (!t) { const s = freshSignal(a); if (s) t = s.side === 'BUY' ? 1 : -1; } confirmTrend[tf] = t; } });
+    const only = opts.only || 0, auto = !!opts.auto && !only, ALLTF = [60, 300, 900, 1800, 3600, 14400], confs = only ? ALLTF.filter(t => t > only) : auto ? ALLTF.slice(1) : CONFIRM, entries = only ? [only] : auto ? [60, 300, 900, 1800, 3600] : ENTRY;
+    const confsOf = tf => only || auto ? ALLTF.filter(t => t > tf) : CONFIRM;   // auto: every entry timeframe is confirmed by the bigger ones   // only: the one timeframe the person chose
+    const confirmTrend = {}; confs.forEach(tf => { const a = feeds[tf]; if (a && a.length >= 55) { let t = trendOf(a); if (!t) { const s = freshSignal(a); if (s) t = s.side === 'BUY' ? 1 : -1; } confirmTrend[tf] = t; } });
     const haveConfirm = Object.keys(confirmTrend).length;
     let best = null; const table = [];
-    ENTRY.forEach((tf, ei) => {
+    entries.forEach((tf, ei) => {
       const arr = feeds[tf]; if (!arr || arr.length < 55) return;
       const price = arr[arr.length - 1].c, sig = freshSignal(arr), dp = doublePattern(arr), tr = trendOf(arr), mo = momentum(arr, price);
       let side = '', base = 0, why = '';
@@ -916,21 +921,29 @@ function makeScalper(D) {
       if (!side) return;
       const dir = side === 'BUY' ? 1 : -1; let score = base, cs = 0, agree = 0, against = 0;
       const mm = mo.m * dir; score += mm >= 4 ? 1.5 : mm >= 2 ? 1 : mm <= -3 ? -2 : 0;
-      CONFIRM.forEach(ct => { const t = confirmTrend[ct]; if (t === undefined) return; if (t === dir) { cs += CW[ct]; agree++; } else if (t === -dir) { cs -= 1.2 * CW[ct]; against++; } });
-      const up = ENTRY[ei + 1] && feeds[ENTRY[ei + 1]] && trendOf(feeds[ENTRY[ei + 1]]);   // the next bigger entry timeframe also has a say
+      confsOf(tf).forEach(ct => { const t = confirmTrend[ct]; if (t === undefined) return; if (t === dir) { cs += CW[ct] || 0.8; agree++; } else if (t === -dir) { cs -= 1.2 * (CW[ct] || 0.8); against++; } });
+      const up = !only && !auto && ENTRY[ei + 1] && feeds[ENTRY[ei + 1]] && trendOf(feeds[ENTRY[ei + 1]]);   // the next bigger entry timeframe also has a say
       if (up === dir) cs += 0.8; else if (up === -dir) cs -= 1;
-      score += cs + [0.4, 0.3, 0.1][ei] - (pen[tf] || 0);
+      score += cs + [0.4, 0.3, 0.1][ei] || 0.1 - (pen[tf] || 0);
       const ok = opts.confirmAll ? (against === 0 && agree >= 1) : true;   // higher timeframes only raise or lower the score; they are required only while recovering from a drawdown
       const row = { tf, side, t: sig ? sig.t : arr[arr.length - 2].t, score: Number(score.toFixed(2)), why, atr: atrOf(arr.slice(0, -1)), price, conf: agree + '/' + haveConfirm + ' higher TFs agree', ok };
       table.push(row); if (ok && (!best || row.score > best.score)) best = row;
     });
-    if (!best) return { ok: false, table, why: table.length ? 'Recovery mode: waiting for the higher timeframes to agree.' : 'No clear direction on 1m, 5m or 15m yet.' };
+    if (!best) return { ok: false, table, why: table.length ? 'Recovery mode: waiting for the higher timeframes to agree.' : (only ? 'No clear direction on the ' + TF_NAME[only] + ' timeframe yet.' : auto ? 'No clear direction on any timeframe yet.' : 'No clear direction on 1m, 5m or 15m yet.') };
     if (best.score < minScore) return { ok: false, table, why: 'Best setup (' + TF_NAME[best.tf] + ' ' + best.side + ') scores ' + best.score + ', needs ' + minScore + '.', best };
     return { ok: true, table, best };
   }
   // Auto lot / stop / target. Works from a $10 account: risk per trade shrinks to what the account can afford, and a market whose smallest lot is too big is skipped with a clear reason.
-  function plan(sc, spec, equity, mode) {
+  function plan(sc, spec, equity, mode, fixed) {
     const atr = sc.atr * Math.min(1, Math.sqrt(300 / sc.tf)); if (!(atr > 0)) return { ok: false, why: 'Waiting for chart data to size the trade.' };
+    if (fixed && (fixed.tp > 0 || fixed.sl > 0)) {   // the person set the take profit and / or stop loss in dollars: the lot stays automatic and is sized to fit them
+      const slM = fixed.sl > 0 ? fixed.sl : Math.max(0.1, fixed.tp * 1.5), tpM = fixed.tp > 0 ? fixed.tp : slM * 0.67, st = spec.step || 0.01;
+      if (slM > Math.max(1, equity * 0.5)) return { ok: false, why: 'A $' + slM.toFixed(2) + ' stop loss is more than half of this account. Lower it.' };
+      let lot = Math.floor(slM / (atr * spec.size) / st + 1e-9) * st; lot = Number(Math.min(spec.max || 100, Math.max(spec.min || st, lot)).toFixed(3));
+      const slD = slM / (lot * spec.size), tpD = tpM / (lot * spec.size);
+      if (slD < 0.25 * atr) return { ok: false, lot, why: 'Even the smallest lot is too big for a $' + slM.toFixed(2) + ' stop loss on this market right now. Raise the stop loss or try a cheaper market such as EUR/USD or V25.' };
+      return { ok: true, lot, slD, tpD, risk: slM, tpMoney: tpM, atr, fixedTp: true };
+    }
     const pct = equity < 30 ? 4 : equity < 100 ? 3 : 2, risk = Math.max(0.05, equity * pct / 100 * mode.riskMul), step = spec.step || 0.01;
     const slD = atr * 1.0, cap = Math.min(spec.max || 100, Math.max(1, Math.floor(equity / 1000)));
     const tpWant = Math.min(5, Math.max(0.2, equity * 0.03 * mode.tpMul)), riskUse = Math.min(risk, tpWant * 1.6);   // a scalper keeps its stop close to its small target
@@ -997,7 +1010,7 @@ async function eaFeed(requests) {   // one public Deriv connection for every mar
 const eaJobKey = async mappingKey => 'itc:ea:job:' + await mt5Sha(mappingKey);
 const eaStatusText = job => {
   if (job.status !== 'running') return job.note || 'Stopped';
-  const s = job.snap; return (job.note || 'Running') + (job.tf ? ' · ' + EA_TF_NAME[job.tf] + ' timeframe' : '') + (s ? ' · equity ' + Number(s.equity).toFixed(2) + ' ' + (s.currency || '') + ' · ' + s.open + ' open' : '');
+  const s = job.snap; return (job.note || 'Running') + (job.tf ? ' · ' + EA_TF_NAME[job.tf] + ' timeframe' : ' · Auto timeframe') + (s ? ' · equity ' + Number(s.equity).toFixed(2) + ' ' + (s.currency || '') + ' · ' + s.open + ' open' : '');
 };
 // ---- V113 scalper runner: the same brain as the app (scalper-brain.js). The bot picks its own timeframe per market (1m / 5m / 15m, 30m / 1H / 4H only strengthen a setup),
 // sizes every trade itself, takes small profits, moves the profit target and trails the stop loss forward (never loosened) in strong momentum,
@@ -1019,6 +1032,20 @@ async function eaRunJob(env, job, feed, budget) {
   const defOf = sym => Object.keys(EA_PAIRS).find(k => EA_PAIRS[k].mt5 === sym);
   const arrOf = (pair, tf) => feed[pair + ':' + tf];
   const atrFor = (arr, tf) => arr && arr.length > 20 ? eaAtr(arr.slice(0, -1)) * Math.min(1, Math.sqrt(300 / tf)) : 0;
+  // V122: events for the app (journal + alerts) and optional Telegram messages. A trade that is no longer open is reported as closed.
+  const events = job.events || (job.events = []), known = job.known || (job.known = {}); let tgLeft = 3;
+  const cur = acct.currency ? ' ' + acct.currency : '';
+  const emit = async ev => {
+    ev.t = Date.now(); events.push(ev); if (events.length > 40) events.splice(0, events.length - 40);
+    if (!job.alertChat || !env.TELEGRAM_BOT_TOKEN || tgLeft <= 0 || budget.used + 1 > budget.limit) return;
+    tgLeft--; budget.used++;
+    const sh = EA_PAIRS[ev.pair] ? EA_PAIRS[ev.pair].short : ev.pair, tfn = ev.tf ? ' on ' + EA_TF_NAME[ev.tf] : '';
+    const text = ev.type === 'open' ? '📈 ITC EA opened ' + ev.side + ' ' + sh + tfn + (ev.why ? '\n' + ev.why : '') : (ev.pnl >= 0 ? '✅' : '❌') + ' ITC EA closed ' + ev.side + ' ' + sh + ': ' + (ev.pnl >= 0 ? '+' : '-') + Math.abs(ev.pnl).toFixed(2) + cur;
+    try { await fetch('https://api.telegram.org/bot' + env.TELEGRAM_BOT_TOKEN + '/sendMessage', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ chat_id: job.alertChat, text }) }); } catch (_) { /* alerts are best effort */ }
+  };
+  for (const id of Object.keys(known)) { if (!mine.some(p => String(p.id) === id)) { const k = known[id]; delete known[id]; await emit({ type: 'close', id, pair: k.pair, side: k.side, tf: k.tf || 0, lot: k.lot, pnl: Number(k.pnl) || 0, why: 'CLOSE' }); } }
+  mine.forEach(p => { const id = String(p.id), k = known[id] || (known[id] = { pair: defOf(p.symbol), side: /BUY/.test(p.type) ? 'BUY' : 'SELL', lot: Number(p.volume) || 0, tf: (peaks[id] || {}).tf || 0 }); k.pnl = Number(p.profit) || 0; });
+  const quietNow = () => { const q = job.quiet; if (!q || q.from === q.to) return false; const m = (((Math.floor(now / 60000) + q.tz) % 1440) + 1440) % 1440; return q.from < q.to ? m >= q.from && m < q.to : m >= q.from || m < q.to; };
   // 1) manage open trades: profit target / profit lock / reversal. Only trades already in profit are ever closed by the EA; the stop loss is never touched.
   let managed = 0, noteParts = [];
   for (const p of mine) {
@@ -1037,11 +1064,12 @@ async function eaRunJob(env, job, feed, budget) {
     if (!o.action) { try { await trade({ actionType: 'POSITION_MODIFY', positionId: String(p.id), stopLoss: newSL, takeProfit: Number(p.takeProfit) || undefined }); managed++; } catch (e) { /* stop too close to price: try again next minute */ } continue; }
     const digits = (specs[pair] && specs[pair].digits !== undefined) ? specs[pair].digits : 5, rd = v => Number(v.toFixed(digits));
     try {
-      if (o.action.type === 'tp') { st.tpD = o.action.tpD; await trade({ actionType: 'POSITION_MODIFY', positionId: String(p.id), takeProfit: rd(entry + dir * o.action.tpD), stopLoss: newSL !== null ? newSL : (Number(p.stopLoss) || undefined) }); managed++; }
+      if (o.action.type === 'tp') { if (st.fixedTp) continue; st.tpD = o.action.tpD; await trade({ actionType: 'POSITION_MODIFY', positionId: String(p.id), takeProfit: rd(entry + dir * o.action.tpD), stopLoss: newSL !== null ? newSL : (Number(p.stopLoss) || undefined) }); managed++; }
       else if (o.action.type === 'close' && Number(p.profit) > 0) { await trade({ actionType: 'POSITION_CLOSE_ID', positionId: String(p.id) }); managed++; noteParts.push(EA_PAIRS[pair].short + ': ' + o.action.why); delete peaks[String(p.id)]; }
     } catch (e) { noteParts.push(EA_PAIRS[pair].short + ': ' + String(e.message || e).slice(0, 80)); }
   }
   if (mode.pause) { job.note = mode.note; return; }
+  if (quietNow()) { job.note = 'Quiet hours: no new trades right now · open trades are still managed'; return; }
   if (Number.isFinite(free) && Number.isFinite(equity) && free < 0.25 * equity) { job.note = 'Waiting: free margin is low'; return; }
   // 2) entries: for every market, pick the best timeframe and trade it
   let opened = 0, waiting = [];
@@ -1053,7 +1081,8 @@ async function eaRunJob(env, job, feed, budget) {
     if (now / 1000 - f1[f1.length - 1].t > 20 * 60) { waiting.push(def.short + ' (market closed)'); continue; }
     const here = mine.filter(p => p.symbol === def.mt5);
     if (here.length >= maxOpen) { waiting.push(def.short + ' (holding ' + here.length + ')'); continue; }
-    const r = ITC_SCALP.pick(feeds, { minScore: mode.minScore, confirmAll: mode.confirmAll });
+    const r = ITC_SCALP.pick(feeds, { minScore: mode.minScore, confirmAll: mode.confirmAll, only: job.tf || 0, auto: !job.tf });
+    if (!job.tf && r.ok && r.best) { const at = job.autoTf || (job.autoTf = {}), keep = at[pair], row = keep && r.table.find(x => x.tf === keep && x.ok); if (row && row.score >= r.best.score - 0.6) r.best = row; at[pair] = r.best.tf; }   // Auto sticks with its timeframe unless another is clearly better
     if (!r.ok) { waiting.push(def.short + (r.best ? ' (' + ITC_SCALP.TF_NAME[r.best.tf] + ' ' + r.best.side + ' ' + r.best.score + ')' : '')); continue; }
     const b = r.best;
     if (here.some(p => (/BUY/.test(p.type) ? 'BUY' : 'SELL') !== b.side)) { waiting.push(def.short + ' (finishing the open ' + (b.side === 'BUY' ? 'SELL' : 'BUY') + ')'); continue; }
@@ -1062,7 +1091,7 @@ async function eaRunJob(env, job, feed, budget) {
       try { const sp = await meta('/symbols/' + encodeURIComponent(def.mt5) + '/specification'); specs[pair] = { at: now, size: Number(sp.contractSize), min: Number(sp.minVolume), step: Number(sp.volumeStep), max: Number(sp.maxVolume), digits: sp.digits === undefined ? 5 : Number(sp.digits) }; }
       catch (e) { noteParts.push(def.short + ': ' + e.message); continue; }
     }
-    const spec = specs[pair], pl = ITC_SCALP.plan(b, { size: spec.size, min: spec.min, step: spec.step, max: Math.min(spec.max, maxLot) }, equity, mode);
+    const spec = specs[pair], pl = ITC_SCALP.plan(b, { size: spec.size, min: spec.min, step: spec.step, max: Math.min(spec.max, maxLot) }, equity, mode, { tp: job.tpUser, sl: job.slUser });
     if (!pl.ok) { noteParts.push(def.short + ': ' + pl.why); continue; }
     let price; try { price = await meta('/symbols/' + encodeURIComponent(def.mt5) + '/current-price'); } catch (e) { noteParts.push(def.short + ': ' + e.message); continue; }
     const bid = Number(price.bid), ask = Number(price.ask), spread = ask - bid; if (!(bid > 0) || !(ask >= bid)) continue;
@@ -1071,7 +1100,7 @@ async function eaRunJob(env, job, feed, budget) {
     try {
       const res = await trade({ actionType: buy ? 'ORDER_TYPE_BUY' : 'ORDER_TYPE_SELL', symbol: def.mt5, volume: pl.lot, stopLoss: rd(entry - dir * pl.slD), takeProfit: rd(entry + dir * pl.tpD), comment: ITC_MT5_TAG, magic: ITC_MT5_MAGIC });
       opened++; job.fails = 0; job.opened = (job.opened || 0) + 1; keys[key] = now;
-      if (res && res.positionId) peaks[String(res.positionId)] = { tf: b.tf, tpD: pl.tpD, peak: 0 };
+      if (res && res.positionId) { peaks[String(res.positionId)] = { tf: b.tf, tpD: pl.tpD, peak: 0, fixedTp: !!pl.fixedTp }; known[String(res.positionId)] = { pair, side: b.side, lot: pl.lot, tf: b.tf, pnl: 0 }; await emit({ type: 'open', id: String(res.positionId), pair, side: b.side, tf: b.tf, lot: pl.lot, why: b.why || '' }); }
       job.bias = Object.assign(job.bias || {}, { [pair]: { side: b.side, why: b.why, tf: b.tf } });
       noteParts.push('Opened ' + b.side + ' ' + def.short + ' on ' + ITC_SCALP.TF_NAME[b.tf] + ' (' + b.why + ')');
     } catch (e) {
@@ -1133,7 +1162,7 @@ const itcWorker = {
     const url = new URL(request.url);
     if (url.pathname === '/' && request.method === 'GET') return json({ ok: true, service: 'itc-oauth-bridge', message: 'ITC backend is running. Open /health for details.' }, 200, headers);
     if (url.pathname === '/health' && request.method === 'GET') {
-      return json({ ok: true, service: 'itc-oauth-bridge', version: 111, ea_runner: true, ea_store: Boolean(env.EA_AUTH_CODES && env.EA_DOWNLOAD_URL), reset_demo: true, allowed_origins: [...okSet], redirect_uri: isSet(env.REDIRECT_URI) ? env.REDIRECT_URI : '', client_id_set: isSet(env.DERIV_CLIENT_ID), configured: isSet(env.DERIV_CLIENT_ID) && isSet(env.REDIRECT_URI), admin: Boolean(env.ADMIN_PASSWORD), telegram: Boolean(env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID), kv: Boolean(env.ITC_KV), mt5: Boolean(env.METAAPI_TOKEN && env.ITC_KV), ai: isSet(env.ANTHROPIC_API_KEY) || Boolean(env.AI) }, 200, headers);
+      return json({ ok: true, service: 'itc-oauth-bridge', version: 112, ea_runner: true, ea_store: Boolean(env.EA_AUTH_CODES && env.EA_DOWNLOAD_URL), reset_demo: true, allowed_origins: [...okSet], redirect_uri: isSet(env.REDIRECT_URI) ? env.REDIRECT_URI : '', client_id_set: isSet(env.DERIV_CLIENT_ID), configured: isSet(env.DERIV_CLIENT_ID) && isSet(env.REDIRECT_URI), admin: Boolean(env.ADMIN_PASSWORD), telegram: Boolean(env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID), kv: Boolean(env.ITC_KV), mt5: Boolean(env.METAAPI_TOKEN && env.ITC_KV), ai: isSet(env.ANTHROPIC_API_KEY) || Boolean(env.AI) }, 200, headers);
     }
     if (url.pathname.startsWith('/mt5/')) return mt5Route(request, env, headers, url.pathname.slice(4));
     if (url.pathname === '/ai/bot' && request.method === 'POST') return aiBot(request, env, headers);

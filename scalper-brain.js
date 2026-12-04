@@ -6,7 +6,7 @@
   'use strict';
   function makeScalper(D) {
     const atrOf = D.atrOf, signalAt = D.signalAt;
-    const ENTRY = [60, 300, 900], CONFIRM = [1800, 3600, 14400], CW = { 1800: 1, 3600: 1.5, 14400: 1 };
+    const ENTRY = [60, 300, 900], CONFIRM = [1800, 3600, 14400], CW = { 300: 0.6, 900: 0.8, 1800: 1, 3600: 1.5, 14400: 1 };
     const TF_NAME = { 60: '1m', 300: '5m', 900: '15m', 1800: '30m', 3600: '1H', 14400: '4H' };
     const ema = (cs, n) => { const k = 2 / (n + 1); let e = cs[0].c; for (let i = 1; i < cs.length; i++) e = cs[i].c * k + e * (1 - k); return e; };
 
@@ -76,10 +76,12 @@
     // feeds: { [granularity seconds]: candles }. opts: { minScore, pen: {tf: penalty}, confirmAll }. Returns the best timeframe + side, or null (and `why`).
     function pick(feeds, opts) {
       opts = opts || {}; const minScore = opts.minScore || 2.6, pen = opts.pen || {};
-      const confirmTrend = {}; CONFIRM.forEach(tf => { const a = feeds[tf]; if (a && a.length >= 55) { let t = trendOf(a); if (!t) { const s = freshSignal(a); if (s) t = s.side === 'BUY' ? 1 : -1; } confirmTrend[tf] = t; } });
+      const only = opts.only || 0, auto = !!opts.auto && !only, ALLTF = [60, 300, 900, 1800, 3600, 14400], confs = only ? ALLTF.filter(t => t > only) : auto ? ALLTF.slice(1) : CONFIRM, entries = only ? [only] : auto ? [60, 300, 900, 1800, 3600] : ENTRY;
+      const confsOf = tf => only || auto ? ALLTF.filter(t => t > tf) : CONFIRM;   // auto: every entry timeframe is confirmed by the bigger ones   // only: the one timeframe the person chose
+      const confirmTrend = {}; confs.forEach(tf => { const a = feeds[tf]; if (a && a.length >= 55) { let t = trendOf(a); if (!t) { const s = freshSignal(a); if (s) t = s.side === 'BUY' ? 1 : -1; } confirmTrend[tf] = t; } });
       const haveConfirm = Object.keys(confirmTrend).length;
       let best = null; const table = [];
-      ENTRY.forEach((tf, ei) => {
+      entries.forEach((tf, ei) => {
         const arr = feeds[tf]; if (!arr || arr.length < 55) return;
         const price = arr[arr.length - 1].c, sig = freshSignal(arr), dp = doublePattern(arr), tr = trendOf(arr), mo = momentum(arr, price);
         let side = '', base = 0, why = '';
@@ -90,21 +92,29 @@
         if (!side) return;
         const dir = side === 'BUY' ? 1 : -1; let score = base, cs = 0, agree = 0, against = 0;
         const mm = mo.m * dir; score += mm >= 4 ? 1.5 : mm >= 2 ? 1 : mm <= -3 ? -2 : 0;
-        CONFIRM.forEach(ct => { const t = confirmTrend[ct]; if (t === undefined) return; if (t === dir) { cs += CW[ct]; agree++; } else if (t === -dir) { cs -= 1.2 * CW[ct]; against++; } });
-        const up = ENTRY[ei + 1] && feeds[ENTRY[ei + 1]] && trendOf(feeds[ENTRY[ei + 1]]);   // the next bigger entry timeframe also has a say
+        confsOf(tf).forEach(ct => { const t = confirmTrend[ct]; if (t === undefined) return; if (t === dir) { cs += CW[ct] || 0.8; agree++; } else if (t === -dir) { cs -= 1.2 * (CW[ct] || 0.8); against++; } });
+        const up = !only && !auto && ENTRY[ei + 1] && feeds[ENTRY[ei + 1]] && trendOf(feeds[ENTRY[ei + 1]]);   // the next bigger entry timeframe also has a say
         if (up === dir) cs += 0.8; else if (up === -dir) cs -= 1;
-        score += cs + [0.4, 0.3, 0.1][ei] - (pen[tf] || 0);
+        score += cs + [0.4, 0.3, 0.1][ei] || 0.1 - (pen[tf] || 0);
         const ok = opts.confirmAll ? (against === 0 && agree >= 1) : true;   // higher timeframes only raise or lower the score; they are required only while recovering from a drawdown
         const row = { tf, side, t: sig ? sig.t : arr[arr.length - 2].t, score: Number(score.toFixed(2)), why, atr: atrOf(arr.slice(0, -1)), price, conf: agree + '/' + haveConfirm + ' higher TFs agree', ok };
         table.push(row); if (ok && (!best || row.score > best.score)) best = row;
       });
-      if (!best) return { ok: false, table, why: table.length ? 'Recovery mode: waiting for the higher timeframes to agree.' : 'No clear direction on 1m, 5m or 15m yet.' };
+      if (!best) return { ok: false, table, why: table.length ? 'Recovery mode: waiting for the higher timeframes to agree.' : (only ? 'No clear direction on the ' + TF_NAME[only] + ' timeframe yet.' : auto ? 'No clear direction on any timeframe yet.' : 'No clear direction on 1m, 5m or 15m yet.') };
       if (best.score < minScore) return { ok: false, table, why: 'Best setup (' + TF_NAME[best.tf] + ' ' + best.side + ') scores ' + best.score + ', needs ' + minScore + '.', best };
       return { ok: true, table, best };
     }
     // Auto lot / stop / target. Works from a $10 account: risk per trade shrinks to what the account can afford, and a market whose smallest lot is too big is skipped with a clear reason.
-    function plan(sc, spec, equity, mode) {
+    function plan(sc, spec, equity, mode, fixed) {
       const atr = sc.atr * Math.min(1, Math.sqrt(300 / sc.tf)); if (!(atr > 0)) return { ok: false, why: 'Waiting for chart data to size the trade.' };
+      if (fixed && (fixed.tp > 0 || fixed.sl > 0)) {   // the person set the take profit and / or stop loss in dollars: the lot stays automatic and is sized to fit them
+        const slM = fixed.sl > 0 ? fixed.sl : Math.max(0.1, fixed.tp * 1.5), tpM = fixed.tp > 0 ? fixed.tp : slM * 0.67, st = spec.step || 0.01;
+        if (slM > Math.max(1, equity * 0.5)) return { ok: false, why: 'A $' + slM.toFixed(2) + ' stop loss is more than half of this account. Lower it.' };
+        let lot = Math.floor(slM / (atr * spec.size) / st + 1e-9) * st; lot = Number(Math.min(spec.max || 100, Math.max(spec.min || st, lot)).toFixed(3));
+        const slD = slM / (lot * spec.size), tpD = tpM / (lot * spec.size);
+        if (slD < 0.25 * atr) return { ok: false, lot, why: 'Even the smallest lot is too big for a $' + slM.toFixed(2) + ' stop loss on this market right now. Raise the stop loss or try a cheaper market such as EUR/USD or V25.' };
+        return { ok: true, lot, slD, tpD, risk: slM, tpMoney: tpM, atr, fixedTp: true };
+      }
       const pct = equity < 30 ? 4 : equity < 100 ? 3 : 2, risk = Math.max(0.05, equity * pct / 100 * mode.riskMul), step = spec.step || 0.01;
       const slD = atr * 1.0, cap = Math.min(spec.max || 100, Math.max(1, Math.floor(equity / 1000)));
       const tpWant = Math.min(5, Math.max(0.2, equity * 0.03 * mode.tpMul)), riskUse = Math.min(risk, tpWant * 1.6);   // a scalper keeps its stop close to its small target
