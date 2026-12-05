@@ -767,3 +767,25 @@ input,select,textarea{font-size:max(16px,1em)}
 .rc-exp{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}.rc-exp strong{display:block;margin-top:3px;font-size:clamp(15px,4vw,19px);font-weight:850}.rc-table{margin-top:10px;border:1px solid #e0e5ec;border-radius:13px;overflow:hidden}.rc-table>div{display:grid;grid-template-columns:1.1fr 1fr 1.5fr;gap:6px;padding:9px 12px;font-size:13px;border-top:1px solid #eef1f6}.rc-table>div:first-child{border-top:0}.rc-table .h{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;opacity:.6;background:#f1f4f9}.rc-table .hit{background:#fee2e2;font-weight:800;color:#b91c1c}
 html[data-theme="dark"] .rc-pad button,html[data-theme="dark"] .rc-mult button{background:#1e222d;border-color:#2a2e39;color:#d1d4dc}html[data-theme="dark"] .rc-pad button:active{background:#26304a}html[data-theme="dark"] .rc-cards>div,html[data-theme="dark"] .rc-exp>div{background:#1a1f2b;border-color:#2a2e39}html[data-theme="dark"] .rc-table{border-color:#2a2e39}html[data-theme="dark"] .rc-table>div{border-color:#252a37}html[data-theme="dark"] .rc-table .h{background:#1a1f2b}html[data-theme="dark"] .rc-table .hit{background:#4c1d1d;color:#fca5a5}
 @media(max-width:900px){.rc-wrap{grid-template-columns:minmax(0,1fr)}}@media(max-width:420px){.rc-cards,.rc-exp{grid-template-columns:1fr 1fr}.rc-pad button{height:54px}}
+
+
+/* ===== v125: visible down arrow next to the balance opens a Demo / Real menu ===== */
+.account-balance-widget .balance-mode-arrow{display:grid!important;width:24px;height:24px;flex:0 0 24px;font-size:15px;transition:transform .18s ease,background .15s}
+.account-balance-widget .balance-mode-arrow.open{transform:rotate(180deg)}
+.acct-menu{position:fixed;z-index:9999;background:#12151c;border:1px solid #4a3d1c;border-radius:12px;padding:5px;box-shadow:0 14px 36px rgba(0,0,0,.55);display:flex;flex-direction:column;gap:3px}
+.acct-menu button{display:flex;align-items:center;gap:10px;width:100%;padding:10px 11px;border:1px solid transparent;border-radius:9px;background:transparent;color:#e8e6df;text-align:left;cursor:pointer;font:inherit}
+.acct-menu button:hover{background:#1c212b}
+.acct-menu button.on{border-color:#6b5420;background:#1d1a10}
+.acct-menu .am-dot{width:10px;height:10px;border-radius:50%;border:2px solid #7a7f8a;flex:0 0 10px}
+.acct-menu button.on .am-dot{border-color:#e6c15a;background:#e6c15a}
+.acct-menu button.real.on .am-dot{border-color:#ff9a62;background:#ff9a62}
+.acct-menu .am-t{display:flex;flex-direction:column;min-width:0;flex:1}
+.acct-menu .am-t b{font:700 13px system-ui}
+.acct-menu .am-t small{font:500 10px system-ui;color:#8f9aab;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.acct-menu .am-b{font:700 12px system-ui;color:#f5d887;white-space:nowrap}
+.acct-menu button.real .am-b{color:#ffc39a}
+html[data-theme="light"] .acct-menu{background:#fff;border-color:#d9dde5;box-shadow:0 14px 30px rgba(15,23,42,.18)}
+html[data-theme="light"] .acct-menu button{color:#1f2937}
+html[data-theme="light"] .acct-menu button:hover{background:#f1f4f8}
+html[data-theme="light"] .acct-menu button.on{background:#fff7de;border-color:#e0b94a}
+html[data-theme="light"] .acct-menu .am-b{color:#8a6a0a}

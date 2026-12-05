@@ -167,7 +167,7 @@
       a: '', go: [['signals', 'Open the Analysis Tool'], ['__ai', 'Open the AI']], next: ['best_eo', 'best_all', 'ai', 'hunter', 'safe'] }
   ];
   // extra topics (aria-knowledge.js): {COMMUNITY} turns into the live community links
-  if (Array.isArray(window.ITC_ARIA_EXTRA)) window.ITC_ARIA_EXTRA.forEach(e => { const raw = e.a; Object.defineProperty(e, 'a', { get: () => String(raw).split('{COMMUNITY}').join(community()), enumerable: true }); KB.push(e); });
+  if (Array.isArray(window.ITC_ARIA_EXTRA)) window.ITC_ARIA_EXTRA.forEach(e => { const raw = e.a; Object.defineProperty(e, 'a', { get: () => String(typeof raw === 'function' ? raw() : raw).split('{COMMUNITY}').join(community()), enumerable: true }); KB.push(e); });
   const START = ['best_all', 'best_eo', 'best_ou', 'start', 'login', 'demo', 'pay', 'bots', 'ai', 'proai', 'hunter', 'speedbot', 'accum', 'analysis', 'tvparams', 'whichbot', 'whyloss', 'stakehelp', 'multibot', 'themeq', 'dash', 'savedbots', 'bulkq', 'huntermore', 'aiopts', 'entrydigit', 'quickrun', 'riskfields', 'copydetail', 'password', 'helpcentre', 'updates', 'safe', 'contact'];
   const GREET = /^(hi|hello|hey|hii+|yo|good (morning|afternoon|evening)|howdy|sup|salut|hola)\b/;
   const THANKS = /\b(thanks|thank you|thx|cheers|appreciate)\b/;
@@ -562,10 +562,10 @@
       if (!e.live && Math.random() < 0.16 && !/loss|lose|risk|martingale|stoploss|tpsl|safe|habit|password|login|pay|deposit|withdraw|abepay|fix|contact|help/i.test(e.id) && parts.length) parts[parts.length - 1] += fmt('\n\n😄 ' + nextJoke());   // a light moment now and then, never on money or problem topics
       await say(parts, e.go, e.next || START); return;
     }
-    if (GREET.test(n)) { await say1(hello() + ' I\u2019m ' + NAME + ', your ITC assistant. Ask me anything about the website in your own words, or tap a question below.', null, START, true); return; }
+    if (GREET.test(n)) { await say1(hello() + ' I\u2019m ' + NAME + ', your ITC assistant. Ask me anything about the website, as softly or as plainly as you like, or tap a question below. \uD83C\uDF37', null, START, true); return; }
     if (THANKS.test(n)) { await say1(pick(['You\u2019re very welcome! \uD83D\uDE0A', 'Anytime!', 'Happy to help!', 'My pleasure!', 'Anytime! I only accept payment in good vibes. \uD83D\uDE04', 'You\u2019re welcome! I\u2019d wave, but I\u2019m just a chat bubble. \uD83D\uDC4B']) + ' Anything else I can help with?', null, START); return; }
-    { const c = suggest(n); if (c.length) { await say1(pick(['Hmm, I want to make sure I understand you. \uD83E\uDD14 Did you mean one of these?', 'I\u2019m not 100% sure what you mean yet. \uD83D\uDE0A Is it one of these?']) + '\nOr tell me a bit more in your own words.', null, c.map(x => x.id), true); return; } }
-    await say1(pick(['Hmm, I\u2019m not sure I caught that. Could you say it another way?', 'Sorry, I didn\u2019t quite get that one. Could you rephrase it for me?', 'I want to get this right, but I\u2019m not sure what you mean. Could you try different words?']) + '\nI can help with logging in, bots, Market Hunter, the SCAN AI, passcode, settings and risk. For anything else, the team on ' + community() + ' will be glad to help.', null, START, true);
+    { const c = suggest(n); if (c.length) { await say1(pick(['I want to be sure I understand you, dear. \uD83C\uDF38 Did you mean one of these?', 'I\u2019m not quite sure yet, but let\u2019s find it together. \uD83C\uDF3C Is it one of these?']) + '\nOr tell me a bit more in your own words.', null, c.map(x => x.id), true); return; } }
+    await say1(pick(['I\u2019m sorry, I didn\u2019t quite catch that. Could you say it another way for me? \uD83C\uDF37', 'Forgive me, I\u2019m not sure I understood. Would you try different words? \uD83C\uDF3C', 'I\u2019d love to get this right for you. Could you tell me a little differently? \uD83C\uDF38']) + '\nI can help with logging in, bots, Market Hunter, the SCAN AI, passcode, settings and risk. For anything else, the team on ' + community() + ' will be glad to help.', null, START, true);
   }
   function setOpen(on) {
     panel.classList.toggle('open', on); launcher.setAttribute('aria-expanded', String(on)); if (!on) { const lb = document.getElementById('ariaLight'); if (lb) lb.classList.remove('open'); }

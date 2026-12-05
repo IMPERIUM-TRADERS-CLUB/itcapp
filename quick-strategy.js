@@ -76,7 +76,6 @@
     while (S.running) {
       if (!ready()) { stop('Tap Login first.', 'loss'); return; }
       let stake = R2(S.stake); if (cfg.max > 0 && stake > cfg.max) { stake = cfg.stake; S.stake = stake; S.cycle = 0; S.seq = 0; }
-      stake = Math.min(stake, Math.floor((cfg.sl + S.net) * 100) / 100);
       if (stake < 0.35) { stop('Stop loss reached. Net ' + S.net.toFixed(2), 'loss'); return; }
       const ct = cfg.contract, digit = CONTRACTS.find(c => c[0] === ct)[2];
       const params = { symbol: cfg.symbol, symbolName: cfg.market, contract_type: ct, amount: stake, duration: cfg.dur, barrier: digit ? cfg.pred : undefined };

@@ -76,11 +76,28 @@
         : `Not logged in · log in with Deriv to see your balance`;
     }
   }
-  modeToggle?.addEventListener('click', () => {
-    if (!modeSelect) return;
-    modeSelect.value = modeSelect.value === 'demo' ? 'real' : 'demo';
-    modeSelect.dispatchEvent(new Event('change', { bubbles: true }));
-  });
+  // The small down arrow next to the balance opens a Demo / Real menu; tap the account to switch to it.
+  function closeAcctMenu() { document.getElementById('acctMenu')?.remove(); modeToggle?.classList.remove('open'); modeToggle?.setAttribute('aria-expanded', 'false'); }
+  function pickAcct(mode) { closeAcctMenu(); if (!modeSelect || modeSelect.value === mode) return; modeSelect.value = mode; modeSelect.dispatchEvent(new Event('change', { bubbles: true })); }
+  function openAcctMenu() {
+    closeAcctMenu(); if (!modeToggle || !modeSelect) return;
+    const authorized = !!window.ITC_DERIV_ACCOUNT?.getStatus().authorized, cur = modeSelect.value;
+    const money = (acc, dflt) => { const v = acc ? acc.balance : dflt; return Number.isFinite(v) ? fmt(v, (acc && acc.currency) || 'USD') : ''; };
+    const rows = [['demo', 'Demo account', state.demoAccount, authorized ? null : state.demoBalance], ['real', 'Real account', state.realAccount, null]];
+    const m = document.createElement('div'); m.id = 'acctMenu'; m.className = 'acct-menu'; m.setAttribute('role', 'menu');
+    m.innerHTML = rows.map(r => { const acc = r[2], sub = acc && acc.id ? acc.id : (r[0] === 'real' && !authorized ? 'Log in to connect' : (r[0] === 'real' ? 'No real account' : '')), bal = money(acc, r[3]);
+      return '<button type="button" role="menuitemradio" aria-checked="' + (cur === r[0]) + '" data-mode="' + r[0] + '" class="' + (cur === r[0] ? 'on' : '') + (r[0] === 'real' ? ' real' : '') + '"><span class="am-dot"></span><span class="am-t"><b>' + r[1] + '</b><small>' + sub + '</small></span><span class="am-b">' + bal + '</span></button>'; }).join('');
+    document.body.appendChild(m);
+    const r = (widget || modeToggle).getBoundingClientRect(), w = Math.min(260, window.innerWidth - 16);
+    m.style.width = w + 'px'; m.style.top = Math.round(r.bottom + 6) + 'px'; m.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, r.right - w)) + 'px';
+    modeToggle.classList.add('open'); modeToggle.setAttribute('aria-expanded', 'true');
+    m.addEventListener('click', e => { const b = e.target.closest('[data-mode]'); if (b) pickAcct(b.dataset.mode); });
+  }
+  modeToggle?.setAttribute('aria-haspopup', 'menu'); modeToggle?.setAttribute('aria-expanded', 'false');
+  modeToggle?.addEventListener('click', e => { e.stopPropagation(); document.getElementById('acctMenu') ? closeAcctMenu() : openAcctMenu(); });
+  document.addEventListener('click', e => { if (!e.target.closest('#acctMenu') && !e.target.closest('#headerModeToggle')) closeAcctMenu(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeAcctMenu(); });
+  window.addEventListener('resize', closeAcctMenu);
   modeSelect?.addEventListener('change', () => {
     state.mode = modeSelect.value; switching = true;
     if (state.mode === 'real' && !window.ITC_DERIV_ACCOUNT?.getStatus().authorized) {

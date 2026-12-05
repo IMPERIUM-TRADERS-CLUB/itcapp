@@ -55,12 +55,7 @@
     const base = Math.max(0.35, Number($('speedBotStake').value) || 0.35);
     let n = tradesNow(), s = base;
     if (state.steps > 0 && martingaleOn()) s = R2(base * Math.pow(Math.max(1, Number($('speedBotRecMult').value) || 1), state.steps));   // martingale after a losing batch
-    const sl = Number($('speedBotSL').value);
-    if (sl > 0) {
-      const room = sl + state.profit - (state.openStake || 0);
-      while (n > 1 && Math.floor(room / n * 100) / 100 < 0.35) n--;
-      s = Math.min(s, Math.floor(room / n * 100) / 100);
-    }
+    // the stake and the number of trades are never shrunk to fit the stop loss: martingale grows in full and the stop loss is checked after each result
     return { n, stake: s };
   }
   function stakeNow() { return plan().stake; }
@@ -125,7 +120,7 @@
     if (window.ITC_TRADE && window.ITC_TRADE.busy && window.ITC_TRADE.busy()) { $('speedBotRuleState').textContent = 'Pacing (Deriv limit)'; if (Date.now() - (state.lastPaceLog || 0) > 10000) { state.lastPaceLog = Date.now(); addLog('Skipped a tick', 'Deriv call limit reached. Lower Trades per tick to trade every tick.', 'l'); } return; }
     // Near take profit or stop loss: do not overlap with trades still open. Wait for them to settle so the run stops exactly where it should.
     { const tpv = Number($('speedBotTP').value), slv = Number($('speedBotSL').value), want = n * stake;
-      if ((state.open || 0) > 0 && ((tpv > 0 && state.profit + ((state.openStake || 0) + want) * payRatio(r) >= tpv) || (slv > 0 && state.profit - (state.openStake || 0) - want <= -slv))) { $('speedBotRuleState').textContent = 'Settling open trades'; return; } }
+      if ((state.open || 0) > 0 && (tpv > 0 && state.profit + ((state.openStake || 0) + want) * payRatio(r) >= tpv)) { $('speedBotRuleState').textContent = 'Settling open trades'; return; } }
     // Deriv allows about 220 trade calls a minute; skip this signal rather than queue it
     state.open = (state.open || 0) + 1; state.openStake = R2((state.openStake || 0) + n * stake); let held = n * stake;
     const release = () => { state.open = Math.max(0, (state.open || 1) - 1); state.openStake = Math.max(0, R2((state.openStake || 0) - held)); held = 0; };

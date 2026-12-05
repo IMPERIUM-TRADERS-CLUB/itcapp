@@ -122,13 +122,15 @@
       st.subId = st.subId || (msg.subscription && msg.subscription.id);
       st.digits.push(Number(Number(t.quote).toFixed(t.pip_size).slice(-1))); st.digits = st.digits.slice(-20);
       if (st.paused) return false;   // paused: no new trades; a contract that is already open still finishes
-      if (st.busy) return false;
+      // Fast (Run bar switch): a 1-tick trade goes in on every tick without waiting for the previous one to settle (up to 3 open at once).
+      // Slow: one trade at a time; the next one waits until the last has finished and a new tick arrives (the new digit may repeat the old one).
+      { const sp0 = st.spec, fast0 = !(window.ITC_SPEED && window.ITC_SPEED() === 'slow'), can = fast0 && sp0.contract !== 'runs' && !(Number(sp0.duration) > 1) && bulkN === 1; if (st.busy && !(can && (st.open || 0) < 3)) return false; }
       const sp = st.spec, e = st.recovering ? (sp.recoveryEntry || null) : (sp.entry || null);
       if (e && e.kind === 'digit' && !st.recovering) {
         // Entry digit is a one-time trigger: the moment it appears the bot starts trading and keeps trading.
         if (!st.entered) { if (st.digits[st.digits.length - 1] !== e.digit) return false; st.entered = true; log('Entry digit ' + e.digit + ' appeared. Trading now.', 'LIVE'); }
       } else if (!entryOk(e, st.digits)) return false;
-      st.busy = true;
+      st.busy = true; st.open = (st.open || 0) + 1;
       const { side, barrier } = pick();
       try {
         // Only Ups / Only Downs: both contracts (5 ticks) are bought together right after a tick; the round ends when both have finished.
@@ -147,7 +149,7 @@
         if (st.sl && st.profit <= -st.sl) return finish('Stop loss reached'), true;
         if (sp.contract !== 'runs' && st.maxLosses > 0 && st.lossRun >= st.maxLosses) return finish('Consecutive losses limit reached (' + st.maxLosses + ' in a row)'), true;
       } catch (err) { log('Error: ' + (err.message || err), 'ERROR'); finish('Stopped on error'); return true; }
-      st.busy = false; return false;
+      st.open = Math.max(0, (st.open || 1) - 1); st.busy = st.open > 0; return false;
     }
     { const g = window.ITC_LOCK && window.ITC_LOCK.acquire('Bot Runner'); if (g && !g.ok) return { error: g.by + ' is running. Stop it first: only one bot can trade at a time.' }; }
     st.haltFn = e => finish('Stopped: ' + ((e.detail && e.detail.message) || 'trading halted.'));   // low balance or wrong account: stop and stay stopped

@@ -83,7 +83,7 @@
     const p = S.plan || planFor(), base = p.base, ratio = S.ratios[key] || RATIO0[key] || 0.5;
     let st = base;
     if (S.martingale && S.cycle < 0 && S.lastStake) st = Math.max(base, ceil2(S.lastStake * 1.5));   // martingale x1.5 after each loss
-    return Math.max(0.35, Math.min(R2(st), R2(p.sl + S.net)));   // a loss can never go past the stop loss
+    return Math.max(0.35, R2(st));   // the stake is never shrunk to fit the stop loss: martingale doubles in full; the stop loss is checked after each result
   }
 
   // ---- background scanner: the same rules as the ITC AI scanner (Over 1 / Over 2 / Under 8 / Under 7) ----
@@ -163,7 +163,6 @@
       paintResults();
       if (S.net >= S.plan.tp) { stop('Take profit reached', 'win'); return; }
       if (S.net <= -S.plan.sl) { stop('Stop loss reached', 'loss'); return; }
-      if (R2(S.plan.sl + S.net) < 0.35) { stop('Stop loss reached: what is left before it is below the smallest stake (0.35).', 'loss'); return; }
       if (Number.isFinite(balance) && nextStake(upcomingKey()) > balance + 1e-9) { stop('Stopped: the next stake (' + nextStake(upcomingKey()).toFixed(2) + ') is more than your balance.', 'loss'); return; }
       await sleep(20);
     }
@@ -209,7 +208,7 @@
       const ticks = md.getTicks(H.symbol, 1), last = ticks[ticks.length - 1];
       if (!last || last.epoch <= (S.lastEpoch[H.symbol] || 0)) { await sleep(25); continue; }   // one trade per new tick
       S.lastEpoch[H.symbol] = last.epoch;
-      const stake = Math.max(0.35, Math.min(S.plan.base, R2(S.plan.sl + S.net)));   // never risks more than what is left before the stop loss
+      const stake = Math.max(0.35, S.plan.base);   // full stake every round; the stop loss is checked after each result
       if (Number.isFinite(balance) && stake > balance + 1e-9) { stop('Stopped: the stake (' + stake.toFixed(2) + ') is more than your balance.', 'loss'); return; }
       $('mhNow').textContent = H.market + ' · trading';
       status('Trading on ' + H.market);
@@ -227,7 +226,6 @@
       paintResults();
       if (S.net >= S.plan.tp) { stop('Take profit reached', 'win'); return; }
       if (S.net <= -S.plan.sl) { stop('Stop loss reached', 'loss'); return; }
-      if (R2(S.plan.sl + S.net) < 0.35) { stop('Stop loss reached: what is left before it is below the smallest stake (0.35).', 'loss'); return; }
       await sleep(20);
     }
   }
@@ -272,8 +270,7 @@
       const H = S.hedge, ticks = md.getTicks(H.symbol, 1), last = ticks[ticks.length - 1];
       if (!last || last.epoch <= (S.lastEpoch[H.symbol] || 0)) { await sleep(25); continue; }   // a new round starts on a new tick
       S.lastEpoch[H.symbol] = last.epoch;
-      const room = R2((S.plan.sl + S.net) / 2);   // both sides can lose, so each side may risk only half of what is left before the stop loss
-      if (room < 0.35) { stop('Stop loss reached: what is left before it is below the smallest stake for both sides.', 'loss'); return; }
+      const room = S.plan.base;   // full stake on each side; the stop loss is checked after each result
       const stake = Math.max(0.35, Math.min(S.plan.base, room)), n = S.plan.ticks || 1;
       if (Number.isFinite(balance) && 2 * stake > balance + 1e-9) { stop('Stopped: the stake for both sides (' + (2 * stake).toFixed(2) + ') is more than your balance.', 'loss'); return; }
       const P = PAIR[S.mode], hl = S.mode === 'hl';
@@ -343,8 +340,7 @@
       const live = ['even', 'odd'].filter(k => !E[k].done);
       const stakes = {};
       for (const k of live) {   // a side never risks more than what is left before its own stop loss
-        const room = R2(S.plan.sl + E[k].net);
-        if (room < 0.35) { E[k].done = 'sl'; continue; }
+        const room = S.plan.base;   // full stake; each side stops at its own stop loss after a result
         stakes[k] = Math.max(0.35, Math.min(S.plan.base, room));
       }
       const go = live.filter(k => !E[k].done);

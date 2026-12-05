@@ -2174,7 +2174,7 @@ window.ITC_ARIA_EXTRA = [
 "restart ea",
 "start again"
 ],
-"a": "Open the bot settings, tap the **market box** to choose the market you want the bot to trade, then tap **Activate**. 🚀 It starts trading **straight away** (it does not wait for extra confirmations). It picks its own **timeframe**, sizes the trade itself (auto lot), takes a small profit and then looks for its next signal. The market box locks while the bot runs. Turn on **Scan & trade multiple markets** if you want it to look at every market instead.\n**Stop** means no new trades (open ones keep managing themselves to their own take profit or stop loss). **Close all** exits them. If it seems idle, read the message under the buttons: it tells you what the bot is waiting for. ⏰",
+"a": "Open the bot settings, tap the **market box** to choose the market you want the bot to trade, then tap **Activate**. 🚀 Just above **Activate** you choose how it starts: **⚡ Trade instantly** (it begins the moment you press Activate, in the direction the chart is leaning) or **🎯 Wait for a signal** (it waits for a brand-new BUY or SELL signal on your timeframe and then trades that way). It sizes the trade itself (auto lot), takes a small profit and then looks for its next signal. The market box locks while the bot runs. Turn on **Scan & trade multiple markets** if you want it to look at every market instead.\n**Stop** means no new trades (open ones keep managing themselves to their own take profit or stop loss). **Close all** exits them. If it seems idle, read the message under the buttons: it tells you what the bot is waiting for. ⏰",
 "go": [
 [
 "sniper",
@@ -2228,7 +2228,7 @@ window.ITC_ARIA_EXTRA = [
 "ea capacity",
 "how many positions"
 ],
-"a": "The bot does its **own risk management**. 🛡️ It sizes each trade from your equity (smaller on small accounts, so it can work from about **$10**), keeps a small **take profit** (around $2 to $5 as the account grows) and a fixed **stop loss**, and limits how many trades it holds at once. If your account falls below its recent peak it gets **smaller and pickier**, rests for a while if the drawdown gets deep, and stops at a 30% drawdown to protect what is left. On a very small account some markets (like Gold) need a bigger minimum lot than the account can safely risk; the bot tells you and suggests a cheaper market. Test on demo first. ⚖️",
+"a": "In **Settings** you pick the **lot size · risk**: **Low** (smaller lots, fewer trades, pickier), **Medium** (balanced) or **High** (bigger lots, more trades at once, more eager, so bigger wins and bigger losses), or tap **My lot** and type your own lot size. With **My lot** every trade opens with your lot, and the bot still decides the stop loss, the take profit and how many trades to hold. 🎚️ Whatever you pick, the bot does its **own risk management**. 🛡️ It sizes each trade from your equity (smaller on small accounts, so it can work from about **$10**), keeps a small **take profit** (around $2 to $5 as the account grows) and a fixed **stop loss**, and limits how many trades it holds at once. If your account falls below its recent peak it gets **smaller and pickier**, rests for a while if the drawdown gets deep, and stops at a 30% drawdown to protect what is left. On a very small account some markets (like Gold) need a bigger minimum lot than the account can safely risk; the bot tells you and suggests a cheaper market. Test on demo first. ⚖️",
 "go": [
 [
 "sniper",

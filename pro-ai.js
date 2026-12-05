@@ -156,7 +156,7 @@
         params.contract_type = setup.ct; params.barrier = setup.barrier; label = setup.label + ' on ' + mk.market;
       }
       const n = 1;   // one contract at a time
-      const s = Math.min(stake, Math.floor((sl + S.net) / n * 100) / 100);   // every trade of the round can lose together, so the round never passes the stop loss
+      const s = Math.floor(stake * 100) / 100;   // full martingale stake, never shrunk to fit the stop loss
       if (s < 0.35) { finish('Stop loss reached. Net ' + S.net.toFixed(2), 'loss'); return; }
       params.amount = s;
       status('Trading ' + label + ' · stake ' + s.toFixed(2) + ' · net ' + (S.net >= 0 ? '+' : '') + S.net.toFixed(2), 'ok');

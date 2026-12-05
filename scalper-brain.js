@@ -105,8 +105,31 @@
       return { ok: true, table, best };
     }
     // Auto lot / stop / target. Works from a $10 account: risk per trade shrinks to what the account can afford, and a market whose smallest lot is too big is skipped with a clear reason.
-    function plan(sc, spec, equity, mode, fixed) {
+    function levelCfg(level) {   // Low / Medium / High risk: how big the lot is, how many trades may be open together, how picky the entry is, how fast it re-enters
+      return level === 'low' ? { risk: 0.5, open: 0.67, score: 0.3, gap: 6000, name: 'Low' } : level === 'high' ? { risk: 2, open: 2, score: -0.5, gap: 2000, name: 'High' } : { risk: 1, open: 1, score: 0, gap: 4000, name: 'Medium' };
+    }
+    function entryGate(r, mode, ent) {   // how the bot starts: 'instant' = trade the current direction right away (once per market); 'wait' = only a brand-new signal that formed after Activate
+      ent = ent || {};
+      if (ent.mode === 'wait') { if (r.ok && r.best && !(r.best.t + r.best.tf > (ent.since || 0))) return { ok: false, table: r.table, best: r.best, why: 'Waiting for a new signal: the ' + r.best.side + ' already on the chart came before you pressed Activate.' }; if (!r.ok && !r.best && r.why) return { ...r, why: 'Waiting for the next signal. ' + r.why }; return r; }
+      if (!r.ok && r.best && !ent.done && !mode.stop && !mode.pause) return { ok: true, table: r.table, best: r.best, instant: true };
+      return r;
+    }
+    function maxOpenFor(equity, mode, opt) {
+      const L = levelCfg(opt && opt.level), baseMax = equity < 50 ? 2 : equity < 200 ? 3 : 5;
+      return Math.max(1, Math.round(baseMax * mode.maxOpenMul * L.open));
+    }
+    function minScoreFor(mode, opt) { return mode.name === 'normal' ? Math.max(2, mode.minScore + levelCfg(opt && opt.level).score) : mode.minScore; }   // High is more eager, Low pickier, only while the account is healthy
+    function plan(sc, spec, equity, mode, fixed, opt) {
+      opt = opt || {}; const L = levelCfg(opt.level);
       const atr = sc.atr * Math.min(1, Math.sqrt(300 / sc.tf)); if (!(atr > 0)) return { ok: false, why: 'Waiting for chart data to size the trade.' };
+      if (opt.lot > 0) {   // the person typed their own lot size: that is the lot every trade opens with; the bot still decides the stop, the target and how many trades to hold
+        const st = spec.step || 0.01; let lot = Math.floor(opt.lot / st + 1e-9) * st; lot = Number(Math.min(spec.max || 100, Math.max(spec.min || st, lot)).toFixed(3));
+        const slD = fixed && fixed.sl > 0 ? fixed.sl / (lot * spec.size) : atr * 1.0, slMoney = lot * slD * spec.size;
+        if (slMoney > Math.max(1, equity * 0.5)) return { ok: false, lot, why: 'Your lot size of ' + lot + ' would risk about $' + slMoney.toFixed(2) + ' per trade, more than half of this account. Lower the lot size.' };
+        if ((opt.openRisk || 0) + slMoney > equity * 0.35) return { ok: false, lot, why: 'Holding enough trades at your lot size of ' + lot + '. New ones open as these close.' };
+        const tpD = fixed && fixed.tp > 0 ? fixed.tp / (lot * spec.size) : atr * 0.5;
+        return { ok: true, lot, slD, tpD, risk: slMoney, tpMoney: lot * tpD * spec.size, atr, fixedTp: !!(fixed && fixed.tp > 0), custom: true };
+      }
       if (fixed && (fixed.tp > 0 || fixed.sl > 0)) {   // the person set the take profit and / or stop loss in dollars: the lot stays automatic and is sized to fit them
         const slM = fixed.sl > 0 ? fixed.sl : Math.max(0.1, fixed.tp * 1.5), tpM = fixed.tp > 0 ? fixed.tp : slM * 0.67, st = spec.step || 0.01;
         if (slM > Math.max(1, equity * 0.5)) return { ok: false, why: 'A $' + slM.toFixed(2) + ' stop loss is more than half of this account. Lower it.' };
@@ -115,12 +138,12 @@
         if (slD < 0.25 * atr) return { ok: false, lot, why: 'Even the smallest lot is too big for a $' + slM.toFixed(2) + ' stop loss on this market right now. Raise the stop loss or try a cheaper market such as EUR/USD or V25.' };
         return { ok: true, lot, slD, tpD, risk: slM, tpMoney: tpM, atr, fixedTp: true };
       }
-      const pct = equity < 30 ? 4 : equity < 100 ? 3 : 2, risk = Math.max(0.05, equity * pct / 100 * mode.riskMul), step = spec.step || 0.01;
-      const slD = atr * 1.0, cap = Math.min(spec.max || 100, Math.max(1, Math.floor(equity / 1000)));
-      const tpWant = Math.min(5, Math.max(0.2, equity * 0.03 * mode.tpMul)), riskUse = Math.min(risk, tpWant * 1.6);   // a scalper keeps its stop close to its small target
+      const pct = equity < 30 ? 4 : equity < 100 ? 3 : 2, risk = Math.max(0.05, equity * pct / 100 * mode.riskMul * L.risk), step = spec.step || 0.01;
+      const slD = atr * 1.0, cap = Math.min(spec.max || 100, Math.max(1, Math.floor(equity / 1000)) * (L.risk > 1 ? 2 : 1));
+      const tpWant = Math.min(5 * L.risk, Math.max(0.2, equity * 0.03 * mode.tpMul * L.risk)), riskUse = Math.min(risk, tpWant * 1.6);   // a scalper keeps its stop close to its small target
       let lot = Math.floor(riskUse / (slD * spec.size) / step + 1e-9) * step; lot = Number(Math.min(cap, Math.max(spec.min || step, lot)).toFixed(3));
       const money = lot * slD * spec.size;
-      if (money > Math.max(risk * 1.5, Math.min(equity * 0.06, risk * 3))) return { ok: false, lot, why: 'This account is too small for this market right now (the smallest lot would risk ' + money.toFixed(2) + '). Try a cheaper market such as EUR/USD or V25.' };
+      if (money > Math.max(risk * 1.5, Math.min(equity * 0.06, risk * 3))) return { ok: false, lot, why: 'This account is too small for this market right now (the smallest lot would risk ' + money.toFixed(2) + '). Try ' + (opt.level === 'low' ? 'Medium risk or ' : '') + 'a cheaper market such as EUR/USD or V25.' };
       const tpMoney = tpWant;                                                       // about $2 on a $70 account, $3 on $100, $5 from about $170
       let tpD = tpMoney / (lot * spec.size); tpD = Math.min(0.8 * atr, Math.max(0.3 * atr, tpD));
       return { ok: true, lot, slD, tpD, risk, tpMoney: lot * tpD * spec.size, atr };
@@ -153,7 +176,7 @@
       if (fav >= 0.4 * tpD && reversal(arr, dir, atr, price)) out.action = { type: 'close', why: 'Reversal candle · profit banked' };
       return out;
     }
-    return { ENTRY, CONFIRM, TF_NAME, trendOf, momentum, doublePattern, freshSignal, riskMode, pick, plan, reversal, manage };
+    return { ENTRY, CONFIRM, TF_NAME, trendOf, momentum, doublePattern, freshSignal, riskMode, pick, plan, reversal, manage, levelCfg, maxOpenFor, minScoreFor, entryGate };
   }
   if (typeof module !== 'undefined' && module.exports) module.exports = { makeScalper };
   else root.ITCScalperBrain = { makeScalper };

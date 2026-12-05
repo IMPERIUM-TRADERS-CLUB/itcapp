@@ -254,7 +254,7 @@
     let stake = pick.stake, net = 0, wins = 0, losses = 0, errors = 0, inRec = false, entered = false, recFails = 0, alt = false, altSide = null;   // Even/Odd: recFails counts losses in a row on the switched side; after 3 it alternates sides until a win   // entered: once the entry condition has been met the bot trades continuously (no more waiting), also for Even/Odd   // inRec: after a loss with martingale on, trade the recovery contract (Over 1 -> Over 2, Under 8 -> Under 7)
     btn.textContent = '\u25A0 Stop trading';
     while (!run.stop) {
-            let s = Math.min(stake, Math.floor((pick.sl + net) * 100) / 100);
+            let s = Math.floor(stake * 100) / 100;   // full martingale stake, never shrunk to fit the stop loss
       if (s < 0.35) { stopAuto('Stop loss reached. Net ' + net.toFixed(2), 'loss'); return; }
       st.className = 'circle-ai-status success';
       st.textContent = 'Trading ' + pick.market + ' \u00B7 ' + pick.entry + ' \u00B7 net ' + (net >= 0 ? '+' : '') + net.toFixed(2) + ' (TP ' + pick.tp + ' / SL ' + pick.sl + ') \u00B7 W' + wins + ' L' + losses;

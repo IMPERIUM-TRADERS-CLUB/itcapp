@@ -336,6 +336,7 @@
   }
 
   let execSpeed = 'fast'; // the bots always start on Fast
+  window.ITC_SPEED = () => execSpeed;   // read by the bot runner: Fast trades on every tick, Slow waits for each trade to finish
   function runSimulation(cycle = 1, total = 1) {
     if (typeof cycle !== 'number') { cycle = 1; total = 1; }
     const stake = Number($('#stakeInput').value);
