@@ -1737,3 +1737,79 @@ body:not(:has(#page-manualtrader.active))
 .ex-info small{color:#a8b0b4}
 .ex-actions{display:flex;gap:8px;flex-wrap:wrap}
 .ex-actions .button{flex:1;min-width:130px}
+
+
+/* ===== v128: tidy balance pill: badge, amount, refresh and arrow sit in one even row, both buttons round and the same size ===== */
+body.itc-account-authorized .account-balance-widget{padding:4px 5px 4px 6px!important;border-radius:999px!important;gap:0!important}
+body.itc-account-authorized .account-balance-widget .account-balance-top{display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:6px!important;min-height:0!important;padding:0!important;flex-wrap:nowrap}
+body.itc-account-authorized .account-balance-widget .mode-badge{margin:0!important}
+body.itc-account-authorized .account-balance-widget .account-balance-top strong{min-width:0;overflow:hidden;text-overflow:ellipsis;margin:0 2px 0 0}
+body.itc-account-authorized .account-balance-widget .balance-reset,
+body.itc-account-authorized .account-balance-widget .balance-mode-arrow{display:grid!important;place-items:center;width:24px!important;height:24px!important;min-width:24px;flex:0 0 24px!important;padding:0!important;border-radius:50%!important;font-size:0!important;line-height:1;margin:0}
+body.itc-account-authorized .account-balance-widget .balance-reset[hidden]{display:none!important}
+body.itc-account-authorized .account-balance-widget .balance-mode-arrow{border:1px solid #8a6d2e;background:#2a2314;color:#f5d887}
+body.itc-account-authorized .account-balance-widget .balance-mode-arrow svg{width:14px;height:14px;display:block}
+body.itc-account-authorized .account-balance-widget .balance-reset svg{width:12px;height:12px}
+body.itc-account-authorized .account-balance-widget.real-mode .balance-mode-arrow{border-color:#a8683f;background:#2d1e17;color:#ffc39a}
+body.itc-account-authorized .account-balance-widget:before{display:none!important}
+
+
+/* ===== v129: Transactions Type cell drawn like Deriv Bot: market candles with the index number, then the contract icon ===== */
+.tx-type{gap:8px}
+.tx-mk,.tx-ct{flex:none;display:grid;place-items:center;position:relative;line-height:0}
+.tx-ct .tx-g{display:grid;place-items:center;width:32px;height:32px}
+.tx-ct .tx-g svg{width:26px;height:26px}
+.tx-ct .tx-g.up{color:#0f9d78}.tx-ct .tx-g.down{color:#ff444f}
+.tx-ct{display:flex;align-items:center;gap:5px}
+.tx-ct .tx-bar{position:static;min-width:16px;padding:2px 5px;border-radius:7px;background:#1b2430;color:#fff;font:800 11px/1.2 system-ui,sans-serif;text-align:center}
+
+/* ===== v129: run-panel arrows are a wide, clean chevron (like Deriv Bot), not a small rotated corner ===== */
+@media(max-width:760px){
+  #page-botbuilder .dbot-run-handle::before,#page-botbuilder .dbot-run-close::before{content:""!important;display:block;width:48px!important;height:16px!important;border:0!important;transform:none!important;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 16'%3E%3Cpath d='M4 13L24 4l20 9' fill='none' stroke='%231f262b' stroke-width='3.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat!important}
+  #page-botbuilder .dbot-run-close::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 16'%3E%3Cpath d='M4 3l20 9 20-9' fill='none' stroke='%231f262b' stroke-width='3.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")!important}
+  #page-botbuilder .dbot-run-close{width:84px!important;height:42px!important}
+}
+
+
+/* ===== v130: Smart Analysis scan: radar sweep while it checks every market, then the best 5 settle in one by one and stay still ===== */
+.scan-stage{display:flex;align-items:center;gap:16px;padding:16px 14px;border:1px solid #1d3a2a;border-radius:16px;background:linear-gradient(135deg,#07110c,#0b1913);color:#d6ffe6;margin-bottom:10px}
+.scan-radar{position:relative;flex:none;width:112px;height:112px;border-radius:50%;background:radial-gradient(circle,#0f2a1c 0,#08150e 70%);border:1.5px solid #1f6b45;box-shadow:0 0 22px #22ff7a33,inset 0 0 18px #22ff7a1f;overflow:hidden}
+.scan-radar .rg{position:absolute;left:50%;top:50%;border:1px solid #22ff7a33;border-radius:50%;transform:translate(-50%,-50%)}
+.scan-radar .r1{width:36%;height:36%}.scan-radar .r2{width:66%;height:66%}.scan-radar .r3{width:96%;height:96%}
+.scan-radar:before,.scan-radar:after{content:"";position:absolute;background:#22ff7a22}
+.scan-radar:before{left:50%;top:4%;bottom:4%;width:1px}.scan-radar:after{top:50%;left:4%;right:4%;height:1px}
+.scan-radar .rsweep{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,#22ff7a00 0deg,#22ff7a00 250deg,#22ff7a88 340deg,#22ff7ae6 360deg);animation:scanSweep 1.6s linear infinite}
+.scan-radar .rdot{position:absolute;left:50%;top:50%;width:7px;height:7px;margin:-3.5px;border-radius:50%;background:#22ff7a;box-shadow:0 0 10px #22ff7a}
+.scan-radar .blip{position:absolute;width:9px;height:9px;margin:-4.5px;border-radius:50%;background:#ffd45a;box-shadow:0 0 12px #ffd45a;animation:scanBlip .7s cubic-bezier(.2,.9,.3,1.4) both}
+.scan-radar .blip:after{content:"";position:absolute;inset:-5px;border-radius:50%;border:1.5px solid #ffd45a;animation:scanPing 1.4s ease-out infinite}
+.scan-info{min-width:0;flex:1;display:flex;flex-direction:column;gap:4px}
+.scan-info small{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#7fd9a6}
+.scan-info strong{font-size:15px;line-height:1.2;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;animation:scanName .17s ease-out}
+.scan-bar{height:6px;border-radius:4px;background:#12281c;overflow:hidden}
+.scan-bar i{display:block;height:100%;width:0;border-radius:4px;background:linear-gradient(90deg,#1fbf6a,#22ff7a,#b8ffd2);box-shadow:0 0 10px #22ff7a88;transition:width .16s linear}
+.scan-info span{font-size:12px;color:#9fe8bf;font-variant-numeric:tabular-nums}
+.scan-found.scan-done{animation:scanPop .4s ease-out both}
+.scanner-result-row.pop{animation:scanPop .5s cubic-bezier(.2,.9,.3,1.15) both;animation-delay:calc(var(--i,0) * 130ms + 120ms)}
+.scanner-result-row.pop .scanner-rank{animation:scanRank .6s cubic-bezier(.2,.9,.3,1.6) both;animation-delay:calc(var(--i,0) * 130ms + 260ms)}
+.scan-again{margin:10px 2px 2px;font-size:12px;color:#6b7886;text-align:center}
+#runScanner.is-scanning{animation:scanBtn 1.2s ease-in-out infinite}
+@keyframes scanSweep{to{transform:rotate(360deg)}}
+@keyframes scanBlip{from{transform:scale(0);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes scanPing{0%{transform:scale(.4);opacity:.9}100%{transform:scale(2.2);opacity:0}}
+@keyframes scanName{from{opacity:.2;transform:translateY(5px)}to{opacity:1;transform:none}}
+@keyframes scanPop{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes scanRank{from{transform:scale(0) rotate(-40deg)}to{transform:none}}
+@keyframes scanBtn{50%{box-shadow:0 0 0 4px #22ff7a44}}
+@media (prefers-reduced-motion:reduce){.scan-radar .rsweep,.scan-radar .blip:after,#runScanner.is-scanning{animation:none}.scanner-result-row.pop,.scanner-result-row.pop .scanner-rank,.scan-found.scan-done{animation:none}}
+
+
+/* ===== v131: the radar also shows inside the ITC AI and Pro AI status boxes; a moving bar when the scan has no fixed length ===== */
+.circle-ai-status.radar{padding:0!important;background:none!important;border:0!important;box-shadow:none!important}
+.circle-ai-status.radar .scan-stage{margin:0}
+.scan-bar.ind i{width:34%!important;animation:scanInd 1.15s ease-in-out infinite}
+@keyframes scanInd{0%{transform:translateX(-110%)}100%{transform:translateX(320%)}}
+@media (prefers-reduced-motion:reduce){.scan-bar.ind i{animation:none}}
+.circle-ai-status.radar .scan-info strong{white-space:normal;overflow:visible;font-size:14px;line-height:1.25}
+
+.scan-info .scan-snd{display:block;font-style:normal;font-size:11px;color:#ffb36b;line-height:1.3}
+.scan-info .scan-snd:empty{display:none}

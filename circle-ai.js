@@ -136,11 +136,18 @@
       if (scanning) scanning.last = evaluated;
       // Not the first hit: the best setup has to stay the best for CONFIRM_MS before the AI is "sure" and starts trading it.
       const now = Date.now(), top = good.filter(x => Number.isFinite(x.score)).sort(sortSetups)[0], key = top ? top.market + '|' + top.entry : null;
-      if (key !== stable.key) { stable.key = key; stable.since = now; }
+      const newTop = key !== stable.key && Boolean(key); if (key !== stable.key) { stable.key = key; stable.since = now; }
       const sure = Boolean(top) && now - stable.since >= CONFIRM_MS && now - t0 >= MIN_SCAN_MS;
       if (sure || now - t0 >= SCAN_MS) { clearInterval(scanning.timer); scanning = null; btn.textContent = label; finish(evaluated, ctx, ''); return; }
-      status.className = 'circle-ai-status';
-      status.innerHTML = `<span>${top ? `Checking ${top.market} · ${top.entry}… making sure` : `Scanning ${getMarkets().length} markets…`} ${secs}s</span><i class="scan-bar"><b style="width:${Math.min(100, top ? Math.max((now - t0) / SCAN_MS * 100, (now - stable.since) / CONFIRM_MS * 100) : (now - t0) / SCAN_MS * 100)}%"></b></i>`;
+      const pct = Math.min(100, top ? Math.max((now - t0) / SCAN_MS * 100, (now - stable.since) / CONFIRM_MS * 100) : (now - t0) / SCAN_MS * 100);
+      if (window.ITC_RADAR) {   // the circling radar; built once, then only its words and bar change
+        status.className = 'circle-ai-status radar';
+        window.ITC_RADAR.set(status, { kick: 'ITC AI · scanning ' + getMarkets().length + ' markets', name: top ? top.market + ' · ' + top.entry : 'Looking for the best setup…', sub: (top ? 'Making sure it holds · ' : '') + secs + 's', pct });
+        if (newTop) window.ITC_RADAR.blip(status);
+      } else {
+        status.className = 'circle-ai-status';
+        status.innerHTML = `<span>${top ? `Checking ${top.market} · ${top.entry}… making sure` : `Scanning ${getMarkets().length} markets…`} ${secs}s</span><i class="scan-bar"><b style="width:${pct}%"></b></i>`;
+      }
     };
     window.ITC_SOUND?.startScan?.('ai');
     step(); if (scanning) scanning.timer = setInterval(step, SCAN_STEP);

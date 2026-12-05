@@ -1,11 +1,12 @@
-const CACHE_NAME = 'itc-version127-pie';
+const CACHE_NAME = 'itc-version134-sound';
+const SOUNDS = ['./sounds/sonar.mp3', './sounds/win.mp3', './sounds/loss.mp3'];   // kept on the phone so the sonar and the win / loss sounds always play
 const APP_SHELL = [
   './', './index.html', './style.css', './itc-theme.css', './app.js', './config.js?v=9.11', './market-live.js', './charts-live.js', './signal-engine.js', './auto-signals.js', './admin-gate.js', './bot-extract.js', './bots-library.js', './deriv-trader.js', './bot-maker.js', './settings-page.js', './security.js?v=1', './security.css?v=1', './trader-ui.js', './dbot-template.js', './speedbot.js', './sniper.js?v=114', './scalper-brain.js?v=114', './quick-strategy.js', './run-panel.js', './social-links.js', './signal-link.js', './canvas-spec.js',
-  './enhancements.js', './profile.js', './deriv-account.js?v=86', './account-display.js', './real-trading.js', './bot-runner.js', './copy-trading.js', './market-hunter.js', './pro-ai.js', './theme-colors.js', './aria-knowledge.js', './aria-knowledge-2.js', './ai-itc.jpg', './ai-pro.jpg', './aria.js', './ui-polish.js', './aria.jpg', './aria-2.jpg', './aria-3.jpg', './aria-4.jpg', './aria-5.jpg', './live-feed.js', './sound.js', './circle-ai.js', './tv-params.js', './install-app.js', './signal-alerts.js', './bots-data.js', './theme.css', './theme.js', './manifest.webmanifest',
+  './enhancements.js', './scan-radar.js', './profile.js', './deriv-account.js?v=86', './account-display.js', './real-trading.js', './bot-runner.js', './copy-trading.js', './market-hunter.js', './pro-ai.js', './theme-colors.js', './aria-knowledge.js', './aria-knowledge-2.js', './ai-itc.jpg', './ai-pro.jpg', './aria.js', './ui-polish.js', './aria.jpg', './aria-2.jpg', './aria-3.jpg', './aria-4.jpg', './aria-5.jpg', './live-feed.js', './sound.js', './circle-ai.js', './tv-params.js', './install-app.js', './signal-alerts.js', './bots-data.js', './theme.css', './theme.js', './manifest.webmanifest',
   './imperium-logo.jpg', './imperium-logo.svg', './icons/itc-192.png', './icons/itc-512.png'
 ];
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL).then(() => Promise.all(SOUNDS.map(u => cache.add(u).catch(() => {}))))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', event => {
   event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key !== CACHE_NAME).map(key => caches.delete(key)))).then(() => self.clients.claim()));
@@ -24,9 +25,13 @@ self.addEventListener('fetch', event => {
     return;
   }
   if (url.origin !== self.location.origin) return;
+  if (/\/sounds\/[\w.-]+\.mp3$/.test(url.pathname)) {   // sound files never change: serve them from the phone first
+    event.respondWith(caches.match(request).then(cached => cached || fetch(request).then(res => { if (res && res.ok) { const copy = res.clone(); caches.open(CACHE_NAME).then(c => c.put(request, copy)); } return res; })));
+    return;
+  }
   // Network-first so updates show immediately; the cache is the offline fallback.
   event.respondWith(fetch(request).then(response => {
     if (response && response.ok) { const copy = response.clone(); caches.open(CACHE_NAME).then(cache => cache.put(request, copy)); }
     return response;
-  }).catch(() => caches.match(request).then(cached => cached || caches.match('./index.html'))));
+  }).catch(() => caches.match(request).then(cached => cached || (request.mode === 'navigate' ? caches.match('./index.html') : Response.error()))));   // never hand the app page to a script or sound that could not load
 });

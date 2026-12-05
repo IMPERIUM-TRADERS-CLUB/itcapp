@@ -75,34 +75,50 @@
   function rowsHtml(list) {
     return list.map((m, i) => { const eds = (m.entryDigits || []).map(x => x.digit), ed = eds.join(' · ');
       const attrs = `data-send-bot="1" data-market="${m.name}" data-symbol="${m.symbol || ''}" data-family="${m.family || ''}" data-side="${m.side || ''}" data-target="${m.target === undefined ? '' : m.target}" data-entry="${m.entry || ''}" data-entry-digits="${eds.join(',')}"`;
-      return `<div class="scanner-result-row"><span class="scanner-rank">${i + 1}</span><div class="scanner-market"><strong>${m.name}</strong><small>${m.symbol} · ${m.sample || 0} ticks checked</small><button class="use-market-button" type="button" ${attrs}>▶ Send to bot</button></div><div class="scanner-entry"><small>Trade</small><strong>${m.entry || '—'} <span class="rules-badge r${Math.min(m.rules || 1, 3)}">${m.rules || 1} rule${(m.rules || 1) > 1 ? 's' : ''} met</span></strong><span>${m.label}</span>${ed ? `<span class="entry-digits">Entry digits: <b>${ed}</b></span>` : ''}</div><div class="scanner-score"><strong>${m.score.toFixed(1)}%</strong><div><i style="width:${Math.max(0, Math.min(100, m.score))}%"></i></div><small>seen in last ${m.sample || 0} ticks</small></div></div>`; }).join('');
+      return `<div class="scanner-result-row pop" style="--i:${i}"><span class="scanner-rank">${i + 1}</span><div class="scanner-market"><strong>${m.name}</strong><small>${m.symbol} · ${m.sample || 0} ticks checked</small><button class="use-market-button" type="button" ${attrs}>▶ Send to bot</button></div><div class="scanner-entry"><small>Trade</small><strong>${m.entry || '—'} <span class="rules-badge r${Math.min(m.rules || 1, 3)}">${m.rules || 1} rule${(m.rules || 1) > 1 ? 's' : ''} met</span></strong><span>${m.label}</span>${ed ? `<span class="entry-digits">Entry digits: <b>${ed}</b></span>` : ''}</div><div class="scanner-score"><strong>${m.score.toFixed(1)}%</strong><div><i style="width:${Math.max(0, Math.min(100, m.score))}%"></i></div><small>seen in last ${m.sample || 0} ticks</small></div></div>`; }).join('');
   }
-  function stopScan(btn) { clearInterval(scanTimer); scanTimer = null; lastSig = ''; window.ITC_SOUND?.stopScan?.('smart'); if (btn) btn.textContent = '⌕ Scan markets'; }
+  function stopScan(btn) { if (scanTimer) clearTimeout(scanTimer); scanTimer = null; window.ITC_SOUND?.stopScan?.('smart'); const b = btn || $('#runScanner'); if (b) { b.textContent = '⌕ Scan markets'; b.classList.remove('is-scanning'); } }
   function showResults(ranked, note) {
     const r = $('#scannerResults'), good = topGood(ranked);
     r.innerHTML = good.length ? `<div class="scan-found">${good.length} market${good.length > 1 ? 's' : ''} qualified${note ? ' · ' + note : ''}</div>` + rowsHtml(good)
       : '<div class="scanner-empty">No market qualified right now. Try scanning again in a moment.</div>';
   }
+  // One scan = one pass through every market (the Volatility, 1-second and Jump indices), then it stops on the best 5 and leaves them still,
+  // so nothing changes under your finger while you read. Press Scan markets again for a fresh pass.
+  const SCAN_TOTAL_MS = 30000;
   function runScanner() {
     const btn = $('#runScanner'), result = $('#scannerResults');
     const family = $('#scannerContract')?.value || 'overunder', windowSize = Number($('#scannerWindow')?.value || 1000);
-    if (scanTimer) { stopScan(btn); const keep = result.querySelector('.scan-progress'); if (keep) keep.innerHTML = '<div class="scan-line"><span>Scan stopped</span><b>Press Scan markets to start again</b></div>'; return; }
-    if (!(window.ITC_MARKET_DATA?.getMarkets?.() || []).length) { result.innerHTML = '<div class="scanner-empty">Market data is not available yet. Wait a moment for the live feed and try again.</div>'; return; }
-    scanT0 = Date.now(); lastSig = ''; btn.textContent = '■ Stop scan';
-    result.innerHTML = '<div class="scan-progress live"><div class="scan-line"><span><i class="scan-dot"></i>Scanning continuously · <em id="scanClock">0:00</em></span><b id="scanCount">0 qualify now</b></div></div><div id="scanRows"></div>';
+    if (scanTimer) { stopScan(btn); result.innerHTML = '<div class="scanner-empty">Scan stopped. Press Scan markets to start a fresh pass.</div>'; return; }
+    let markets = window.ITC_MARKET_DATA?.getMarkets?.() || [];
+    if (window.ITC_AI_RULES?.marketPref?.() === '1s-only') markets = markets.filter(m => window.ITC_AI_RULES.is1s(m.name));   // only if you chose "1-second markets only" in Settings
+    if (!markets.length) { result.innerHTML = '<div class="scanner-empty">Market data is not available yet. Wait a moment for the live feed and try again.</div>'; return; }
+    const total = markets.length, found = [], pace = Math.min(2000, Math.max(400, Math.round(SCAN_TOTAL_MS / total))); let i = 0, hits = 0; scanT0 = Date.now();   // one scan takes about 30 seconds, so the sonar keeps pinging the whole way
+    btn.textContent = '■ Stop scan'; btn.classList.add('is-scanning');
+    result.innerHTML = '<div class="scan-stage"><div class="scan-radar" id="scanRadar" aria-hidden="true"><i class="rg r1"></i><i class="rg r2"></i><i class="rg r3"></i><i class="rsweep"></i><i class="rdot"></i></div><div class="scan-info"><small>Checking market</small><strong id="scanNow">…</strong><div class="scan-bar"><i id="scanBar"></i></div><span id="scanCount">0 / ' + total + ' markets · 0 qualify</span><em id="scanSnd" class="scan-snd"></em></div></div>';
     window.ITC_SOUND?.startScan?.('smart', smartViewShowing);
-    const step = () => {
-      const ranked = rankNow(family, windowSize), good = topGood(ranked), secs = Math.floor((Date.now() - scanT0) / 1000);
-      const clock = $('#scanClock'), count = $('#scanCount'), rows = $('#scanRows'); if (!rows) { stopScan(btn); return; }
-      if (clock) clock.textContent = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
-      if (count) count.textContent = `${good.length} qualify now`;
-      const sig = good.map(m => `${m.name}|${m.entry}|${m.rules}|${m.score.toFixed(1)}|${(m.entryDigits || []).map(x => x.digit).join('')}`).join(';');
-      if (sig !== lastSig) { lastSig = sig; rows.innerHTML = good.length ? rowsHtml(good) : '<div class="scanner-empty">No market qualifies right now. Still scanning…</div>'; }
+    const finish = () => {
+      stopScan(btn);
+      const good = topGood(found), secs = Math.max(1, Math.round((Date.now() - scanT0) / 1000));
+      result.innerHTML = good.length
+        ? `<div class="scan-found scan-done">Best ${good.length} signal${good.length > 1 ? 's' : ''} · ${total} markets scanned in ${secs}s</div>${rowsHtml(good)}<div class="scan-again">Scan complete. These stay as they are. Press <b>Scan markets</b> for a fresh pass.</div>`
+        : `<div class="scanner-empty">${total} markets scanned. None qualifies right now. Press Scan markets to try again in a moment.</div>`;
     };
-    step(); scanTimer = setInterval(step, SCAN_STEP);
+    const step = () => {
+      const now = $('#scanNow'), bar = $('#scanBar'), cnt = $('#scanCount'), radar = $('#scanRadar');
+      if (!now || !bar) { stopScan(btn); return; }
+      const m = markets[i]; now.textContent = m.name;
+      let res = []; try { res = window.ITC_AI_RULES?.scanMarket?.(m, family, windowSize) || []; } catch (_) { res = []; }
+      found.push(...res);
+      if (res.some(x => x.eligible === true && Number.isFinite(x.score))) { hits++; if (radar) { const ang = ((i * 137.5) % 360) * Math.PI / 180, rad = 22 + ((i * 29) % 24), p = document.createElement('b'); p.className = 'blip'; p.style.left = (50 + Math.cos(ang) * rad).toFixed(1) + '%'; p.style.top = (50 + Math.sin(ang) * rad).toFixed(1) + '%'; radar.appendChild(p); } }
+      { const sn = $('#scanSnd'), st = window.ITC_SOUND?.sonarStatus?.() || ''; if (sn) sn.textContent = st.startsWith('fallback') && Date.now() - scanT0 > 2500 ? '🔇 Sonar sound did not load (' + st.slice(10) + ')' : ''; }
+      i++; bar.style.width = (i / total * 100).toFixed(1) + '%'; cnt.textContent = i + ' / ' + total + ' markets · ' + hits + ' qualify';
+      if (i < total) scanTimer = setTimeout(step, pace); else scanTimer = setTimeout(finish, 450);
+    };
+    scanTimer = setTimeout(step, 250);
   }
-  // changing the contract type or tick sample while scanning restarts the scan with the new choice
-  ['scannerContract', 'scannerWindow'].forEach(id => $('#' + id)?.addEventListener('change', () => { if (scanTimer) { stopScan($('#runScanner')); runScanner(); } }));
+  // changing the contract type or tick sample while a scan is running cancels it; press Scan markets again to use the new choice
+  ['scannerContract', 'scannerWindow'].forEach(id => $('#' + id)?.addEventListener('change', () => { if (scanTimer) { stopScan($('#runScanner')); $('#scannerResults').innerHTML = '<div class="scanner-empty">Settings changed. Press Scan markets to scan again.</div>'; } }));
   $('#scannerResults')?.addEventListener('click', event => {
     const b = event.target.closest('[data-send-bot]'); if (!b) return;
     const eds = (b.dataset.entryDigits || '').split(',').filter(Boolean).map(Number);

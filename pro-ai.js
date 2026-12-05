@@ -55,6 +55,7 @@
   g('proCnt').checked = store.get('itc_pro_cnt_on', false); g('proCntN').value = store.get('itc_pro_cnt', 10); g('proCntRow').hidden = !g('proCnt').checked; g('proCnt').addEventListener('change', () => { g('proCntRow').hidden = !g('proCnt').checked; }); g('proMult').value = store.get('itc_pro_mult', 2); g('proMart').checked = store.get('itc_pro_mart', true);
   const INPUTS = ['proStake', 'proTP', 'proSL', 'proCnt', 'proCntN', 'proMult', 'proMart', 'proScan'];
   const status = (t, kind) => { const el = g('proAIStatus'); el.className = 'circle-ai-status' + (kind === 'ok' ? ' success' : kind === 'err' ? ' error' : ''); el.textContent = t; };
+  const radarScan = (sub) => { const el = g('proAIStatus'); if (!window.ITC_RADAR) { status('Scanning the markets… ' + sub); return; } el.className = 'circle-ai-status radar'; window.ITC_RADAR.set(el, { kick: 'Pro AI · scanning every market', name: 'Finding the highest percentage', sub, pct: null }); };
   const paint = () => {
     const n = g('proNet'); n.textContent = (S.net >= 0 ? '+' : '') + S.net.toFixed(2); n.className = S.net > 0 ? 'g' : S.net < 0 ? 'r' : '';
     g('proW').textContent = S.wins; g('proL').textContent = S.losses;
@@ -135,11 +136,11 @@
     store.set('itc_pro_stake', base); store.set('itc_pro_tp', tp); store.set('itc_pro_sl', sl); store.set('itc_pro_mart', mart); store.set('itc_pro_cnt_on', cntOn); store.set('itc_pro_cnt', limit);
     const r = { stop: false }; S.run = r; Object.assign(S, { net: 0, wins: 0, losses: 0 }); paint(); lockUi(true);
     let stake = base, inRec = false, recSd = null, mk = null, seen = 0, errors = 0, count = 0;
-    status('Scanning the markets…');
+    radarScan('Starting the scan…');
     while (!r.stop) {
       if (!mk) {
         mk = scanMain();
-        if (!mk) { status('Scanning for the market with the highest percentage… net ' + (S.net >= 0 ? '+' : '') + S.net.toFixed(2)); await sleep(400); continue; }
+        if (!mk) { radarScan('Net ' + (S.net >= 0 ? '+' : '') + S.net.toFixed(2)); await sleep(400); continue; }
         const t0 = latest(mk.symbol); seen = t0 ? t0.epoch : 0;
         status('Found ' + mk.market + ' · ' + (SETUP[mk.key] ? SETUP[mk.key].label : mk.key === 'even' ? 'Even' : 'Odd') + ' · ' + mk.share.toFixed(0) + '% of the last 1,000 ticks on the winning side (the highest found). Trading now.', 'ok');
       }

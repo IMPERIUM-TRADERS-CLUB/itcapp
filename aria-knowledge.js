@@ -751,7 +751,7 @@ window.ITC_ARIA_EXTRA = [
 "auto scan",
 "what is the scan"
 ],
-"a": "**Smart Analysis** scans the live markets using the last **1,000 ticks** and shows the strongest Over, Under, Even, Odd, Matches and Differs candidates with percentages. The percentage is how often that side appeared recently, **not a promise** for the next trade.",
+"a": "**Smart Analysis** checks **every market** (Volatility, 1-second and **Jump** indices) using the last **1,000 ticks**. Press **Scan markets** and a green **radar** sweeps through the markets one by one with the **sonar** sound, for about **30 seconds**. When it has been through them all it **stops** and shows you the **best 5** signals, and they stay exactly as they are so you can read each one in peace. Press **Scan markets** again for a fresh pass. The percentage is how often that side appeared recently, **not a promise** for the next trade.",
 "go": [
 [
 "signals",

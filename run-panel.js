@@ -48,12 +48,33 @@
     other: svg('<polygon points="12,4 20,12 12,20 4,12"/>')
   };
   const NAMES = { DIGITOVER: ['Over', 'over', 'up'], DIGITUNDER: ['Under', 'under', 'down'], DIGITEVEN: ['Even', 'even', 'up'], DIGITODD: ['Odd', 'odd', 'down'], DIGITDIFF: ['Differs', 'diff', 'down'], DIGITMATCH: ['Matches', 'match', 'up'], CALL: ['Rise', 'rise', 'up'], CALLE: ['Rise', 'rise', 'up'], PUT: ['Fall', 'fall', 'down'], PUTE: ['Fall', 'fall', 'down'], ACCU: ['Accumulator', 'accu', 'up'], MULTUP: ['Multiplier Up', 'multup', 'up'], MULTDOWN: ['Multiplier Down', 'multdown', 'down'], ONETOUCH: ['Touch', 'touch', 'up'], NOTOUCH: ['No Touch', 'notouch', 'down'], EXPIRYRANGE: ['Ends Between', 'between', 'up'], EXPIRYMISS: ['Ends Outside', 'outside', 'down'], RANGE: ['Stays Between', 'between', 'up'], UPORDOWN: ['Goes Outside', 'outside', 'down'], TICKHIGH: ['High Tick', 'hightick', 'up'], TICKLOW: ['Low Tick', 'lowtick', 'down'], RUNHIGH: ['Only Ups', 'ups', 'up'], RUNLOW: ['Only Downs', 'downs', 'down'] };
+  // Deriv-style Type cell: the market icon (candles with the index number) then the contract icon, drawn the way Deriv Bot shows them.
+  const RED = '#ff444f', TEAL = '#1aa6b7', BARC = '#85acb0';
+  const cs = d => '<svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true">' + d + '</svg>';
+  const CT = {
+    DIGITOVER: cs('<path d="M6 28L22 11" stroke="' + RED + '" stroke-width="3.6" stroke-linecap="round"/><path d="M13 4h14v14z" fill="' + RED + '"/><rect x="3" y="21.5" width="26" height="3.6" rx="1" fill="' + BARC + '"/>'),
+    DIGITUNDER: cs('<path d="M6 4L22 21" stroke="' + RED + '" stroke-width="3.6" stroke-linecap="round"/><path d="M13 28h14V14z" fill="' + RED + '"/><rect x="3" y="6.9" width="26" height="3.6" rx="1" fill="' + BARC + '"/>'),
+    DIGITEVEN: cs('<circle cx="10" cy="10" r="4.4" fill="' + TEAL + '"/><circle cx="22" cy="10" r="4.4" fill="' + TEAL + '"/><circle cx="10" cy="22" r="4.4" fill="' + TEAL + '"/><circle cx="22" cy="22" r="4.4" fill="' + TEAL + '"/>'),
+    DIGITODD: cs('<circle cx="8" cy="24" r="4.4" fill="' + RED + '"/><circle cx="16" cy="16" r="4.4" fill="' + RED + '"/><circle cx="24" cy="8" r="4.4" fill="' + RED + '"/>'),
+    DIGITMATCH: cs('<rect x="4" y="9" width="24" height="4" rx="1.5" fill="' + TEAL + '"/><rect x="4" y="19" width="24" height="4" rx="1.5" fill="' + TEAL + '"/>'),
+    DIGITDIFF: cs('<rect x="4" y="9" width="24" height="4" rx="1.5" fill="' + TEAL + '"/><rect x="4" y="19" width="24" height="4" rx="1.5" fill="' + TEAL + '"/><path d="M24 4L8 28" stroke="' + RED + '" stroke-width="3.4" stroke-linecap="round"/>')
+  };
+  const mkNum = s => { s = String(s || ''); let m;
+    if ((m = s.match(/^R_(\d+)$/))) return m[1]; if ((m = s.match(/^1HZ(\d+)V$/))) return m[1]; if ((m = s.match(/^JD(\d+)$/))) return 'J' + m[1];
+    if ((m = s.match(/^BOOM(\d+)/))) return 'B' + m[1]; if ((m = s.match(/^CRASH(\d+)/))) return 'C' + m[1]; if ((m = s.match(/^stpRNG(\d*)/))) return 'S' + (m[1] || '');
+    if (/^frx/.test(s)) return 'FX'; if (/^cry/.test(s)) return 'CR'; if (/^OTC_/.test(s)) return 'IDX'; return s ? s.slice(0, 3).toUpperCase() : '';
+  };
+  const mkIcon = sym => {
+    const n = mkNum(sym), w = Math.max(14, 7 + n.length * 5.4);
+    return '<svg viewBox="0 0 34 34" width="32" height="32" aria-hidden="true"><g stroke="' + TEAL + '" stroke-width="1.6" stroke-linecap="round"><line x1="5" y1="16" x2="5" y2="27"/><line x1="11" y1="14" x2="11" y2="31"/><line x1="17" y1="19" x2="17" y2="33"/><line x1="23" y1="12" x2="23" y2="30"/><line x1="29" y1="12" x2="29" y2="25"/></g><g fill="' + TEAL + '"><rect x="3" y="18" width="4" height="5" rx="1"/><rect x="9" y="17" width="4" height="8" rx="1"/><rect x="15" y="22" width="4" height="8" rx="1"/><rect x="21" y="15" width="4" height="10" rx="1"/><rect x="27" y="14" width="4" height="7" rx="1"/></g>' + (n ? '<rect x="1" y="1" width="' + w.toFixed(1) + '" height="11" rx="3" fill="#3e4452"/><text x="' + (1 + w / 2).toFixed(1) + '" y="9.2" text-anchor="middle" font-family="system-ui,Arial" font-size="8" font-weight="800" fill="#fff">' + n + '</text>' : '') + '</svg>';
+  };
   const info = d => {
     const t = String(d.type || '').toUpperCase(), n = NAMES[t] || [t.replace('DIGIT', '').toLowerCase().replace(/^./, c => c.toUpperCase()) || 'Trade', 'other', 'up'];
     const bar = /^DIGIT(OVER|UNDER|DIFF|MATCH)$/.test(t) && d.barrier !== undefined && d.barrier !== '' && d.barrier !== null ? String(d.barrier) : '';
-    return { name: n[0] + (bar ? ' ' + bar : ''), icon: G[n[1]], dir: n[2], bar };
+    const ct = CT[t] || '<span class="tx-g ' + n[2] + '">' + G[n[1]] + '</span>';
+    return { name: n[0] + (bar ? ' ' + bar : '') + (d.symbol ? ' · ' + d.symbol : ''), icon: G[n[1]], ct, mk: mkIcon(d.symbol), dir: n[2], bar };
   };
-  const typeHtml = i => '<div class="tx-type" title="' + i.name + '"><span class="tx-ico ' + i.dir + '">' + i.icon + '</span>' + (i.bar ? '<span class="tx-bar">' + i.bar + '</span>' : '') + '</div>';
+  const typeHtml = i => '<div class="tx-type" title="' + i.name + '"><span class="tx-mk">' + i.mk + '</span><span class="tx-ct">' + i.ct + (i.bar ? '<span class="tx-bar">' + i.bar + '</span>' : '') + '</span></div>';
   const spot = (v, id) => { if (v === undefined || v === null || v === '') return '<b class="tx-sp" data-k="' + id + '">…</b>'; const t = String(v); return '<b class="tx-sp" data-k="' + id + '">' + t.slice(0, -1) + '<u>' + t.slice(-1) + '</u></b>'; };
   const tm = t => new Date(t || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
   const setSpot = (tr, k, v) => { const el = tr.querySelector('[data-k="' + k + '"]'); if (!el) return; const t = (v === undefined || v === null || v === '') ? '-' : String(v); el.innerHTML = t === '-' ? '-' : t.slice(0, -1) + '<u>' + t.slice(-1) + '</u>'; };
