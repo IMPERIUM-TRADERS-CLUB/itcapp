@@ -256,7 +256,8 @@
     c.fillStyle = '#2a8cff'; c.beginPath(); c.ellipse(10, -1.6, 5, 2, 0, 0, Math.PI * 2); c.fill();   // cockpit
     c.restore();
   }
-  function planeLoop() { planeRaf = 0; if (active() !== 'man' || document.hidden || $('mtType').value !== 'accumulator' || !lastF) return; drawManual(lastF); }
+  let lastPlaneDraw = 0;
+  function planeLoop() { planeRaf = 0; if (active() !== 'man' || document.hidden || $('mtType').value !== 'accumulator' || !lastF) return; const nw = performance.now(); if (nw - lastPlaneDraw < 30) { planeRaf = requestAnimationFrame(planeLoop); return; } lastPlaneDraw = nw; drawManual(lastF); }   // about 30 redraws a second is plenty for the jet and keeps the phone cool
   function drawManual(f) {
     lastF = f;
     const wrap = mtCanvas.parentElement, dpr = window.devicePixelRatio || 1, W = wrap.clientWidth, H = wrap.clientHeight; if (!W || !H) return;
@@ -314,7 +315,8 @@
       // Show the live Deriv proposal ratio when available; otherwise label the offline fallback as an estimate.
       const sourceLabel = activeBarrier ? 'LIVE ' + activeBarrier.growth + '%' : quote ? 'DERIV' : 'EST.';
       mtCanvas.setAttribute('aria-label', 'Live price chart. Accumulator ' + sourceLabel.toLowerCase() + ' barriers ' + fmt(currentBand.low, f.pip) + ' to ' + fmt(currentBand.high, f.pip) + '; relative width ±' + pct.toFixed(5) + '% of the previous tick.');
-      const st = runStats(f.prices.slice(-1000), ratio), sy = H - 12; ctx.textBaseline = 'alphabetic';
+      const stKey = f.prices.length + '|' + last + '|' + ratio + '|' + symbol, st = (PL.stKey === stKey && PL.st) ? PL.st : (PL.stKey = stKey, PL.st = runStats(f.prices.slice(-1000), ratio)), sy = H - 12;   // streak stats only change when a tick lands, not on every animation frame
+       ctx.textBaseline = 'alphabetic';
       {   // big streak counter: bottom-right of the plot, in the empty space right of the tick line and above Stats (turns red with the final count when the price goes out)
         const n = out ? (st.runs[0] || 0) : st.cur, big = Math.max(36, Math.min(52, W * 0.105)), rx = pw - 10;
         ctx.save(); ctx.textAlign = 'right'; ctx.textBaseline = 'alphabetic';

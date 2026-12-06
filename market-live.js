@@ -64,7 +64,11 @@
     onTick(fn) { tickListeners.add(fn); return () => tickListeners.delete(fn); }
   };
 
+  let lastStatusKey = null;
   function setStatus(connected, message) {
+    const key = (connected ? "1" : "0") + "|" + (message || "");
+    if (key === lastStatusKey) return;   // same status as last time: nothing to repaint (was rewriting the page on every tick)
+    lastStatusKey = key;
     state.connected = connected;
     const pill = $("#marketConnectionPill");
     const dot = $("#marketConnectionDot");
@@ -196,14 +200,22 @@
       const d = getDigit(price, tick.pip_size ?? info.decimals);
       state.counts[d]++; state.totalTicks++;
       state.recentDigits.unshift(d); state.recentDigits = state.recentDigits.slice(0,60);
-      updateDigitStats();
-      updateSignalSummary();
-      updatePrimaryPrice();
-      drawAllCharts();
+      schedulePaint();
     }
     updateWatchlist(info, price, previous?.price);
-    updateDTraderPrice();
+    if (sym === symbol()) updateDTraderPrice();
     setStatus(true);
+  }
+
+  // Counting stays instant on every tick; the painting (digit bars, signal, price, charts) runs at most once per frame.
+  let paintQueued = false;
+  function schedulePaint() {
+    if (paintQueued) return;
+    paintQueued = true;
+    requestAnimationFrame(() => {
+      paintQueued = false;
+      updateDigitStats(); updateSignalSummary(); updatePrimaryPrice(); drawAllCharts();
+    });
   }
 
   function updatePrimaryPrice() {
@@ -243,9 +255,11 @@
     if (orderName) orderName.textContent = "Live public quote";
   }
 
+  const wlRows = {};
   function updateWatchlist(info, price, previous) {
     const name = Object.keys(markets).find(k => markets[k] === info);
-    const row = $$(".market-row").find(r => r.dataset.market === name);
+    let row = wlRows[name];
+    if (!row || !row.isConnected) { $$(".market-row").forEach(r => { wlRows[r.dataset.market] = r; }); row = wlRows[name]; }
     if (!row) return;
     const priceEl = $(".market-price", row);
     if (priceEl) priceEl.textContent = priceText(price);
@@ -257,7 +271,7 @@
       changeEl.classList.toggle("down", pct < 0);
     }
     const foot = $(".watchlist-foot");
-    if (foot) foot.innerHTML = '<span class="small-ring">↻</span> Live quotes from Deriv';
+    if (foot && !foot.dataset.liveSet) { foot.innerHTML = '<span class="small-ring">↻</span> Live quotes from Deriv'; foot.dataset.liveSet = '1'; }
   }
 
   function updateDigitStats() {if(window.__itcSetupBar)window.__itcSetupBar();const sd=$("#analysisSide");if(sd&&!sd.children.length&&typeof renderSide==="function")renderSide();

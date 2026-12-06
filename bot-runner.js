@@ -10,6 +10,12 @@
     itc_over: O('OVER', 1, { randomBarrier: [0, 2], recovery: { barrier: 2 } }),
     itc_over_recovery: O('OVER', 2, { recovery: { barrier: 4 }, recoveryEntry: { kind: 'streak', count: 3, test: 'above', threshold: 4 } }),
     signal_autobot: { contract: 'evenodd', side: 'EVEN', entry: { kind: 'streak', count: 3, test: 'odd', then: 'even' } },
+    // ITC Over Under Destroyer: Over 1 and Under 8 in blocks of 2 or 3 trades per side; after a loss it alternates Even, Odd, Even... until one wins, then goes back to the blocks.
+    itc_destroyer: { contract: 'overunder', side: 'OVER', barrier: 1, cycle: { seq: [{ side: 'OVER', barrier: 1 }, { side: 'UNDER', barrier: 8 }], perSide: [2, 3] }, recovery: { alternate: ['EVEN', 'ODD'] } },
+    // ITC Even Odd Destroyer: 3 Even, then 3 Odd, then 3 Even... one trade after another (martingale on a loss, no side switch).
+    itc_even_destroyer: { contract: 'evenodd', side: 'EVEN', cycle: { seq: [{ side: 'EVEN' }, { side: 'ODD' }], perSide: 3 } },
+    // ITC Echo Strike: every single trade waits for the entry digit; it buys on that tick and the very next tick is its exit (1-tick contract), then it waits for the entry digit again.
+    itc_echo: O('UNDER', 8, { entry: { kind: 'digit', digit: 9, each: true }, ui: ['side', 'digit', 'entry'] }),
     my_phoenix: O('OVER', 1, {}),
     my_over1: O('OVER', 1, { recovery: { barrier: 3 } }),
     my_under8: O('UNDER', 8, { recovery: { barrier: 7 } }),
@@ -42,7 +48,7 @@
     const m9 = d => 9 - d;
     if (ov.kind && ov.kind !== spec.contract && FIRST_SIDE[ov.kind]) {   // different market type: start clean for that type
       spec.contract = ov.kind;
-      ['recovery', 'recoveryEntry', 'randomBarrier', 'hedge'].forEach(k => { delete spec[k]; });
+      ['recovery', 'recoveryEntry', 'randomBarrier', 'hedge', 'cycle'].forEach(k => { delete spec[k]; });
       if (spec.entry && spec.entry.kind !== 'digit') delete spec.entry;
       spec.side = ov.side && SIDE_KIND[ov.side] === ov.kind ? ov.side : FIRST_SIDE[ov.kind];
       spec.duration = ov.kind === 'risefall' ? 5 : 1;
@@ -50,7 +56,7 @@
       if (Number.isFinite(ov.digit) && (ov.kind === 'overunder' || ov.kind === 'matchesdiffers')) spec.barrier = ov.kind === 'overunder' ? (spec.side === 'UNDER' ? Math.max(1, Math.min(9, ov.digit)) : Math.max(0, Math.min(8, ov.digit))) : Math.max(0, Math.min(9, ov.digit));   // the prediction digit you picked, not the default
       return;
     }
-    if (ov.side && SIDE_KIND[ov.side] === spec.contract && ov.side !== spec.side) {   // same type, other side (Over <-> Under, Even <-> Odd): mirror the bot's digits
+    if (!spec.cycle && ov.side && SIDE_KIND[ov.side] === spec.contract && ov.side !== spec.side) {   // same type, other side (Over <-> Under, Even <-> Odd): mirror the bot's digits
       if (MIRROR[ov.side] === spec.side) {
         if (Number.isFinite(spec.barrier)) spec.barrier = m9(spec.barrier);
         if (Array.isArray(spec.randomBarrier)) spec.randomBarrier = [m9(spec.randomBarrier[1]), m9(spec.randomBarrier[0])];
@@ -114,8 +120,12 @@
       const kind = /^Take profit/.test(why) ? 'win' : /^Stop loss/.test(why) ? 'loss' : (/^Consecutive losses/.test(why) ? 'loss' : '');
       if (kind && window.ITC_BOTMSG) window.ITC_BOTMSG.show({ kind, why, profit: st.profit, bot: o.name || '' });
     };
+    const blockLen = c => { const a = c.perSide; return Array.isArray(a) ? a[Math.floor(Math.random() * a.length)] : (Number(a) || 2); };
     const pick = () => {
       const sp = st.spec, rec = st.recovering && sp.recovery;
+      st.pickedRec = Boolean(rec);
+      if (rec && Array.isArray(sp.recovery.alternate)) { const a = sp.recovery.alternate; return { side: a[(st.recIdx || 0) % a.length], barrier: undefined }; }
+      if (sp.cycle) { if (st.blockLen == null) { st.cycSide = 0; st.cycN = 0; st.blockLen = blockLen(sp.cycle); } const c = sp.cycle.seq[st.cycSide === 0 ? 0 : 1]; return { side: c.side, barrier: c.barrier }; }
       let b = rec && sp.recovery.barrier !== undefined ? sp.recovery.barrier : sp.barrier;
       if (!rec && sp.randomBarrier) b = sp.randomBarrier[0] + Math.floor(Math.random() * (sp.randomBarrier[1] - sp.randomBarrier[0] + 1));
       const side = rec && sp.recovery.side ? sp.recovery.side : sp.side;
@@ -134,7 +144,7 @@
       if (st.busy) return false;
       if (st.slowSkip > 0 && window.ITC_SPEED && window.ITC_SPEED() === 'slow') { st.slowSkip--; return false; }
       const sp = st.spec, e = st.recovering ? (sp.recoveryEntry || null) : (sp.entry || null);
-      if (e && e.kind === 'digit' && !st.recovering) {
+      if (e && e.kind === 'digit' && !st.recovering && !e.each) {
         // Entry digit is a one-time trigger: the moment it appears the bot starts trading and keeps trading.
         if (!st.entered) { if (st.digits[st.digits.length - 1] !== e.digit) return false; st.entered = true; log('Entry digit ' + e.digit + ' appeared. Trading now.', 'LIVE'); }
       } else if (!entryOk(e, st.digits)) return false;
@@ -143,7 +153,7 @@
       try {
         // Only Ups / Only Downs: both contracts (5 ticks) are bought together right after a tick; the round ends when both have finished.
         const runSides = sp.contract === 'runs' ? (sp.hedge ? ['RUNHIGH', 'RUNLOW'] : [sp.side]) : null, runDur = Math.max(2, Math.min(5, Math.floor(sp.duration) || 5));
-        const params = { symbol: sym, contract_type: CT[side], amount: st.stake, duration: sp.duration || 1, barrier: sp.contract === 'evenodd' || sp.contract === 'risefall' ? undefined : barrier };
+        const params = { symbol: sym, contract_type: CT[side], amount: st.stake, duration: sp.duration || 1, barrier: sp.contract === 'evenodd' || sp.contract === 'risefall' || side === 'EVEN' || side === 'ODD' ? undefined : barrier };
         const settled = runSides ? await Promise.allSettled(runSides.map(ct => T.trade({ symbol: sym, contract_type: ct, amount: st.stake, duration: runDur }))) : await Promise.allSettled(Array.from({ length: bulkN }, () => T.trade(params)));
         const placed = settled.filter(x => x.status === 'fulfilled').map(x => x.value);
         if (!placed.length) throw settled[0].reason;
@@ -152,7 +162,9 @@
         if (st.stopped) { log('Late result after stop: ' + (won ? 'WIN ' : 'LOSS ') + runProfit.toFixed(2) + ' · ' + mname(sym) + ' (this trade was already open when the run ended)', won ? 'WON' : 'LOST'); o.onResult && o.onResult(results[0], st); st.open = Math.max(0, (st.open || 1) - 1); return true; }
         if (won) st.estWin = Math.max(runProfit, st.estWin || 0);
         st.n++; st.profit += runProfit;
-        log((won ? 'WIN ' : 'LOSS ') + runProfit.toFixed(2) + ' · ' + mname(sym) + ' · ' + (runSides ? (runSides.length > 1 ? 'Only Ups + Only Downs · ' + runDur + ' ticks' : (runSides[0] === 'RUNHIGH' ? 'Only Ups' : 'Only Downs')) : side + (sp.contract === 'evenodd' || sp.contract === 'risefall' ? '' : ' ' + barrier)) + (bulkN > 1 ? ' · bulk ' + placed.length + '/' + bulkN : '') + ' · stake ' + st.stake.toFixed(2) + ' · total ' + st.profit.toFixed(2) + ' · run ' + st.n, won ? 'WON' : 'LOST');
+        log((won ? 'WIN ' : 'LOSS ') + runProfit.toFixed(2) + ' · ' + mname(sym) + ' · ' + (runSides ? (runSides.length > 1 ? 'Only Ups + Only Downs · ' + runDur + ' ticks' : (runSides[0] === 'RUNHIGH' ? 'Only Ups' : 'Only Downs')) : side + (sp.contract === 'evenodd' || sp.contract === 'risefall' || side === 'EVEN' || side === 'ODD' ? '' : ' ' + barrier)) + (bulkN > 1 ? ' · bulk ' + placed.length + '/' + bulkN : '') + ' · stake ' + st.stake.toFixed(2) + ' · total ' + st.profit.toFixed(2) + ' · run ' + st.n, won ? 'WON' : 'LOST');
+        if (st.pickedRec && sp.recovery && Array.isArray(sp.recovery.alternate)) st.recIdx = won ? 0 : (st.recIdx || 0) + 1;   // Even, Odd, Even... until a win
+        else if (sp.cycle) { st.cycN = (st.cycN || 0) + 1; if (st.cycN >= st.blockLen) { st.cycSide = st.cycSide === 0 ? 1 : 0; st.cycN = 0; st.blockLen = blockLen(sp.cycle); } if (!won) st.recIdx = 0; }
         if (won) { st.stake = st.base; st.recovering = false; st.lossRun = 0; } else { st.lossRun++; st.stake = Math.round(st.stake * st.mult * 100) / 100; st.recovering = Boolean(sp.recovery) || st.recovering; }
         o.onResult && o.onResult(results[0], st);
         if (st.tp && st.profit >= st.tp) return finish('Take profit reached'), true;
@@ -170,7 +182,7 @@
       A.subscribe({ ticks: sym, subscribe: 1 }, m => { onTick(m); return st.stopped; });
     }
     catch (e) { run = null; if (window.ITC_LOCK) window.ITC_LOCK.release('Bot Runner'); return { error: e.message || String(e) }; }
-    const desc = spec.contract === 'runs' ? 'Only Ups / Downs' : spec.side + (spec.contract === 'overunder' || spec.contract === 'matchesdiffers' ? ' ' + (spec.randomBarrier ? spec.randomBarrier[0] + '-' + spec.randomBarrier[1] : spec.barrier) + (spec.recovery && spec.recovery.barrier !== undefined ? ' (recovery ' + spec.recovery.barrier + ')' : '') : '');
+    const desc = spec.cycle ? spec.cycle.seq.map(c => c.side + (c.barrier !== undefined ? ' ' + c.barrier : '')).join(' / ') + ' in blocks of ' + (Array.isArray(spec.cycle.perSide) ? spec.cycle.perSide.join(' or ') : spec.cycle.perSide) + (spec.recovery && spec.recovery.alternate ? ' (recovery Even / Odd alternating)' : '') : spec.contract === 'runs' ? 'Only Ups / Downs' : spec.side + (spec.contract === 'overunder' || spec.contract === 'matchesdiffers' ? ' ' + (spec.randomBarrier ? spec.randomBarrier[0] + '-' + spec.randomBarrier[1] : spec.barrier) + (spec.recovery && spec.recovery.barrier !== undefined ? ' (recovery ' + spec.recovery.barrier + ')' : '') : '');
     log('Running ' + (o.name || o.botId) + ' on ' + sym + ' · ' + desc + ' with ' + (A.getStatus().account.account_type === 'real' ? 'REAL account' : 'DEMO account') + ' · stake ' + st.base + ' · take profit ' + (st.tp || 'off') + ' · stop loss ' + (st.sl || 'off'), 'LIVE');
     return { ok: true };
   }
