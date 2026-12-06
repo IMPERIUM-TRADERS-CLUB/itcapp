@@ -20,6 +20,11 @@
   };
   const KIND = { 'Even / Odd': 'evenodd', 'Over / Under': 'overunder', 'Rise / Fall': 'risefall', 'Matches / Differs': 'matchesdiffers' };
   const CT = { OVER: 'DIGITOVER', UNDER: 'DIGITUNDER', EVEN: 'DIGITEVEN', ODD: 'DIGITODD', MATCH: 'DIGITMATCH', DIFFER: 'DIGITDIFF', RISE: 'CALL', FALL: 'PUT' };
+  // Full market name for the journal, e.g. 1HZ100V -> Volatility 100 (1s) Index
+  const mname = s => { s = String(s || ''); let m;
+    if ((m = s.match(/^1HZ(\d+)V$/))) return 'Volatility ' + m[1] + ' (1s) Index'; if ((m = s.match(/^R_(\d+)$/))) return 'Volatility ' + m[1] + ' Index';
+    if ((m = s.match(/^JD(\d+)$/))) return 'Jump ' + m[1] + ' Index'; if ((m = s.match(/^BOOM(\d+)N?$/))) return 'Boom ' + m[1] + ' Index'; if ((m = s.match(/^CRASH(\d+)N?$/))) return 'Crash ' + m[1] + ' Index';
+    if ((m = s.match(/^stpRNG(\d*)$/))) return 'Step ' + (m[1] ? m[1] + ' ' : '') + 'Index'; return s; };
   const custom = {};
   let run = null;
 
@@ -124,7 +129,10 @@
       if (st.paused) return false;   // paused: no new trades; a contract that is already open still finishes
       // Fast (Run bar switch): a 1-tick trade goes in on every tick without waiting for the previous one to settle (up to 3 open at once).
       // Slow: one trade at a time; the next one waits until the last has finished and a new tick arrives (the new digit may repeat the old one).
-      { const sp0 = st.spec, fast0 = !(window.ITC_SPEED && window.ITC_SPEED() === 'slow'), can = fast0 && sp0.contract !== 'runs' && !(Number(sp0.duration) > 1) && bulkN === 1; if (st.busy && !(can && (st.open || 0) < 3)) return false; }
+      // Bot Builder bots trade ONE contract at a time, whatever the Fast/Slow switch says: the next trade starts only after the last one has finished.
+      // (Only SpeedBot and the Bulk Trader bot place several trades at once.) Fast takes the very next tick; Slow lets one tick pass first.
+      if (st.busy) return false;
+      if (st.slowSkip > 0 && window.ITC_SPEED && window.ITC_SPEED() === 'slow') { st.slowSkip--; return false; }
       const sp = st.spec, e = st.recovering ? (sp.recoveryEntry || null) : (sp.entry || null);
       if (e && e.kind === 'digit' && !st.recovering) {
         // Entry digit is a one-time trigger: the moment it appears the bot starts trading and keeps trading.
@@ -141,15 +149,17 @@
         if (!placed.length) throw settled[0].reason;
         const results = await Promise.all(placed.map(c => c.settled));
         const runProfit = results.reduce((s, x) => s + x.profit, 0), won = runProfit > 0;
+        if (st.stopped) { log('Late result after stop: ' + (won ? 'WIN ' : 'LOSS ') + runProfit.toFixed(2) + ' · ' + mname(sym) + ' (this trade was already open when the run ended)', won ? 'WON' : 'LOST'); o.onResult && o.onResult(results[0], st); st.open = Math.max(0, (st.open || 1) - 1); return true; }
+        if (won) st.estWin = Math.max(runProfit, st.estWin || 0);
         st.n++; st.profit += runProfit;
-        log((won ? 'WIN ' : 'LOSS ') + runProfit.toFixed(2) + ' · ' + (runSides ? (runSides.length > 1 ? 'Only Ups + Only Downs · ' + runDur + ' ticks' : (runSides[0] === 'RUNHIGH' ? 'Only Ups' : 'Only Downs')) : side + (sp.contract === 'evenodd' || sp.contract === 'risefall' ? '' : ' ' + barrier)) + (bulkN > 1 ? ' · bulk ' + placed.length + '/' + bulkN : '') + ' · stake ' + st.stake.toFixed(2) + ' · total ' + st.profit.toFixed(2) + ' · run ' + st.n, won ? 'WON' : 'LOST');
+        log((won ? 'WIN ' : 'LOSS ') + runProfit.toFixed(2) + ' · ' + mname(sym) + ' · ' + (runSides ? (runSides.length > 1 ? 'Only Ups + Only Downs · ' + runDur + ' ticks' : (runSides[0] === 'RUNHIGH' ? 'Only Ups' : 'Only Downs')) : side + (sp.contract === 'evenodd' || sp.contract === 'risefall' ? '' : ' ' + barrier)) + (bulkN > 1 ? ' · bulk ' + placed.length + '/' + bulkN : '') + ' · stake ' + st.stake.toFixed(2) + ' · total ' + st.profit.toFixed(2) + ' · run ' + st.n, won ? 'WON' : 'LOST');
         if (won) { st.stake = st.base; st.recovering = false; st.lossRun = 0; } else { st.lossRun++; st.stake = Math.round(st.stake * st.mult * 100) / 100; st.recovering = Boolean(sp.recovery) || st.recovering; }
         o.onResult && o.onResult(results[0], st);
         if (st.tp && st.profit >= st.tp) return finish('Take profit reached'), true;
         if (st.sl && st.profit <= -st.sl) return finish('Stop loss reached'), true;
         if (sp.contract !== 'runs' && st.maxLosses > 0 && st.lossRun >= st.maxLosses) return finish('Consecutive losses limit reached (' + st.maxLosses + ' in a row)'), true;
       } catch (err) { log('Error: ' + (err.message || err), 'ERROR'); finish('Stopped on error'); return true; }
-      st.open = Math.max(0, (st.open || 1) - 1); st.busy = st.open > 0; return false;
+      st.open = Math.max(0, (st.open || 1) - 1); st.busy = st.open > 0; st.slowSkip = 1; return false;
     }
     { const g = window.ITC_LOCK && window.ITC_LOCK.acquire('Bot Runner'); if (g && !g.ok) return { error: g.by + ' is running. Stop it first: only one bot can trade at a time.' }; }
     st.haltFn = e => finish('Stopped: ' + ((e.detail && e.detail.message) || 'trading halted.'));   // low balance or wrong account: stop and stay stopped

@@ -960,7 +960,7 @@
     const prev = keep || sel.value; sel.innerHTML = list.map(([v, t]) => `<option value="${v}">${t}</option>`).join('');
     if (list.some(([v]) => v === prev)) sel.value = prev;
     try { fillDuration(); applyForceSide(); } catch (_) {}
-    const dg = document.querySelector('#botExtras [data-x="digit"]'); if (dg) { const showDg = DIGIT_TYPES.includes($('#contractSelect').value); dg.classList.toggle('hidden', !showDg); if (showDg) $('#botExtras')?.classList.remove('hidden'); }
+    const dg = document.querySelector('#parametersForm [data-x="digit"]'); if (dg) { const showDg = DIGIT_TYPES.includes($('#contractSelect').value); dg.classList.toggle('hidden', !showDg); if (showDg) $('#botExtras')?.classList.remove('hidden'); }
   }
   function currentUi() {
     const R = window.ITC_RUNNER; if (!R) return [];
@@ -977,7 +977,7 @@
     box.classList.toggle('hidden', !ui.some(k => ['side', 'digit', 'entry'].includes(k)));
     ['side', 'digit', 'entry', 'bulk', 'bulkn'].forEach(k => { const el = document.querySelector(`#parametersForm [data-x="${k}"]`); if (el) el.classList.toggle('hidden', !(ui.includes(k) || (k === 'bulkn' && ui.includes('bulk')))); });
     applyForceSide();
-    try { const dg0 = document.querySelector('#botExtras [data-x="digit"]'); if (dg0 && DIGIT_TYPES.includes($('#contractSelect').value)) { dg0.classList.remove('hidden'); box.classList.remove('hidden'); } } catch (_) {}
+    try { const dg0 = document.querySelector('#parametersForm [data-x="digit"]'); if (dg0 && DIGIT_TYPES.includes($('#contractSelect').value)) { dg0.classList.remove('hidden'); box.classList.remove('hidden'); } } catch (_) {}
     if (!spec || !ui.length) return;
     fillSides(spec.side);
     if (spec.barrier !== undefined && spec.barrier !== null) $('#xDigit').value = String(spec.barrier);

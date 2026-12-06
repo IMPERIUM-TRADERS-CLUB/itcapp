@@ -214,8 +214,33 @@
     fitContent();
   }
   // Trade parameters stays open; Before purchase, Sell conditions and After purchase start collapsed. Tap a collapsed block to open it.
+  // "Run once at start" inside Trade parameters: the five settings people edit come first (Initial Stake, Target Profit,
+  // Stop Loss, Prediction, Consecutive Loss Limit); every other variable (Stake, Consecutive Losses, Multiplier...) is
+  // folded away and opens with a tap.
+  const START_ORDER = { 'initial stake': 0, 'target profit': 1, 'take profit': 1, 'stop loss': 2, 'prediction': 3, 'consecutive loss limit': 4 };
+  function tidyStartBlocks() {
+    const ws = blocklyWorkspace; if (!ws || !window.Blockly) return;
+    ws.getTopBlocks(false).filter(b => b.type === 'trade_definition').forEach(td => {
+      const inp = td.getInput && td.getInput('INITIALIZATION'); if (!inp || !inp.connection) return;
+      const chain = []; let b = inp.connection.targetBlock(); while (b) { chain.push(b); b = b.getNextBlock(); }
+      if (!chain.length) return;
+      const nameOf = x => { try { const f = x.getField('VAR'); let n = String((f && (f.getText ? f.getText() : f.getValue())) || '').trim().toLowerCase(); if (!(n in START_ORDER) && n) n = n.replace(/^var_/, '').replace(/_/g, ' '); return n; } catch (_) { return ''; } };
+      const rank = x => (nameOf(x) in START_ORDER ? START_ORDER[nameOf(x)] : 99);
+      const sorted = chain.map((x, i) => ({ x, i, r: rank(x) })).sort((a, c) => a.r - c.r || a.i - c.i).map(o => o.x);
+      if (sorted.some((x, i) => x !== chain[i])) {
+        Blockly.Events.disable();
+        try {
+          for (let i = chain.length - 1; i >= 0; i--) chain[i].unplug(false);
+          inp.connection.connect(sorted[0].previousConnection);
+          for (let i = 1; i < sorted.length; i++) sorted[i - 1].nextConnection.connect(sorted[i].previousConnection);
+        } finally { Blockly.Events.enable(); }
+      }
+      sorted.forEach(x => { const want = rank(x) === 99; if (x.isCollapsed() !== want) x.setCollapsed(want); });
+    });
+  }
   function collapseSections() {
     if (!blocklyWorkspace) return;
+    try { tidyStartBlocks(); } catch (e) { console.warn('ITC: could not tidy the start blocks', e); }
     try {
       blocklyWorkspace.getTopBlocks(false).forEach(b => {
         if (b.type === 'trade_definition') { if (b.isCollapsed()) b.setCollapsed(false); }

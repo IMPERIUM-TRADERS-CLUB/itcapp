@@ -1822,3 +1822,15 @@ body.itc-account-authorized .account-balance-widget .balance-mode-arrow{display:
 body.itc-account-authorized .account-balance-widget .balance-mode-arrow svg{width:16px;height:16px}
 body.itc-account-authorized .account-balance-widget.real-mode .balance-mode-arrow{border-top-color:#5a3a26!important;color:#ffc39a}
 body.itc-account-authorized .account-balance-widget small#headerBalanceNote{display:none}
+
+/* Trade parameters: Stake, Take profit, Stop loss, Prediction, Consecutive losses first; everything else folds away */
+#parametersForm .pp-field{margin:0}
+#parametersForm .more-params{margin:14px 0 4px;border:1px solid var(--line,rgba(128,128,128,.28));border-radius:12px;overflow:hidden}
+#parametersForm .more-params>summary{cursor:pointer;list-style:none;padding:12px 14px;font-weight:700;display:flex;align-items:center;justify-content:space-between}
+#parametersForm .more-params>summary::-webkit-details-marker{display:none}
+#parametersForm .more-params>summary::after{content:"";width:9px;height:9px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin-right:4px;transition:transform .2s}
+#parametersForm .more-params[open]>summary::after{transform:rotate(-135deg)}
+#parametersForm .more-params .more-body{padding:4px 14px 14px}
+
+.fb-settings .fb-more{margin-top:12px;border:1px solid var(--line,rgba(128,128,128,.28));border-radius:12px;padding:0 14px 12px}
+.fb-settings .fb-more>summary{cursor:pointer;padding:12px 0;font-weight:700}

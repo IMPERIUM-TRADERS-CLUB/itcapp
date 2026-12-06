@@ -444,7 +444,9 @@
     if (isList) return [fmt(lead || pick(LIST_LEADS)), fmt(body + (outro ? '\n' + outro : ''))];
     return [fmt((lead ? lead + ' ' : '') + rows[0]), fmt(rows.slice(1).join('\n') + (outro ? '\n' + outro : ''))].filter(x => x !== '');
   }
+  let swLead = null;   // one short greeting line (only ever after a greeting in another language), followed by the normal English answer
   async function say(parts, go, nextIds, open) {
+    if (swLead && parts.length) { parts = parts.slice(); parts[0] = fmt(swLead) + parts[0]; } swLead = null;
     await wait(PAUSE_MIN + Math.random() * (PAUSE_MAX - PAUSE_MIN));   // nothing shown yet: she has not "seen" it
     for (let i = 0; i < parts.length; i++) {
       const plain = parts[i].replace(/<[^>]+>/g, '');
@@ -532,7 +534,13 @@
   async function ask(text, entry) {
     if (busy) return; const q = String(text || '').trim(); if (!q) return;
     add('me', esc(q)); input.value = ''; setBusy(true);
-    const n = norm(q).trim(); const pending = offer; offer = null;
+    let qe = q; swLead = null;   // qe = the question in the English wording her topics know (aria-swahili.js reads other-language questions quietly)
+    if (!entry && window.ITC_ARIA_SW) { try { const s = window.ITC_ARIA_SW.read(q); if (s) {
+      if (s.kind === 'greet') { await say1(s.swReply + ' ' + pick(['How can I help you today?', 'What can I do for you?', 'I\u2019m ' + NAME + ', your ITC assistant. What would you like to know?']), null, START, true); return; }
+      if (s.kind === 'thanks') { await say1(s.swReply + ' ' + pick(['Anything else I can help with?', 'Is there anything else you\u2019d like to know?']), null, START); return; }
+      if (s.kind === 'bye') { await say1(s.swReply + ' ' + pick(['Come back any time you have a question.', 'I\u2019m here whenever you need me.']), null, START); return; }
+      if (s.text) qe = s.text; swLead = s.swReply || null; } } catch (_) {} }
+    const n = norm(qe).trim(); const pending = offer; offer = null;
     if (!entry && pending) {
       if (pending.digitFor) { const dm = /^\D*([0-9])\D*$/.exec(digitsIn(n)); if (dm) { await scanReply([{ k: pending.digitFor, d: Number(dm[1]) }]); return; } }
       else if (YES.test(n)) {
@@ -544,6 +552,7 @@
       const h = human(n);
       if (h) { if (!h.keep) lastEntry = null; if (h.open) setTimeout(() => open_(h.open), 3500); await say1(h.text, h.go, h.next || START); return; }
     }
+    if (!entry && window.ITC_ARIA_SKILLS) { let k = null; try { k = await window.ITC_ARIA_SKILLS.handle(qe); } catch (_) {} if (k) { if (k.open) setTimeout(() => open_(k.open), 3000); await say1(k.text, k.go, k.next || START); return; } }
     if (!entry) { const rs = resultsIntent(n); if (rs) { const r = window.ITC_EA_STATS ? window.ITC_EA_STATS(rs) : null; await say1(r ? r.text + (r.empty ? '' : '\nOpen **Tools** on the ITC EA for every trade, the backtest and the market ranking.') : 'Open the ITC EA once and I will start keeping track of your trades.', [['sniper', 'Open ITC EA']], START); return; } }
     const sc = !entry && parseScan(n);
     if (sc) { await scanReply(sc); return; }
@@ -552,7 +561,7 @@
     }
     const nd = !entry && needsDigit(n);
     if (nd) { offer = { digitFor: nd }; await say1(pick(['Sure! 😊 Which digit would you like for ' + LABELS[nd] + '?', 'Happy to check! Which ' + LABELS[nd] + ' digit are you thinking of?']) + (nd === 'OVER' ? ' (any from 0 to 8)' : nd === 'UNDER' ? ' (any from 1 to 9)' : ' (0 to 9)'), null, ['best_all', 'best_eo', 'best_ou']); return; }
-    const e = entry || match(q);
+    const e = entry || match(qe);
     if (e) {
       lastEntry = e; const parts = e.live ? [fmt(liveReport(e.live))] : compose(e);
       if (!e.live && e.next && e.next.length && Math.random() < 0.7 && !/\?\s*$/.test(parts[parts.length - 1].replace(/<[^>]+>/g, ''))) {   // keep the chat two-way: she offers the next topic as a question
