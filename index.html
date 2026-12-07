@@ -14,6 +14,7 @@
   <title>Imperium Traders Club</title>
   <link rel="stylesheet" href="style.css?v=9.37">
   <link rel="stylesheet" href="itc-theme.css?v=123">
+  <link rel="stylesheet" href="competition.css?v=2">
   <script>try{if(localStorage.getItem("itc_pass_hash"))document.documentElement.classList.add("itc-locked")}catch(e){}</script>
   <link rel="stylesheet" href="security.css?v=1">
   <link rel="stylesheet" href="theme.css?v=11">
@@ -387,7 +388,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         <div class="page-heading"><div class="eyebrow"><span class="eyebrow-line"></span> MARKET OBSERVATIONS</div><h1>Analysis <span>Tool.</span></h1><p>Explore live tick statistics and recent observations. Signal alerts have their own tab.</p></div>
 
 
-        <article class="panel analysis-bot-launcher"><div class="analysis-bot-launcher-copy"><div class="panel-overline">QUICK EXECUTION PANEL</div><h2>Run a loaded bot</h2><p>Choose a bot already loaded in Bot Builder, then start its live run without leaving Analysis Tool.</p></div><div class="analysis-bot-controls"><label for="analysisBotSelect">Loaded bot</label><select id="analysisBotSelect" class="dark-select"><option value="itc_diff">ITC Differs Smart Cycle</option><option value="itc_under">ITC Under Shield</option><option value="itc_over">ITC Over Shield</option><option value="itc_over_recovery">ITC Over Recovery Sniper</option><option value="signal_autobot">Signal Autobot Even Odd</option><option value="my_normal">ITC Normal Bot</option><option value="my_over1">ITC Over 1 Recovery 3</option><option value="my_under8">ITC Under 8 Recovery 7</option><option value="my_evenodd">ITC Even Odd Bot</option><option value="my_entry">ITC Entry Digit Bot</option></select><button class="button primary" id="analysisRunBot">▶ Run bot</button><button class="button secondary" id="analysisEditBot">Edit parameters</button></div><p class="form-footnote">Runs a local simulation and logs the selected bot. It does not place live Deriv orders.</p></article>
+        <article class="panel analysis-bot-launcher"><div class="analysis-bot-launcher-copy"><div class="panel-overline">QUICK EXECUTION PANEL</div><h2>Run a loaded bot</h2><p>Choose a bot already loaded in Bot Builder, then start its live run without leaving Analysis Tool.</p></div><div class="analysis-bot-controls"><label for="analysisBotSelect">Loaded bot</label><select id="analysisBotSelect" class="dark-select"><option value="itc_diff">ITC Ghost Cycle</option><option value="itc_under">ITC Under Shield</option><option value="itc_over">ITC Over Shield</option><option value="itc_over_recovery">ITC Over Recovery Sniper</option><option value="signal_autobot">ITC Signal Hawk</option><option value="my_normal">ITC Normal Bot</option><option value="my_over1">ITC Rocket Rebound</option><option value="my_under8">ITC Meteor Drop</option><option value="my_evenodd">ITC Pulse Shift</option><option value="my_entry">ITC Crosshair</option></select><button class="button primary" id="analysisRunBot">▶ Run bot</button><button class="button secondary" id="analysisEditBot">Edit parameters</button></div><p class="form-footnote">Runs a local simulation and logs the selected bot. It does not place live Deriv orders.</p></article>
         <article class="panel scanner-panel"><div class="panel-heading"><div><div class="panel-overline">MARKET COMPARISON</div><h2>Smart Scanner</h2><p class="muted-text">Compare recent digit patterns across available synthetic markets.</p></div><span class="template-tag">OBSERVATION-BASED</span></div>
           <div class="scanner-controls"><div><label for="scannerContract">Contract type</label><select id="scannerContract" class="dark-select"><option value="overunder" selected>Over / Under</option><option value="evenodd">Even / Odd</option><option value="matches">Matches</option><option value="differs">Differs</option></select></div><div class="scan-auto-hidden"><label for="scannerSide">Over / Under side</label><select id="scannerSide" class="dark-select"><option value="over">Over</option><option value="under">Under</option></select></div><div class="scan-auto-hidden"><label for="scannerTarget">Entry digit / threshold</label><select id="scannerTarget" class="dark-select"><option value="0">0</option><option value="1" selected>1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option></select></div><div><label for="scannerWindow">Ticks to compare</label><select id="scannerWindow" class="dark-select"><option value="100">100 ticks</option><option value="500">500 ticks</option><option value="1000" selected>1,000 ticks</option></select></div><div><label for="scannerMarkets">Markets</label><select id="scannerMarkets" class="dark-select"><option value="1s-first">1s volatilities first</option><option value="1s-only">1s volatilities only</option><option value="all">All markets</option></select></div><button class="button primary" id="runScanner">⌕ Scan markets</button></div>
           <div id="scannerResults" class="scanner-results"><div class="scanner-empty">Choose a contract and press <strong>Scan markets</strong>. The scanner needs enough observed ticks to compare markets.</div></div><p class="form-footnote">The scanner ranks recent historical observations only. It cannot know the next digit or guarantee the best trade. No market is recommended until data is available.</p>
@@ -543,6 +544,8 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
 
       <section class="page" id="page-copytrading">
         <div class="page-heading"><div class="eyebrow"><span class="eyebrow-line"></span> COPY TRADING</div><h1>Copy <span>Trading.</span></h1><p>Mirror your trades to your own real account and to your clients' accounts.</p></div>
+        <div class="cp-seg" role="tablist" aria-label="Copy Trading sections"><button type="button" class="cp-seg-btn on" data-cp-tab="copy" role="tab" aria-selected="true">⧉ Copy Trading</button><button type="button" class="cp-seg-btn" data-cp-tab="comp" role="tab" aria-selected="false">🏆 Competition</button></div>
+        <div id="cpTabCopy">
         <article class="panel cp-card">
           <div class="cp-row"><div><h2>Demo → Real</h2><p class="muted-text" id="cpMirrorNote">Log in with Deriv to use this.</p></div>
           <label class="cp-switch" aria-label="Demo to Real"><input type="checkbox" id="cpMirror"><span></span></label></div>
@@ -556,6 +559,8 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
           <div id="cpList" class="cp-list"></div>
         </article>
         <article class="panel cp-card"><h2>Copy log</h2><div id="cpLog" class="cp-log"><div class="muted-text">No copied trades yet.</div></div></article>
+        </div>
+        <div id="cpTabComp" hidden><div id="compMount"></div></div>
       </section>
 
       <section class="page" id="page-help">
@@ -638,22 +643,23 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
   <script src="market-live.js?v=116"></script>
   <script src="charts-live.js?v=8.9"></script>
   <script src="https://unpkg.com/blockly@12.3.1/blockly.min.js"></script>
-  <script src="bots-data.js?v=119"></script>
-  <script src="app.js?v=126"></script>
+  <script src="bots-data.js?v=120"></script>
+  <script src="app.js?v=127"></script>
   <script src="deriv-account.js?v=86"></script>
   <script src="account-display.js?v=7.9"></script>
   <script src="real-trading.js?v=9.44"></script>
-  <script src="bot-runner.js?v=126"></script>
+  <script src="bot-runner.js?v=127"></script>
   <script src="copy-trading.js?v=7.8"></script>
+  <script src="competition.js?v=2"></script>
   <script src="market-hunter.js?v=9.68"></script>
   <script src="sound.js?v=9.14"></script>
   <script src="enhancements.js?v=13"></script>
   <script src="scan-radar.js?v=1"></script>
   <script src="circle-ai.js?v=9.65"></script>
-  <script src="pro-ai.js?v=1.9"></script>
+  <script src="pro-ai.js?v=2.0"></script>
   <script src="aria-knowledge.js?v=132"></script>
   <script src="aria-knowledge-2.js?v=3"></script>
-  <script src="aria-knowledge-3.js?v=1"></script>
+  <script src="aria-knowledge-3.js?v=6"></script>
   <script src="aria-swahili.js?v=1"></script>
   <script src="aria-skills.js?v=1"></script>
   <script src="aria.js?v=125"></script>
@@ -663,6 +669,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
   <script src="speedbot.js?v=9.10"></script>
   <script src="quick-strategy.js?v=9.23"></script>
   <script src="run-panel.js?v=9.32"></script>
+  <script src="voice.js?v=4"></script>
   <script src="social-links.js?v=4"></script>
   <script src="profile.js?v=2"></script>
   <script src="canvas-spec.js?v=9.29"></script>

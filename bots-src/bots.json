@@ -3,7 +3,7 @@
  "bots": [
   {
    "id": "itc_runs",
-   "name": "ITC Ups and Downs Hedge",
+   "name": "ITC Twin Strike",
    "icon": "↕️",
    "description": "Trades both Only Ups and Only Downs with a 5-tick duration. The XML sets a $1 stake, $5 target profit and $20 stop loss. No martingale or consecutive-loss limit is defined in this bot.",
    "contract": "Only Ups / Only Downs",
@@ -19,7 +19,7 @@
   },
   {
    "id": "itc_diff",
-   "name": "ITC Differs Smart Cycle",
+   "name": "ITC Ghost Cycle",
    "description": "Trades Differs. Each contract picks a new random digit 0–9 and wins if the last digit is anything else.",
    "contract": "Matches / Differs",
    "martingale": true,
@@ -85,7 +85,7 @@
   },
   {
    "id": "signal_autobot",
-   "name": "Signal Autobot Even Odd",
+   "name": "ITC Signal Hawk",
    "description": "Fast 1-tick bot. Waits for 3 odd digits then an even digit and trades Even (set Side to Odd for the reverse). Has take profit, stop loss and martingale.",
    "contract": "Even / Odd",
    "martingale": true,
@@ -118,7 +118,7 @@
   },
   {
    "id": "my_over1",
-   "name": "ITC Over 1 Recovery 3",
+   "name": "ITC Rocket Rebound",
    "icon": "🚀",
    "description": "Trades Over 1. The moment it loses, it switches to recovery Over 3, then goes back to Over 1 after a win. No conditions.",
    "contract": "Over / Under",
@@ -135,7 +135,7 @@
   },
   {
    "id": "my_under8",
-   "name": "ITC Under 8 Recovery 7",
+   "name": "ITC Meteor Drop",
    "icon": "🎯",
    "description": "Trades Under 8. The moment it loses, it switches to recovery Under 7, then goes back to Under 8 after a win. No conditions.",
    "contract": "Over / Under",
@@ -152,7 +152,7 @@
   },
   {
    "id": "my_evenodd",
-   "name": "ITC Even Odd Bot",
+   "name": "ITC Pulse Shift",
    "icon": "⚖️",
    "description": "Trades Even by default. Press run and it trades straight away. Switch to Odd with the quick setting or in the first blocks.",
    "contract": "Even / Odd",
@@ -168,7 +168,7 @@
   },
   {
    "id": "my_markettype",
-   "name": "ITC Bulk Trader Bot",
+   "name": "ITC Avalanche",
    "icon": "📦",
    "description": "Bulk trading bot. On the canvas, the Bulk Trading block (true = on, false = off) and the Bulk Trades block (number of trades, default 2) sit with Initial Stake, Target Profit and Stop Loss. The Trade parameters panel has the same switch. Pick market, trade type and contract type, set stake, take profit and stop loss, then Run.",
    "contract": "Over / Under",
@@ -184,7 +184,7 @@
   },
   {
    "id": "my_entry",
-   "name": "ITC Entry Digit Bot",
+   "name": "ITC Crosshair",
    "icon": "🎛️",
    "description": "Pick your entry digit in Trade parameters. The moment that digit appears, the bot starts trading (Over or Under) and keeps trading every tick until take profit, stop loss or the run limit.",
    "contract": "Over / Under",
@@ -201,7 +201,7 @@
   },
   {
    "id": "my_scannerbot",
-   "name": "ITC Scanner Bot",
+   "name": "ITC Sentinel",
    "icon": "📡",
    "description": "Linked to the Smart Analysis scanner. Press Send to bot on a scanned market and this bot is set to that market and setup (for example Over 2 or Under 7, or Even/Odd). Press Run when you see your entry digit and it trades that market.",
    "contract": "Over / Under",
@@ -261,7 +261,7 @@
    "id": "itc_echo",
    "name": "ITC Echo Strike",
    "icon": "🎯",
-   "description": "Pick any market and an entry digit. Each trade waits for that digit, buys on that tick, and the very next tick is its exit (1-tick contract). Then it waits for the entry digit again.",
+   "description": "Press Run and it trades straight away, no condition. Pick Over or Under and your digit (for example Over 2 or Under 7). Every trade is 1 tick: the exit tick is what wins, and the next trade starts on a fresh tick after that exit, so a trade never enters on the previous exit.",
    "file": "ITC Echo Strike.xml"
   }
  ]

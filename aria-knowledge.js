@@ -565,7 +565,7 @@ window.ITC_ARIA_EXTRA = [
 "bot names",
 "which bots are there"
 ],
-"a": "**My Bots** has ITC Phoenix, ITC Even Odd Bot, ITC Under Shield, ITC Over Shield and the ITC Bulk Trader Bot. **ITC AI Bots** has the Over 1 Recovery 3, Under 8 Recovery 7, Entry Digit and Scanner bots. Load any one and read its blocks in the Bot Builder to see exactly what it does. Always test on Demo first.",
+"a": "**My Bots** has ITC Phoenix, ITC Pulse Shift, ITC Under Shield, ITC Over Shield and the ITC Avalanche. **ITC AI Bots** has ITC Rocket Rebound (Over 1 Recovery 3), ITC Meteor Drop (Under 8 Recovery 7), ITC Crosshair (Entry Digit) and ITC Sentinel (Scanner). Load any one and read its blocks in the Bot Builder to see exactly what it does. Always test on Demo first.",
 "go": [
 [
 "freebots",

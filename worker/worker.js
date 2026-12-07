@@ -1162,6 +1162,86 @@ async function eaRunAll(env, ctxLimit) {
   }
 }
 
+
+// ===================== ITC Trading Competition (shared leaderboard in KV) =====================
+// A room has a 6-character code and one account type (Demo or Real) and currency. Players join with a nickname and are ranked by ACCOUNT BALANCE:
+// the highest balance wins, so funding moves a player up and withdrawing moves them down. The balance is shown to the room's members only.
+// Each player proves who they are with a private random key kept on their device; only its SHA-256 hash is stored.
+const compSha = async t => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map(b => b.toString(16).padStart(2, '0')).join('');
+const compClean = (v, n) => String(v == null ? '' : v).replace(/[<>&"'`\u0000-\u001f]/g, '').trim().slice(0, n);
+const compCode = c => String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+const compNewCode = () => { const a = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; let o = ''; const r = crypto.getRandomValues(new Uint8Array(6)); for (const x of r) o += a[x % a.length]; return o; };
+const COMP_DAY = 86400000, COMP_MAX_DAYS = 30, COMP_DEFAULT_DAYS = 7, COMP_MAX_PLAYERS = 20;
+async function compBoard(room, myId) {
+  const now = Date.now(), ended = now >= room.endsAt;
+  const rows = Object.entries(room.players).map(([id, p]) => {
+    const pct = p.startBal > 0 ? (p.curBal - p.startBal) / p.startBal * 100 : 0;
+    return { id, nick: p.nick, balance: p.curBal, pct: Math.round(pct * 100) / 100, wins: p.wins || 0, losses: p.losses || 0, type: p.type, history: (p.history || []).slice(-40), updatedAt: p.updatedAt, me: id === myId, owner: id === room.ownerId };
+  }).sort((a, b) => b.balance - a.balance || b.wins - a.wins);   // the highest balance wins: funding moves a player up, withdrawing moves them down
+  rows.forEach((r, i) => { r.rank = i + 1; });
+  return { code: room.code, name: room.name, startsAt: room.startedAt, endsAt: room.endsAt, days: Math.round((room.endsAt - room.startedAt) / COMP_DAY), maxDays: COMP_MAX_DAYS, currency: room.currency || 'USD', type: room.type || '', ended, msLeft: Math.max(0, room.endsAt - now), isOwner: myId === room.ownerId, players: rows };
+}
+async function compRoute(request, env, headers, url) {
+  if (!env.ITC_KV) return json({ error: 'kv_missing', error_description: 'Bind the KV namespace named ITC_KV on the Worker to use competitions.' }, 503, headers);
+  const path = url.pathname.slice(5);   // after /comp
+  let b = {};
+  if (request.method === 'POST') { try { b = await request.json(); } catch { return json({ error: 'invalid_json' }, 400, headers); } } else { b = Object.fromEntries(url.searchParams); }
+  const key = String(b.key || ''); if (!/^[a-f0-9]{32,64}$/.test(key)) return json({ error: 'bad_key', error_description: 'Missing player key.' }, 400, headers);
+  const me = (await compSha(key)).slice(0, 16);
+  const load = async code => { const raw = await env.ITC_KV.get('itc:comp:' + code); return raw ? JSON.parse(raw) : null; };
+  const save = (room, ttlDays) => env.ITC_KV.put('itc:comp:' + room.code, JSON.stringify(room), { expirationTtl: Math.max(3600, Math.ceil(ttlDays * 86400)) });
+  const ttl = room => (room.endsAt - Date.now()) / 86400000 + 14;   // rooms stay readable 14 days after they end
+  const num = v => { const n = Number(v); return Number.isFinite(n) && n >= 0 && n < 1e9 ? Math.round(n * 100) / 100 : null; };
+  if (path === '/create' && request.method === 'POST') {
+    const bal = num(b.balance); if (!(bal > 0)) return json({ error: 'no_balance', error_description: 'Your account balance must be above 0 to compete.' }, 400, headers);
+    const days = Math.min(COMP_MAX_DAYS, Math.max(1, Math.floor(Number(b.days) || COMP_DEFAULT_DAYS)));
+    let code = '', tries = 0; do { code = compNewCode(); tries++; } while (await load(code) && tries < 8);
+    const now = Date.now();
+    const room = { code, name: compClean(b.name, 40) || 'ITC Challenge', type: b.type === 'real' ? 'real' : 'demo', currency: compClean(b.currency, 6).toUpperCase() || 'USD', startedAt: now, endsAt: now + days * COMP_DAY, ownerId: me, players: {} };
+    room.players[me] = { nick: compClean(b.nick, 20) || 'Trader', startBal: bal, curBal: bal, type: b.type === 'real' ? 'real' : 'demo', wins: 0, losses: 0, history: [bal], joinedAt: now, updatedAt: now };
+    await save(room, ttl(room)); return json({ ok: true, board: await compBoard(room, me) }, 200, headers);
+  }
+  const code = compCode(b.code); if (code.length !== 6) return json({ error: 'bad_code', error_description: 'A competition code has 6 letters or numbers.' }, 400, headers);
+  const room = await load(code); if (!room) return json({ error: 'not_found', error_description: 'No competition with that code.' }, 404, headers);
+  if (path === '/board') { if (!room.players[me] && !b.peek) return json({ error: 'not_member', error_description: 'You are not in this competition.' }, 403, headers); return json({ ok: true, board: await compBoard(room, me) }, 200, headers); }
+  if (path === '/join' && request.method === 'POST') {
+    if (room.players[me]) return json({ ok: true, board: await compBoard(room, me) }, 200, headers);
+    if (Date.now() >= room.endsAt) return json({ error: 'ended', error_description: 'This competition has ended.' }, 400, headers);
+    if (Object.keys(room.players).length >= COMP_MAX_PLAYERS) return json({ error: 'full', error_description: 'This competition is full (20 players).' }, 400, headers);
+    const bal = num(b.balance); if (!(bal > 0)) return json({ error: 'no_balance', error_description: 'Your account balance must be above 0 to compete.' }, 400, headers);
+    if (room.type && (b.type === 'real' ? 'real' : 'demo') !== room.type) return json({ error: 'wrong_type', error_description: 'This is a ' + (room.type === 'real' ? 'REAL' : 'DEMO') + ' account competition. Join with a ' + (room.type === 'real' ? 'real' : 'demo') + ' account so it stays fair.' }, 400, headers);
+    if (room.currency && compClean(b.currency, 6).toUpperCase() !== room.currency) return json({ error: 'wrong_currency', error_description: 'This competition counts balances in ' + room.currency + '. Join with a ' + room.currency + ' account.' }, 400, headers);
+    const nick = compClean(b.nick, 20) || 'Trader'; if (Object.values(room.players).some(p => p.nick.toLowerCase() === nick.toLowerCase())) return json({ error: 'nick_taken', error_description: 'That nickname is already used in this competition.' }, 400, headers);
+    const now = Date.now(); room.players[me] = { nick, startBal: bal, curBal: bal, type: b.type === 'real' ? 'real' : 'demo', wins: 0, losses: 0, history: [bal], joinedAt: now, updatedAt: now };
+    await save(room, ttl(room)); return json({ ok: true, board: await compBoard(room, me) }, 200, headers);
+  }
+  const mine = room.players[me]; if (!mine) return json({ error: 'not_member', error_description: 'You are not in this competition.' }, 403, headers);
+  if (path === '/update' && request.method === 'POST') {
+    const bal = num(b.balance);
+    if (Date.now() < room.endsAt && bal !== null && Date.now() - (mine.updatedAt || 0) > 15000) {
+      mine.curBal = bal; mine.wins = Math.max(0, Math.min(100000, Math.floor(Number(b.wins) || 0))); mine.losses = Math.max(0, Math.min(100000, Math.floor(Number(b.losses) || 0)));
+      mine.history = (mine.history || []).concat([bal]).slice(-60); mine.updatedAt = Date.now();
+      await save(room, ttl(room));
+    }
+    return json({ ok: true, board: await compBoard(room, me) }, 200, headers);
+  }
+  if (path === '/extend' && request.method === 'POST') {
+    if (room.ownerId !== me) return json({ error: 'not_owner', error_description: 'Only the person who created the competition can extend it.' }, 403, headers);
+    const want = Math.min(COMP_MAX_DAYS, Math.max(1, Math.floor(Number(b.days) || 0)));   // total length in days from the start
+    const cur = Math.round((room.endsAt - room.startedAt) / COMP_DAY);
+    if (Date.now() >= room.endsAt) return json({ error: 'ended', error_description: 'This competition has already ended.' }, 400, headers);
+    if (want <= cur) return json({ error: 'not_longer', error_description: 'Choose more days than the current ' + cur + '.' }, 400, headers);
+    room.endsAt = room.startedAt + want * COMP_DAY; await save(room, ttl(room)); return json({ ok: true, board: await compBoard(room, me) }, 200, headers);
+  }
+  if (path === '/leave' && request.method === 'POST') {
+    delete room.players[me];
+    if (!Object.keys(room.players).length) { await env.ITC_KV.delete('itc:comp:' + code); return json({ ok: true, left: true }, 200, headers); }
+    if (room.ownerId === me) room.ownerId = Object.keys(room.players)[0];
+    await save(room, ttl(room)); return json({ ok: true, left: true }, 200, headers);
+  }
+  return json({ error: 'not_found' }, 404, headers);
+}
+
 const itcWorker = {
   async scheduled(event, env, ctx) {
     // The cron now fires every minute for the 24/7 EA; the Telegram signal scanner still runs every 5 minutes.
@@ -1189,6 +1269,7 @@ const itcWorker = {
     if (url.pathname === '/health' && request.method === 'GET') {
       return json({ ok: true, service: 'itc-oauth-bridge', version: 112, ea_runner: true, ea_store: Boolean(env.EA_AUTH_CODES && env.EA_DOWNLOAD_URL), reset_demo: true, allowed_origins: [...okSet], redirect_uri: isSet(env.REDIRECT_URI) ? env.REDIRECT_URI : '', client_id_set: isSet(env.DERIV_CLIENT_ID), configured: isSet(env.DERIV_CLIENT_ID) && isSet(env.REDIRECT_URI), admin: Boolean(env.ADMIN_PASSWORD), telegram: Boolean(env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID), kv: Boolean(env.ITC_KV), mt5: Boolean(env.METAAPI_TOKEN && env.ITC_KV), ai: isSet(env.ANTHROPIC_API_KEY) || Boolean(env.AI) }, 200, headers);
     }
+    if (url.pathname.startsWith('/comp/')) return compRoute(request, env, headers, url);
     if (url.pathname.startsWith('/mt5/')) return mt5Route(request, env, headers, url.pathname.slice(4));
     if (url.pathname === '/ai/bot' && request.method === 'POST') return aiBot(request, env, headers);
     if (url.pathname === '/deriv/accounts' && request.method === 'GET') return derivProxy(request, headers, 'accounts');

@@ -14,8 +14,9 @@
     itc_destroyer: { contract: 'overunder', side: 'OVER', barrier: 1, cycle: { seq: [{ side: 'OVER', barrier: 1 }, { side: 'UNDER', barrier: 8 }], perSide: [2, 3] }, recovery: { alternate: ['EVEN', 'ODD'] } },
     // ITC Even Odd Destroyer: 3 Even, then 3 Odd, then 3 Even... one trade after another (martingale on a loss, no side switch).
     itc_even_destroyer: { contract: 'evenodd', side: 'EVEN', cycle: { seq: [{ side: 'EVEN' }, { side: 'ODD' }], perSide: 3 } },
-    // ITC Echo Strike: every single trade waits for the entry digit; it buys on that tick and the very next tick is its exit (1-tick contract), then it waits for the entry digit again.
-    itc_echo: O('UNDER', 8, { entry: { kind: 'digit', digit: 9, each: true }, ui: ['side', 'digit', 'entry'] }),
+    // ITC Echo Strike: no entry condition. Press Run and it trades at once. Every trade is a 1-tick contract (entry tick, then the next tick is the exit and decides the win);
+    // the next trade only starts on a fresh tick AFTER the last exit, so a trade's entry is never the previous trade's exit tick.
+    itc_echo: O('OVER', 2, { echo: true, ui: ['side', 'digit'] }),
     my_phoenix: O('OVER', 1, {}),
     my_over1: O('OVER', 1, { recovery: { barrier: 3 } }),
     my_under8: O('UNDER', 8, { recovery: { barrier: 7 } }),
@@ -120,6 +121,20 @@
       const kind = /^Take profit/.test(why) ? 'win' : /^Stop loss/.test(why) ? 'loss' : (/^Consecutive losses/.test(why) ? 'loss' : '');
       if (kind && window.ITC_BOTMSG) window.ITC_BOTMSG.show({ kind, why, profit: st.profit, bot: o.name || '' });
     };
+    // A trade that never reports back used to freeze the bot (busy forever, Run did nothing). Wait for the normal result; if it is late, ask Deriv for the contract directly.
+    const settleSafe = c => new Promise((resolve, reject) => {
+      let done = false; const end = (fn, v) => { if (done) return; done = true; clearInterval(iv); clearTimeout(to); fn(v); };
+      c.settled.then(v => end(resolve, v), e => end(reject, e));
+      const t0 = Date.now(); let asking = false;
+      const iv = setInterval(async () => {
+        if (done || st.stopped || Date.now() - t0 < 12000 || asking) return; asking = true;
+        try {
+          const r = await A.request({ proposal_open_contract: 1, contract_id: c.id }), q = r && r.proposal_open_contract;
+          if (q && (q.is_sold || q.is_expired || q.status === 'won' || q.status === 'lost')) end(resolve, { ...c, sell: Number(q.sell_price) || 0, profit: Number(q.profit), won: Number(q.profit) > 0 });
+        } catch (_) {} asking = false;
+      }, 2500);
+      const to = setTimeout(() => end(reject, new Error('Deriv did not report the result of a trade in time. Check Transactions on Deriv, then press Run again.')), 90000);
+    });
     const blockLen = c => { const a = c.perSide; return Array.isArray(a) ? a[Math.floor(Math.random() * a.length)] : (Number(a) || 2); };
     const pick = () => {
       const sp = st.spec, rec = st.recovering && sp.recovery;
@@ -134,7 +149,7 @@
     async function onTick(msg) {
       if (st.stopped) return true;
       const t = msg.tick; if (!t) return false;
-      st.subId = st.subId || (msg.subscription && msg.subscription.id);
+      st.subId = st.subId || (msg.subscription && msg.subscription.id); st.ticks = (st.ticks || 0) + 1;
       st.digits.push(Number(Number(t.quote).toFixed(t.pip_size).slice(-1))); st.digits = st.digits.slice(-20);
       if (st.paused) return false;   // paused: no new trades; a contract that is already open still finishes
       // Fast (Run bar switch): a 1-tick trade goes in on every tick without waiting for the previous one to settle (up to 3 open at once).
@@ -142,7 +157,7 @@
       // Bot Builder bots trade ONE contract at a time, whatever the Fast/Slow switch says: the next trade starts only after the last one has finished.
       // (Only SpeedBot and the Bulk Trader bot place several trades at once.) Fast takes the very next tick; Slow lets one tick pass first.
       if (st.busy) return false;
-      if (st.slowSkip > 0 && window.ITC_SPEED && window.ITC_SPEED() === 'slow') { st.slowSkip--; return false; }
+      if (st.slowSkip > 0 && (st.spec.echo || (window.ITC_SPEED && window.ITC_SPEED() === 'slow'))) { st.slowSkip--; return false; }
       const sp = st.spec, e = st.recovering ? (sp.recoveryEntry || null) : (sp.entry || null);
       if (e && e.kind === 'digit' && !st.recovering && !e.each) {
         // Entry digit is a one-time trigger: the moment it appears the bot starts trading and keeps trading.
@@ -157,7 +172,7 @@
         const settled = runSides ? await Promise.allSettled(runSides.map(ct => T.trade({ symbol: sym, contract_type: ct, amount: st.stake, duration: runDur }))) : await Promise.allSettled(Array.from({ length: bulkN }, () => T.trade(params)));
         const placed = settled.filter(x => x.status === 'fulfilled').map(x => x.value);
         if (!placed.length) throw settled[0].reason;
-        const results = await Promise.all(placed.map(c => c.settled));
+        const results = await Promise.all(placed.map(c => settleSafe(c)));
         const runProfit = results.reduce((s, x) => s + x.profit, 0), won = runProfit > 0;
         if (st.stopped) { log('Late result after stop: ' + (won ? 'WIN ' : 'LOSS ') + runProfit.toFixed(2) + ' · ' + mname(sym) + ' (this trade was already open when the run ended)', won ? 'WON' : 'LOST'); o.onResult && o.onResult(results[0], st); st.open = Math.max(0, (st.open || 1) - 1); return true; }
         if (won) st.estWin = Math.max(runProfit, st.estWin || 0);
@@ -170,7 +185,7 @@
         if (st.tp && st.profit >= st.tp) return finish('Take profit reached'), true;
         if (st.sl && st.profit <= -st.sl) return finish('Stop loss reached'), true;
         if (sp.contract !== 'runs' && st.maxLosses > 0 && st.lossRun >= st.maxLosses) return finish('Consecutive losses limit reached (' + st.maxLosses + ' in a row)'), true;
-      } catch (err) { log('Error: ' + (err.message || err), 'ERROR'); finish('Stopped on error'); return true; }
+      } catch (err) { log('Error: ' + (err.message || err), 'ERROR'); try { window.ITC_APP && window.ITC_APP.showToast && window.ITC_APP.showToast('Bot stopped: ' + String(err.message || err).slice(0, 160)); } catch (_) {} finish('Stopped on error'); return true; }
       st.open = Math.max(0, (st.open || 1) - 1); st.busy = st.open > 0; st.slowSkip = 1; return false;
     }
     { const g = window.ITC_LOCK && window.ITC_LOCK.acquire('Bot Runner'); if (g && !g.ok) return { error: g.by + ' is running. Stop it first: only one bot can trade at a time.' }; }
@@ -179,7 +194,11 @@
     { const chk = T.accountCheck && T.accountCheck(); if (chk && !chk.ok) { window.removeEventListener('itc:trade-halt', st.haltFn); if (window.ITC_LOCK) window.ITC_LOCK.release('Bot Runner'); return { error: chk.message }; } }
     run = { stop: () => finish('Stopped by you'), paused: () => Boolean(st.paused), togglePause: () => { st.paused = !st.paused; log(st.paused ? 'Paused \u00B7 no new trades until you resume' : 'Resumed \u00B7 trading again', 'LIVE'); return st.paused; } };
     try {
-      A.subscribe({ ticks: sym, subscribe: 1 }, m => { onTick(m); return st.stopped; });
+      A.subscribe({ ticks: sym, subscribe: 1 }, m => {
+        if (m && m.error) { log('Deriv refused the tick feed for ' + sym + ': ' + (m.error.message || 'error'), 'ERROR'); try { window.ITC_APP && window.ITC_APP.showToast && window.ITC_APP.showToast('No price feed for ' + mname(sym) + ': ' + (m.error.message || 'error')); } catch (_) {} finish('Stopped: no price feed'); return true; }
+        onTick(m); return st.stopped;
+      });
+      setTimeout(() => { if (!st.stopped && !st.ticks) log('Waiting for prices on ' + mname(sym) + ' (' + sym + '). No tick has arrived yet. If this stays, check your connection or pick another market.', 'ERROR'); }, 8000);
     }
     catch (e) { run = null; if (window.ITC_LOCK) window.ITC_LOCK.release('Bot Runner'); return { error: e.message || String(e) }; }
     const desc = spec.cycle ? spec.cycle.seq.map(c => c.side + (c.barrier !== undefined ? ' ' + c.barrier : '')).join(' / ') + ' in blocks of ' + (Array.isArray(spec.cycle.perSide) ? spec.cycle.perSide.join(' or ') : spec.cycle.perSide) + (spec.recovery && spec.recovery.alternate ? ' (recovery Even / Odd alternating)' : '') : spec.contract === 'runs' ? 'Only Ups / Downs' : spec.side + (spec.contract === 'overunder' || spec.contract === 'matchesdiffers' ? ' ' + (spec.randomBarrier ? spec.randomBarrier[0] + '-' + spec.randomBarrier[1] : spec.barrier) + (spec.recovery && spec.recovery.barrier !== undefined ? ' (recovery ' + spec.recovery.barrier + ')' : '') : '');

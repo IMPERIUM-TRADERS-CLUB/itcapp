@@ -1,6 +1,6 @@
 // ITC Pro AI: a second assistant under the same floating AI button.
 //  - You set stake, take profit and stop loss (and, if you switch it on, a number of trades), then press Scan & Run.
-//  - Every scan looks at Over 2, Under 7, Even and Odd on every market and picks the ONE setup with the HIGHEST percentage (share of the last 1,000 ticks on the winning side), locks on that market and stays on it.
+//  - Every scan is VISIBLE (radar, market by market) and looks at Over 2, Under 7, Even and Odd on every market and picks the ONE setup with the HIGHEST percentage (share of the last 1,000 ticks on the winning side), locks on that market and stays on it only while it still meets its rule (otherwise it scans all markets again before the next main trade).
 //      Over 2  : green + blue bars (top two digits) both above 4 (5-9);  skips 0, 1, 2 and trades when a digit above 2 lands.
 //      Under 7 : green + blue bars both below 5 (0-4);                    skips 7, 8, 9 and trades when a digit below 7 lands.
 //      Even/Odd: that side at 54% or more with the green + blue bars on it; trades every tick.
@@ -90,21 +90,41 @@
     }
     return out;
   };
-  // main trade: the single setup (Over 2 / Under 7 / Even / Odd, any market) with the HIGHEST share of the last 1,000 ticks on its winning side
-  function scanMain() {
+  // what one market qualifies as right now (Over 2 / Under 7 / Even / Odd), each with the share of the last 1,000 ticks on its winning side
+  const labelOf = key => SETUP[key] ? SETUP[key].label : key === 'even' ? 'Even' : 'Odd';
+  function evalMarket({ mk, one, digits, R }) {
+    const ranked = R.getDigitCounts(digits).map((c, d) => ({ d, c })).sort((a, b) => b.c - a.c || a.d - b.d);
+    const top = ranked.slice(0, 2).map(x => x.d);   // green + blue bars
+    const n = digits.length, sh = f => digits.filter(f).length / n * 100, ev = sh(d => d % 2 === 0), od = 100 - ev;
+    const opts = [];
+    if (top.every(SETUP.over.top)) opts.push({ key: 'over', share: sh(SETUP.over.win) });
+    if (top.every(SETUP.under.top)) opts.push({ key: 'under', share: sh(SETUP.under.win) });
+    if (ev >= 54 && top.every(d => d % 2 === 0)) opts.push({ key: 'even', share: ev });
+    if (od >= 54 && top.every(d => d % 2 === 1)) opts.push({ key: 'odd', share: od });
+    return opts.map(o => ({ key: o.key, share: o.share, market: mk.name, symbol: mk.symbol, one, top }));
+  }
+  // does the market we are locked on still meet its rule right now?
+  const stillOk = mk => { const e = marketsWithDigits().find(x => x.mk.symbol === mk.symbol); return Boolean(e) && evalMarket(e).some(o => o.key === mk.key); };
+  // ONE visible scan: goes through every market one by one (radar + progress), then picks the setup with the HIGHEST percentage
+  async function scanVisible(r) {
+    const list = marketsWithDigits(), total = list.length, el = g('proAIStatus');
+    if (!total) { radarScan('Waiting for market data…'); await sleep(1000); return null; }
+    try { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (_) {}
     let best = null;
-    for (const { mk, one, digits, R } of marketsWithDigits()) {
-      const ranked = R.getDigitCounts(digits).map((c, d) => ({ d, c })).sort((a, b) => b.c - a.c || a.d - b.d);
-      const top = ranked.slice(0, 2).map(x => x.d);   // green + blue bars
-      const n = digits.length, sh = f => digits.filter(f).length / n * 100, ev = sh(d => d % 2 === 0), od = 100 - ev;
-      const opts = [];
-      if (top.every(SETUP.over.top)) opts.push({ key: 'over', share: sh(SETUP.over.win) });
-      if (top.every(SETUP.under.top)) opts.push({ key: 'under', share: sh(SETUP.under.win) });
-      if (ev >= 54 && top.every(d => d % 2 === 0)) opts.push({ key: 'even', share: ev });
-      if (od >= 54 && top.every(d => d % 2 === 1)) opts.push({ key: 'odd', share: od });
-      for (const o of opts) if (!best || o.share > best.share) best = { key: o.key, share: o.share, market: mk.name, symbol: mk.symbol, one, top };
+    for (let i = 0; i < total; i++) {
+      if (r.stop) return null;
+      const e = list[i]; let improved = false;
+      for (const o of evalMarket(e)) if (!best || o.share > best.share) { best = o; improved = true; }
+      const sub = 'Checked ' + (i + 1) + ' of ' + total + (best ? ' · best so far: ' + best.market + ' · ' + labelOf(best.key) + ' ' + best.share.toFixed(0) + '%' : ' · nothing qualifies yet');
+      if (window.ITC_RADAR) { el.className = 'circle-ai-status radar'; window.ITC_RADAR.set(el, { kick: 'Pro AI · scanning ' + total + ' markets', name: e.mk.name, sub, pct: (i + 1) / total * 100 }); if (improved) window.ITC_RADAR.blip(el); }
+      else status('Scanning ' + e.mk.name + ' · ' + sub);
+      await sleep(380);
     }
-    return best;
+    if (r.stop) return null;
+    if (!best) return null;
+    if (window.ITC_RADAR) window.ITC_RADAR.set(el, { kick: 'Pro AI · scan complete', name: best.market + ' · ' + labelOf(best.key), sub: best.share.toFixed(0) + '% of the last 1,000 ticks on the winning side · the highest found', pct: 100 });
+    await sleep(1600);
+    return r.stop ? null : best;
   }
   // recovery side on the SAME market: the side that market leans to; after an Even/Odd loss, the other side
   function recSide(mk) {
@@ -139,14 +159,15 @@
     radarScan('Starting the scan…');
     while (!r.stop) {
       if (!mk) {
-        mk = scanMain();
-        if (!mk) { radarScan('Net ' + (S.net >= 0 ? '+' : '') + S.net.toFixed(2)); await sleep(400); continue; }
+        mk = await scanVisible(r); if (r.stop) return;
+        if (!mk) { radarScan('No market meets the rules right now · scanning again · net ' + (S.net >= 0 ? '+' : '') + S.net.toFixed(2)); await sleep(1500); continue; }
         const t0 = latest(mk.symbol); seen = t0 ? t0.epoch : 0;
         status('Found ' + mk.market + ' · ' + (SETUP[mk.key] ? SETUP[mk.key].label : mk.key === 'even' ? 'Even' : 'Odd') + ' · ' + mk.share.toFixed(0) + '% of the last 1,000 ticks on the winning side (the highest found). Trading now.', 'ok');
       }
       const t = latest(mk.symbol); if (!t || t.epoch <= seen) { await sleep(25); continue; }
       seen = t.epoch; const d = t.digit;
       const rec = inRec && mart; const params = { duration: 1, symbol: mk.symbol, symbolName: mk.market }; let label;
+      if (!rec && !stillOk(mk)) { status(mk.market + ' no longer meets the rules · scanning all markets again', ''); mk = null; continue; }   // never trade a market that has stopped qualifying
       const eo = side => { params.contract_type = side === 'even' ? 'DIGITEVEN' : 'DIGITODD'; return side === 'even' ? 'Even' : 'Odd'; };
       if (rec) { if (!recSd) recSd = recSide(mk); label = eo(recSd) + ' on ' + mk.market + ' (recovery)'; }   // straight away, same market, no waiting; the side alternates after every recovery loss
       else if (mk.key === 'even' || mk.key === 'odd') { label = eo(mk.key) + ' on ' + mk.market; }
