@@ -1,4 +1,4 @@
-const CACHE_NAME = 'itc-version156-alerts';
+const CACHE_NAME = 'itc-version157-alerts';
 const SOUNDS = ['./sounds/sonar.mp3', './sounds/win.mp3', './sounds/loss.mp3'];   // kept on the phone so the sonar and the win / loss sounds always play
 const APP_SHELL = [
   './', './index.html', './style.css', './itc-theme.css', './competition.css', './voice.js', './alerts.css', './alerts.js', './competition.js', './app.js', './config.js?v=9.11', './market-live.js', './charts-live.js', './signal-engine.js', './auto-signals.js', './admin-gate.js', './bot-extract.js', './bots-library.js', './deriv-trader.js', './bot-maker.js', './settings-page.js', './security.js?v=1', './security.css?v=1', './trader-ui.js', './dbot-template.js', './speedbot.js', './sniper.js?v=114', './scalper-brain.js?v=114', './quick-strategy.js', './run-panel.js', './social-links.js', './signal-link.js', './canvas-spec.js',

@@ -1,4 +1,4 @@
-// ITC strong-setup alerts. A bell in the top bar turns them on. While the site (or the installed app) is open, the live markets are checked every few
+// ITC strong-setup alerts. The switch is in the side menu (Alerts: On / Off, with an Alert options row). While the site (or the installed app) is open, the live markets are checked every few
 // seconds with the same signal rules as the Signals scanner (ITC_SIGNAL_ENGINE: Even / Odd 55%+, Over / Under with clean losing digits, last 1,000 ticks).
 // When a NEW strong setup appears you get a chime, a vibration, a banner and (if allowed) a phone notification. OFF until the person taps it on.
 (() => {
@@ -75,7 +75,10 @@
   }
 
   // ---- bell + settings panel ----
-  const paint = () => { const b = $('itcBell'); if (b) { b.textContent = S.on ? '\uD83D\uDD14' : '\uD83D\uDD15'; b.classList.toggle('on', S.on); b.title = S.on ? 'Alerts on' : 'Alerts off'; b.setAttribute('aria-pressed', String(S.on)); } };
+  const paint = () => {   // side-menu row: label, switch position and the options row
+    const n = $('alertsToggleNav'); if (n) { n.classList.toggle('aria-on', S.on); n.setAttribute('aria-checked', String(S.on)); const l = n.querySelector('.tt-label'); if (l) l.textContent = 'Alerts: ' + (S.on ? 'On' : 'Off'); }
+    const o = $('alertsOptionsNav'); if (o) o.hidden = !S.on;
+  };
   function start() { clearInterval(timer); seen = new Set(scan().map(s => s.symbol + niceType(s))); timer = setInterval(check, SCAN_EVERY); }   // setups already showing are not announced again
   function setOn(v) {
     S.on = v; save(); paint(); const sw = $('itcAlertOn'); if (sw) sw.checked = v;
@@ -95,12 +98,14 @@
     const bind = (id, key) => $(id).addEventListener('change', e => { S[key] = e.target.checked; save(); if (key === 'notify' && S.notify && 'Notification' in window && Notification.permission === 'default') { try { Notification.requestPermission(); } catch (_) {} } });
     $('itcAlertOn').addEventListener('change', e => setOn(e.target.checked)); bind('itcAlertEO', 'eo'); bind('itcAlertOU', 'ou'); bind('itcAlertSound', 'sound'); bind('itcAlertVib', 'vibrate'); bind('itcAlertNotif', 'notify');
     $('itcAlertTest').addEventListener('click', () => { audio(); test(); }); $('itcAlertClose').addEventListener('click', () => p.classList.remove('open'));
-    document.addEventListener('pointerdown', e => { if (p.classList.contains('open') && !p.contains(e.target) && e.target.id !== 'itcBell') p.classList.remove('open'); });
+    document.addEventListener('pointerdown', e => { if (p.classList.contains('open') && !p.contains(e.target) && !e.target.closest('#alertsOptionsNav')) p.classList.remove('open'); });
   }
+  const closeMenu = () => { const c = $('sidebarClose'); if (c) c.click(); };
   function init() {
-    const bar = document.querySelector('.topbar-actions'); if (!bar || $('itcBell')) return;
-    const b = document.createElement('button'); b.id = 'itcBell'; b.type = 'button'; b.setAttribute('aria-label', 'Strong setup alerts'); bar.prepend(b); paint();
-    b.addEventListener('click', panel);
+    const tg = $('alertsToggleNav'), op = $('alertsOptionsNav'); if (!tg || tg.dataset.ready) return; tg.dataset.ready = '1';
+    paint();
+    tg.addEventListener('click', () => setOn(!S.on));
+    if (op) op.addEventListener('click', () => { closeMenu(); setTimeout(panel, 250); });
     document.addEventListener('pointerdown', function once() { document.removeEventListener('pointerdown', once); if (S.on) audio(); }, { once: true });   // lets the chime play after a page reload
     if (S.on) { let tries = 0; const w = setInterval(() => { if (E() && window.ITC_MARKET_DATA || ++tries > 30) { clearInterval(w); if (S.on) start(); } }, 1000); }
   }

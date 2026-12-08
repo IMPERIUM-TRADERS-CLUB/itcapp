@@ -69,7 +69,7 @@
       if (item.useVoice && voice && !item.retried) { try { synth.cancel(); } catch (_) {} Q.unshift(Object.assign({}, item, { useVoice: false, retried: true })); setTimeout(drain, 150); return; }   // second try: the device default voice
       Q.length = 0; if (item.cb) item.cb(false); else warn(WHY[code] || 'The speech engine did not start. Check the phone volume and that a text-to-speech voice is installed (Settings > Language > Text-to-speech).');
     };
-    const u = keepRef = new SpeechSynthesisUtterance(item.text); u.rate = 0.96; u.pitch = 1.12; u.volume = 1;   // gentle and calm
+    const u = keepRef = new SpeechSynthesisUtterance(item.text); u.rate = 1.0; u.pitch = 1.2; u.volume = 1;   // normal speed (the slower setting felt too slow)
     if (item.useVoice && voice) { u.voice = voice; u.lang = voice.lang; } else u.lang = 'en-US';
     u.onstart = () => { started = true; okEver = true; clearTimeout(wd); if (item.cb) item.cb(true); };
     u.onend = done;
