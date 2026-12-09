@@ -14,8 +14,8 @@
   <title>Imperium Traders Club</title>
   <link rel="stylesheet" href="style.css?v=9.37">
   <link rel="stylesheet" href="itc-theme.css?v=123">
-  <link rel="stylesheet" href="competition.css?v=2">
-  <link rel="stylesheet" href="alerts.css?v=3">
+  <link rel="stylesheet" href="competition.css?v=3">
+  <link rel="stylesheet" href="alerts.css?v=6">
   <script>try{if(localStorage.getItem("itc_pass_hash"))document.documentElement.classList.add("itc-locked")}catch(e){}</script>
   <link rel="stylesheet" href="security.css?v=1">
   <link rel="stylesheet" href="theme.css?v=11">
@@ -87,11 +87,14 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
       <nav class="nav">
         <button class="nav-link" data-page="settings"><span class="nav-icon">⚙</span> Settings</button>
         <button class="nav-link" id="passcodeNav" type="button" aria-pressed="false"><span class="nav-icon">🔐</span> Set passcode</button>
-        <button class="nav-link" id="soundToggle" type="button" aria-pressed="true"><span class="nav-icon">🔔</span> Sound: On</button>
+        <div class="sound-row"><button class="nav-link" id="soundToggle" type="button" aria-pressed="true"><span class="nav-icon">🔔</span> Sound: On</button><button class="sound-arrow" id="soundArrow" type="button" aria-label="Show sound options" aria-expanded="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9.5l6 6 6-6"/></svg></button></div>
+        <div class="sound-options" id="soundOptions" hidden>
+          <label class="so-row"><span>Chime</span><input type="checkbox" id="itcFxChime" checked></label>
+          <label class="so-row"><span>Vibration</span><input type="checkbox" id="itcFxVibrate" checked></label>
+          <label class="so-row"><span>Phone notification</span><input type="checkbox" id="itcFxNotify" checked></label>
+        </div>
         <button class="nav-link theme-toggle" id="themeToggle" type="button" role="switch" aria-checked="false"><span class="nav-icon tt-icon">☾</span><span class="tt-label">Theme: Dark</span><span class="tt-track" aria-hidden="true"><i></i></span></button>
         <button class="nav-link theme-toggle aria-on" id="ariaToggleNav" type="button" role="switch" aria-checked="true"><span class="nav-icon tt-icon">💬</span><span class="tt-label">Aria: On</span><span class="tt-track" aria-hidden="true"><i></i></span></button>
-        <button class="nav-link theme-toggle" id="alertsToggleNav" type="button" role="switch" aria-checked="false"><span class="nav-icon tt-icon">⚡</span><span class="tt-label">Alerts: Off</span><span class="tt-track" aria-hidden="true"><i></i></span></button>
-        <button class="nav-link" id="alertsOptionsNav" type="button" hidden><span class="nav-icon">⚙</span> Alert options</button>
         <button class="nav-link" data-page="help"><span class="nav-icon">?</span> Help centre</button>
       </nav>
       <div class="sidebar-bottom">
@@ -402,6 +405,12 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
 
       <section class="page" id="page-signalalerts">
         <div class="page-heading"><div class="eyebrow"><span class="eyebrow-line"></span> ITC SIGNAL DESK</div><h1>Signals <span>Alert Desk.</span></h1><p>Prepare a signal alert, track its 10-minute validity, and create an expiry update for your group.</p></div>
+        <article class="panel alerts-desk-panel" id="signalAlertsPanel">
+          <div class="panel-heading"><div><div class="panel-overline">BEST-MARKET ALERTS</div><h2>Alerts: <span id="itcAlertState">Off</span></h2><p class="muted-text">Switch on to be told when a strong Even / Odd or Over / Under market appears. Tap <b>View</b> to open it on the Digit Circles.</p></div><label class="switch" title="Turn alerts on or off"><input id="itcAlertOn" type="checkbox"><span></span></label></div>
+          <div class="toggle-row"><div><strong>Even / Odd</strong></div><label class="switch"><input id="itcAlertEO" type="checkbox" checked><span></span></label></div>
+          <div class="toggle-row"><div><strong>Over / Under</strong></div><label class="switch"><input id="itcAlertOU" type="checkbox" checked><span></span></label></div>
+          <button class="button secondary full-button" id="itcAlertTest" type="button">Test alert</button>
+        </article>
         <article class="panel auto-scan-panel" id="autoScanPanel">
           <div class="panel-heading"><div><div class="panel-overline">ITC AI AUTO SCANNER</div><h2>Best market scanner</h2><p class="muted-text" id="autoScanStatus">Starting…</p></div><label class="switch" title="Turn the scanner on or off"><input id="autoScanToggle" type="checkbox" checked><span></span></label></div>
           <div class="as-rules">
@@ -653,7 +662,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
   <script src="real-trading.js?v=9.44"></script>
   <script src="bot-runner.js?v=127"></script>
   <script src="copy-trading.js?v=7.8"></script>
-  <script src="competition.js?v=2"></script>
+  <script src="competition.js?v=3"></script>
   <script src="market-hunter.js?v=9.68"></script>
   <script src="sound.js?v=9.14"></script>
   <script src="enhancements.js?v=13"></script>
@@ -662,7 +671,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
   <script src="pro-ai.js?v=2.0"></script>
   <script src="aria-knowledge.js?v=132"></script>
   <script src="aria-knowledge-2.js?v=3"></script>
-  <script src="aria-knowledge-3.js?v=10"></script>
+  <script src="aria-knowledge-3.js?v=11"></script>
   <script src="aria-swahili.js?v=1"></script>
   <script src="aria-skills.js?v=1"></script>
   <script src="aria.js?v=125"></script>
@@ -673,9 +682,9 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
   <script src="quick-strategy.js?v=9.23"></script>
   <script src="run-panel.js?v=9.32"></script>
   <script src="voice.js?v=7"></script>
-  <script src="alerts.js?v=2"></script>
+  <script src="alerts.js?v=4"></script>
   <script src="social-links.js?v=4"></script>
-  <script src="profile.js?v=2"></script>
+  <script src="profile.js?v=3"></script>
   <script src="canvas-spec.js?v=9.29"></script>
   <script src="signal-engine.js"></script>
   <script src="admin-gate.js"></script>

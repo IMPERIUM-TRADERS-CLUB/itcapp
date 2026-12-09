@@ -41,6 +41,40 @@
     const pts = h.map((v, i) => (i / (h.length - 1) * w).toFixed(1) + ',' + (ht - 3 - (v - mn) / rg * (ht - 6)).toFixed(1)).join(' ');
     return '<svg class="comp-spark ' + cls + '" viewBox="0 0 ' + w + ' ' + ht + '" aria-hidden="true"><polyline points="' + pts + '" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   }
+  // ---- profile photos on the board ----
+  const SAFE_IMG = /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/;
+  const myPhoto = () => (window.ITC_PROFILE && window.ITC_PROFILE.getPhoto && window.ITC_PROFILE.getPhoto()) || '';
+  const thumb = src => new Promise(res => {   // a small 96px copy: it is what the other players download
+    if (!src) return res('');
+    const im = new Image();
+    im.onload = () => { const S = 96, c = document.createElement('canvas'); c.width = c.height = S; const m = Math.min(im.width, im.height); c.getContext('2d').drawImage(im, (im.width - m) / 2, (im.height - m) / 2, m, m, 0, 0, S, S); try { res(c.toDataURL('image/jpeg', 0.72)); } catch (_) { res(''); } };
+    im.onerror = () => res(''); im.src = src;
+  });
+  const hash = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return String(h); };
+  const avHtml = (p, sm) => {
+    const img = p.avatar && SAFE_IMG.test(p.avatar) ? '<img src="' + p.avatar + '" alt="">' : initial(p.nick);
+    return '<span class="comp-av' + (sm ? ' sm' : '') + (img.charAt(0) === '<' ? ' has-img' : '') + (p.me ? ' mine' : '') + '"' + (p.me ? ' data-act="photo" role="button" title="' + (p.avatar ? 'Change your photo' : 'Add your photo') + '"' : '') + '>' + img + (p.me ? '<span class="cam" aria-hidden="true">\uD83D\uDCF7</span>' : '') + '</span>';
+  };
+  const meHtml = () => { const ph = myPhoto(); return '<div class="comp-me">' + avHtml({ nick: S.nick || 'Me', avatar: ph, me: true }) + '<span>' + (ph ? 'Your ITC profile photo shows on the board. Tap it to change.' : 'Add your photo so your friends can see you on the board.') + '</span></div>'; };
+  async function syncAvatar(code, force) {   // keep my photo on the board up to date
+    const r = S.rooms[code], ph = myPhoto(); if (!r || !ph) return;
+    const t = await thumb(ph); if (!t) return; const h = hash(t); if (!force && r.av === h) return;
+    try { const d = await api('/avatar', { code, avatar: t }); r.av = h; write(); boards[code] = d.board; fetchedAt[code] = Date.now(); if (code === S.active) draw(); } catch (_) {}
+  }
+  function pickPhoto() {
+    let inp = $('compPhotoIn');
+    if (!inp) { inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.id = 'compPhotoIn'; inp.style.display = 'none'; inp.addEventListener('change', onPhoto); document.body.appendChild(inp); }
+    inp.value = ''; inp.click();
+  }
+  async function onPhoto(e) {
+    const f = e.target.files && e.target.files[0]; if (!f) return;
+    try {
+      const P = window.ITC_PROFILE; if (!P || !P.toSquare) throw new Error('The profile is not ready yet. Try again.');
+      const sq = await P.toSquare(f); if (!P.setPhoto(sq)) throw new Error('Could not save the photo on this phone.');
+      toast('Photo saved. It now shows on the board and on your ITC profile.'); render();
+      Object.keys(S.rooms).forEach(c => syncAvatar(c, true));
+    } catch (err) { toast(err.message || 'Could not use that photo.'); }
+  }
   const accOptions = (sel) => { const l = accounts(); return l.length ? l.map(a => '<option value="' + esc(a.id) + '"' + (a.id === sel ? ' selected' : '') + '>' + esc(a.id) + ' · ' + (a.type === 'real' ? 'REAL' : 'DEMO') + '</option>').join('') : '<option value="">Log in with Deriv first</option>'; };
   const dayOptions = (sel, min) => [3, 7, 14, 21, 30].filter(d => d > (min || 0)).map(d => '<option value="' + d + '"' + (d === sel ? ' selected' : '') + '>' + d + ' days' + (d === DEFAULT_DAYS ? ' (default)' : d === MAX_DAYS ? ' (max)' : '') + '</option>').join('');
 
@@ -48,8 +82,8 @@
     const me = b.players.find(p => p.me), left = msLeft(b), total = b.days * 864e5, used = Math.min(100, Math.max(0, (1 - left / total) * 100));
     const top = b.players.slice(0, 3), rest = b.players.slice(3), medals = ['🥇', '🥈', '🥉'];
     const order = top.length === 3 ? [top[1], top[0], top[2]] : top;
-    const podium = b.players.length >= 2 ? '<div class="comp-podium n' + top.length + '">' + order.map(p => '<div class="comp-pod r' + p.rank + ' ' + pctCls(p.pct) + (p.me ? ' me' : '') + '"><span class="comp-medal">' + medals[p.rank - 1] + '</span><span class="comp-av">' + initial(p.nick) + '</span><b>' + esc(p.nick) + (p.me ? ' <i>YOU</i>' : '') + '</b><strong class="comp-amt">' + money(p.balance) + '</strong><span class="comp-delta ' + pctCls(p.pct) + '">' + pctText(p.pct) + '</span><small>' + p.wins + 'W · ' + p.losses + 'L</small></div>').join('') + '</div>' : '';
-    const row = p => '<div class="comp-row ' + pctCls(p.pct) + (p.me ? ' me' : '') + '"><span class="comp-rank">' + p.rank + '</span><span class="comp-av sm">' + initial(p.nick) + '</span><span class="comp-who"><b>' + esc(p.nick) + (p.me ? ' <i>YOU</i>' : '') + (p.owner ? ' <em title="Host">★</em>' : '') + '</b><small>' + p.wins + 'W · ' + p.losses + 'L · ' + (p.type === 'real' ? 'Real' : 'Demo') + '</small></span>' + spark(p.history, pctCls(p.pct)) + '<span class="comp-end"><strong class="comp-amt">' + money(p.balance) + '</strong><span class="comp-delta ' + pctCls(p.pct) + '">' + pctText(p.pct) + '</span></span></div>';
+    const podium = b.players.length >= 2 ? '<div class="comp-podium n' + top.length + '">' + order.map(p => '<div class="comp-pod r' + p.rank + ' ' + pctCls(p.pct) + (p.me ? ' me' : '') + '"><span class="comp-medal">' + medals[p.rank - 1] + '</span>' + avHtml(p) + '<b>' + esc(p.nick) + (p.me ? ' <i>YOU</i>' : '') + '</b><strong class="comp-amt">' + money(p.balance) + '</strong><span class="comp-delta ' + pctCls(p.pct) + '">' + pctText(p.pct) + '</span><small>' + p.wins + 'W · ' + p.losses + 'L</small></div>').join('') + '</div>' : '';
+    const row = p => '<div class="comp-row ' + pctCls(p.pct) + (p.me ? ' me' : '') + '"><span class="comp-rank">' + p.rank + '</span>' + avHtml(p, true) + '<span class="comp-who"><b>' + esc(p.nick) + (p.me ? ' <i>YOU</i>' : '') + (p.owner ? ' <em title="Host">★</em>' : '') + '</b><small>' + p.wins + 'W · ' + p.losses + 'L · ' + (p.type === 'real' ? 'Real' : 'Demo') + '</small></span>' + spark(p.history, pctCls(p.pct)) + '<span class="comp-end"><strong class="comp-amt">' + money(p.balance) + '</strong><span class="comp-delta ' + pctCls(p.pct) + '">' + pctText(p.pct) + '</span></span></div>';
     const list = (b.players.length >= 2 ? rest : b.players).map(row).join('');
     const champ = b.ended && top[0] ? '<div class="comp-champ">👑 Winner: <b>' + esc(top[0].nick) + '</b> · ' + money(top[0].balance, b.currency) + '</div>' : '';
     const ext = b.isOwner && !b.ended && b.days < b.maxDays ? '<div class="comp-extend"><span>Extend the competition</span><select id="compExtDays" class="cp-in">' + dayOptions(Math.min(b.maxDays, b.days + 7), b.days) + '</select><button type="button" class="cp-btn" data-act="extend">Extend</button></div>' : '';
@@ -64,8 +98,8 @@
     const mount = $('compMount'); if (!mount) return;
     const codes = Object.keys(S.rooms), act = codes.includes(S.active) ? S.active : (codes[0] || ''); S.active = act;
     const first = accounts()[0] ? accounts()[0].id : '';
-    const form = mode === 'new' ? '<div class="comp-form"><input id="compName" class="cp-in" maxlength="40" placeholder="Competition name, e.g. Friday Fighters"><input id="compNick" class="cp-in" maxlength="20" placeholder="Your nickname" value="' + esc(S.nick) + '"><select id="compAcc" class="cp-in">' + accOptions(first) + '</select><select id="compDays" class="cp-in">' + dayOptions(DEFAULT_DAYS) + '</select><button type="button" class="cp-btn comp-go" data-act="docreate">Start competition</button><p class="cp-fine">Runs 7 days by default. Pick up to ' + MAX_DAYS + ' days, and extend later, never beyond ' + MAX_DAYS + '. The highest account balance wins. Everyone joins with the same account type (Demo or Real) and currency as you, and your balance is visible to the players in this competition.</p></div>'
-      : mode === 'join' ? '<div class="comp-form"><input id="compCode" class="cp-in" maxlength="6" placeholder="Invite code" autocapitalize="characters" value="' + esc(S.pendingCode || '') + '"><input id="compNick" class="cp-in" maxlength="20" placeholder="Your nickname" value="' + esc(S.nick) + '"><select id="compAcc" class="cp-in">' + accOptions(first) + '</select><button type="button" class="cp-btn comp-go" data-act="dojoin">Join competition</button><p class="cp-fine">Your balance will be visible to the players in this competition. Use the same account type (Demo or Real) as the host.</p></div>' : '';
+    const form = mode === 'new' ? '<div class="comp-form">' + meHtml() + '<input id="compName" class="cp-in" maxlength="40" placeholder="Competition name, e.g. Friday Fighters"><input id="compNick" class="cp-in" maxlength="20" placeholder="Your nickname" value="' + esc(S.nick) + '"><select id="compAcc" class="cp-in">' + accOptions(first) + '</select><select id="compDays" class="cp-in">' + dayOptions(DEFAULT_DAYS) + '</select><button type="button" class="cp-btn comp-go" data-act="docreate">Start competition</button><p class="cp-fine">Runs 7 days by default. Pick up to ' + MAX_DAYS + ' days, and extend later, never beyond ' + MAX_DAYS + '. The highest account balance wins. Everyone joins with the same account type (Demo or Real) and currency as you, and your balance is visible to the players in this competition.</p></div>'
+      : mode === 'join' ? '<div class="comp-form">' + meHtml() + '<input id="compCode" class="cp-in" maxlength="6" placeholder="Invite code" autocapitalize="characters" value="' + esc(S.pendingCode || '') + '"><input id="compNick" class="cp-in" maxlength="20" placeholder="Your nickname" value="' + esc(S.nick) + '"><select id="compAcc" class="cp-in">' + accOptions(first) + '</select><button type="button" class="cp-btn comp-go" data-act="dojoin">Join competition</button><p class="cp-fine">Your balance will be visible to the players in this competition. Use the same account type (Demo or Real) as the host.</p></div>' : '';
     const tabs = codes.length > 1 ? '<div class="comp-tabs">' + codes.map(c => '<button type="button" class="comp-tab' + (c === act ? ' on' : '') + '" data-tab="' + esc(c) + '">' + esc((boards[c] && boards[c].name) || c) + '</button>').join('') + '</div>' : '';
     const body = act ? (boards[act] ? boardHtml(boards[act]) : '<div class="muted-text comp-empty">Loading the board…</div>') : '<div class="comp-hero"><div class="comp-trophy">🏆</div><b>Challenge your friends</b><p>Create a competition, share the code and see who grows their account the most. Everyone sees the same live board.</p></div>';
     mount.innerHTML = '<article class="panel comp-card"><div class="comp-top"><div><div class="comp-kicker">TRADING COMPETITION</div><h2>Compete with friends</h2></div><div class="comp-actions"><button type="button" class="cp-btn' + (mode === 'new' ? ' on' : '') + '" data-act="new">+ Create</button><button type="button" class="cp-btn' + (mode === 'join' ? ' on' : '') + '" data-act="join">Join</button></div></div>' + form + tabs + body + '</article>';
@@ -85,9 +119,10 @@
     if (!nick) return toast('Choose a nickname.'); if (!a || !(a.balance > 0)) return toast('Log in with Deriv and pick an account with a balance above 0.');
     busy = true; const btn = document.querySelector('.comp-go'); if (btn) btn.disabled = true;
     try {
-      const base = { nick, balance: a.balance, type: a.type, currency: a.currency };
+      const photo = await thumb(myPhoto());
+      const base = { nick, balance: a.balance, type: a.type, currency: a.currency, avatar: photo };
       const d = kind === 'new' ? await api('/create', { ...base, name: ($('compName').value || '').trim(), days: Number($('compDays').value) || DEFAULT_DAYS }) : await api('/join', { ...base, code: ($('compCode').value || '').trim().toUpperCase() });
-      const b = d.board; S.nick = nick; S.rooms[b.code] = { loginid: a.id, type: a.type, w: 0, l: 0 }; S.active = b.code; delete S.pendingCode; boards[b.code] = b; fetchedAt[b.code] = Date.now(); write(); mode = '';
+      const b = d.board; S.nick = nick; S.rooms[b.code] = { loginid: a.id, type: a.type, w: 0, l: 0, av: photo ? hash(photo) : '' }; S.active = b.code; delete S.pendingCode; boards[b.code] = b; fetchedAt[b.code] = Date.now(); write(); mode = '';
       toast(kind === 'new' ? 'Competition started. Share code ' + b.code + ' with your friends.' : 'You joined ' + b.name + '.'); render();
     } catch (e) { toast(e.message); if (btn) btn.disabled = false; }
     busy = false;
@@ -112,6 +147,7 @@
     const a = t.dataset.act;
     if (a === 'new' || a === 'join') { mode = mode === a ? '' : a; render(); }
     else if (a === 'docreate') submit('new'); else if (a === 'dojoin') submit('join');
+    else if (a === 'photo') pickPhoto();
     else if (a === 'extend') extend(); else if (a === 'leave') leave(); else if (a === 'copycode') invite(S.active);
   }
   // wins / losses on the account that joined (own real mirror trades count, other people’s client trades do not)
@@ -125,7 +161,7 @@
   ['itc:deriv-accounts', 'itc:oauth-authorized'].forEach(ev => window.addEventListener(ev, () => { const sel = $('compAcc'); if (sel && !sel.value) render(); }));
   const pageOpen = () => { const p = $('page-copytrading'), v = $('cpTabComp'); return p && p.classList.contains('active') && v && !v.hidden && !document.hidden; };
   // Copy Trading | Competition switch (Copy Trading is the default view every time the tab is opened)
-  function showTab(which) { const c = $('cpTabCopy'), k = $('cpTabComp'); if (!c || !k) return; c.hidden = which === 'comp'; k.hidden = which !== 'comp'; document.querySelectorAll('.cp-seg-btn').forEach(b => { const on = b.dataset.cpTab === which; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); }); if (which === 'comp' && S.active) refresh(S.active, true); }
+  function showTab(which) { const c = $('cpTabCopy'), k = $('cpTabComp'); if (!c || !k) return; c.hidden = which === 'comp'; k.hidden = which !== 'comp'; document.querySelectorAll('.cp-seg-btn').forEach(b => { const on = b.dataset.cpTab === which; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); }); if (which === 'comp' && S.active) { refresh(S.active, true); syncAvatar(S.active); } }
   function tick() {
     document.querySelectorAll('[data-left]').forEach(el => { const b = boards[el.dataset.left]; if (!b) return; const l = msLeft(b); el.textContent = leftText(l); const bar = document.querySelector('[data-bar="' + el.dataset.left + '"]'); if (bar) bar.style.width = Math.min(100, Math.max(0, (1 - l / (b.days * 864e5)) * 100)).toFixed(1) + '%'; });
   }
@@ -136,7 +172,7 @@
     document.querySelectorAll('.nav-link[data-page="copytrading"],.workspace-switch[data-page="copytrading"]').forEach(n => n.addEventListener('click', () => showTab(S.pendingCode ? 'comp' : 'copy')));
     const q = new URLSearchParams(location.search).get('comp');
     if (q && /^[A-Za-z0-9]{6}$/.test(q) && !S.rooms[q.toUpperCase()]) { S.pendingCode = q.toUpperCase(); mode = 'join'; const nav = document.querySelector('.nav-link[data-page="copytrading"]'); if (nav) setTimeout(() => { nav.click(); showTab('comp'); }, 400); render(); }
-    Object.keys(S.rooms).forEach(c => refresh(c, true));
+    Object.keys(S.rooms).forEach(c => { refresh(c, true); syncAvatar(c); });
     setInterval(() => { if (pageOpen() && S.active) refresh(S.active, true); }, 45000);
     setInterval(() => { if (!document.hidden) pushAll(); }, 120000);
     setInterval(tick, 30000);

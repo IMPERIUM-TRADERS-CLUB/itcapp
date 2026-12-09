@@ -80,4 +80,6 @@
 
   avatars().forEach(a => { a.setAttribute('role', 'button'); a.setAttribute('tabindex', '0'); a.setAttribute('aria-label', 'Edit your profile photo and nickname'); a.style.cursor = 'pointer'; a.addEventListener('click', open); a.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } }); });
   paint();
+  // used by the Competition board: read the photo, pick a new one (square crop) and save it as the ITC profile photo
+  window.ITC_PROFILE = { getPhoto: () => load().photo || '', toSquare, setPhoto: dataUrl => { const p = load(); p.photo = dataUrl; const ok = save(p); if (ok) paint(); return ok; } };
 })();

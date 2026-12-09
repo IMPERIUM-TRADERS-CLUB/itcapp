@@ -1169,6 +1169,7 @@ async function eaRunAll(env, ctxLimit) {
 // Each player proves who they are with a private random key kept on their device; only its SHA-256 hash is stored.
 const compSha = async t => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map(b => b.toString(16).padStart(2, '0')).join('');
 const compClean = (v, n) => String(v == null ? '' : v).replace(/[<>&"'`\u0000-\u001f]/g, '').trim().slice(0, n);
+const compAvatar = v => (typeof v === 'string' && v.length <= 14000 && /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(v)) ? v : '';   // small 96px JPEG only
 const compCode = c => String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
 const compNewCode = () => { const a = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; let o = ''; const r = crypto.getRandomValues(new Uint8Array(6)); for (const x of r) o += a[x % a.length]; return o; };
 const COMP_DAY = 86400000, COMP_MAX_DAYS = 30, COMP_DEFAULT_DAYS = 7, COMP_MAX_PLAYERS = 20;
@@ -1176,7 +1177,7 @@ async function compBoard(room, myId) {
   const now = Date.now(), ended = now >= room.endsAt;
   const rows = Object.entries(room.players).map(([id, p]) => {
     const pct = p.startBal > 0 ? (p.curBal - p.startBal) / p.startBal * 100 : 0;
-    return { id, nick: p.nick, balance: p.curBal, pct: Math.round(pct * 100) / 100, wins: p.wins || 0, losses: p.losses || 0, type: p.type, history: (p.history || []).slice(-40), updatedAt: p.updatedAt, me: id === myId, owner: id === room.ownerId };
+    return { id, nick: p.nick, avatar: p.avatar || '', balance: p.curBal, pct: Math.round(pct * 100) / 100, wins: p.wins || 0, losses: p.losses || 0, type: p.type, history: (p.history || []).slice(-40), updatedAt: p.updatedAt, me: id === myId, owner: id === room.ownerId };
   }).sort((a, b) => b.balance - a.balance || b.wins - a.wins);   // the highest balance wins: funding moves a player up, withdrawing moves them down
   rows.forEach((r, i) => { r.rank = i + 1; });
   return { code: room.code, name: room.name, startsAt: room.startedAt, endsAt: room.endsAt, days: Math.round((room.endsAt - room.startedAt) / COMP_DAY), maxDays: COMP_MAX_DAYS, currency: room.currency || 'USD', type: room.type || '', ended, msLeft: Math.max(0, room.endsAt - now), isOwner: myId === room.ownerId, players: rows };
@@ -1198,7 +1199,7 @@ async function compRoute(request, env, headers, url) {
     let code = '', tries = 0; do { code = compNewCode(); tries++; } while (await load(code) && tries < 8);
     const now = Date.now();
     const room = { code, name: compClean(b.name, 40) || 'ITC Challenge', type: b.type === 'real' ? 'real' : 'demo', currency: compClean(b.currency, 6).toUpperCase() || 'USD', startedAt: now, endsAt: now + days * COMP_DAY, ownerId: me, players: {} };
-    room.players[me] = { nick: compClean(b.nick, 20) || 'Trader', startBal: bal, curBal: bal, type: b.type === 'real' ? 'real' : 'demo', wins: 0, losses: 0, history: [bal], joinedAt: now, updatedAt: now };
+    room.players[me] = { nick: compClean(b.nick, 20) || 'Trader', avatar: compAvatar(b.avatar), startBal: bal, curBal: bal, type: b.type === 'real' ? 'real' : 'demo', wins: 0, losses: 0, history: [bal], joinedAt: now, updatedAt: now };
     await save(room, ttl(room)); return json({ ok: true, board: await compBoard(room, me) }, 200, headers);
   }
   const code = compCode(b.code); if (code.length !== 6) return json({ error: 'bad_code', error_description: 'A competition code has 6 letters or numbers.' }, 400, headers);
@@ -1212,10 +1213,14 @@ async function compRoute(request, env, headers, url) {
     if (room.type && (b.type === 'real' ? 'real' : 'demo') !== room.type) return json({ error: 'wrong_type', error_description: 'This is a ' + (room.type === 'real' ? 'REAL' : 'DEMO') + ' account competition. Join with a ' + (room.type === 'real' ? 'real' : 'demo') + ' account so it stays fair.' }, 400, headers);
     if (room.currency && compClean(b.currency, 6).toUpperCase() !== room.currency) return json({ error: 'wrong_currency', error_description: 'This competition counts balances in ' + room.currency + '. Join with a ' + room.currency + ' account.' }, 400, headers);
     const nick = compClean(b.nick, 20) || 'Trader'; if (Object.values(room.players).some(p => p.nick.toLowerCase() === nick.toLowerCase())) return json({ error: 'nick_taken', error_description: 'That nickname is already used in this competition.' }, 400, headers);
-    const now = Date.now(); room.players[me] = { nick, startBal: bal, curBal: bal, type: b.type === 'real' ? 'real' : 'demo', wins: 0, losses: 0, history: [bal], joinedAt: now, updatedAt: now };
+    const now = Date.now(); room.players[me] = { nick, avatar: compAvatar(b.avatar), startBal: bal, curBal: bal, type: b.type === 'real' ? 'real' : 'demo', wins: 0, losses: 0, history: [bal], joinedAt: now, updatedAt: now };
     await save(room, ttl(room)); return json({ ok: true, board: await compBoard(room, me) }, 200, headers);
   }
   const mine = room.players[me]; if (!mine) return json({ error: 'not_member', error_description: 'You are not in this competition.' }, 403, headers);
+  if (path === '/avatar' && request.method === 'POST') {
+    const av = compAvatar(b.avatar); if (av || b.avatar === '') mine.avatar = av;   // a bad or too-big picture is ignored; an empty one removes the photo
+    await save(room, ttl(room)); return json({ ok: true, board: await compBoard(room, me) }, 200, headers);
+  }
   if (path === '/update' && request.method === 'POST') {
     const bal = num(b.balance);
     if (Date.now() < room.endsAt && bal !== null && Date.now() - (mine.updatedAt || 0) > 15000) {
