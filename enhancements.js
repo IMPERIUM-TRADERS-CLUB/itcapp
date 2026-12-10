@@ -190,7 +190,7 @@
     return true;
   }
   // Responsive canvas: smaller blocks on phones, larger on PC, re-applied when the screen size class changes.
-  const BP_SCALE = { phone: 0.5, tablet: 0.7, desktop: 0.85 };
+  const BP_SCALE = { phone: 0.7, tablet: 0.85, desktop: 0.95 };   // a little bigger so the parameters on the blocks are easy to tap and key in
   const screenClass = () => window.innerWidth < 760 ? 'phone' : window.innerWidth < 1100 ? 'tablet' : 'desktop';
   let lastScreenClass = '';
   function fitContent() {
@@ -200,7 +200,7 @@
       const bb = ws.getBlocksBoundingBox();
       const cw = bb.right - bb.left;
       let scale = BP_SCALE[cls];
-      if (cw > 0 && cls !== 'desktop') scale = Math.max(0.3, Math.min(scale, ws.getMetrics().viewWidth / (cw + 60)));
+      if (cw > 0 && cls !== 'desktop') scale = Math.max(0.58, Math.min(scale, ws.getMetrics().viewWidth / (cw + 60)));   // never shrinks below 0.58: wide bots scroll sideways instead of getting tiny
       ws.setScale(scale);
       if (cw > 0) ws.scroll(24 - bb.left * ws.scale, 24 - bb.top * ws.scale);
     } catch (_) { /* layout not ready yet; the next resize will retry */ }
@@ -301,6 +301,23 @@
     return codes.map(c => [SIDE_LABEL[c] || c, c]);
   }
   const sideDropdown = withSingle => new Blockly.FieldDropdown(function () { return sideOptions(this, withSingle); });
+  // Menus that only SHOW the choices that fit the one before them (Market > Trade Type > Contract Type), like the Deriv Bot builder.
+  // The full list stays valid underneath, so older bots and saved XML still load exactly as they were.
+  function filteredMenu(all, show) {
+    const f = new Blockly.FieldDropdown(function () { return this._filtering ? (show(this) || all) : all; });
+    const open = f.showEditor_;
+    f.showEditor_ = function (e) { this._filtering = true; try { return open.call(this, e); } finally { this._filtering = false; this.generatedOptions = null; this.generatedOptions_ = null; } };   // forget the short list again so loading any saved bot still validates against the full one
+    return f;
+  }
+  const TT_ALL = [['Rise/Fall','risefall'],['Only Ups/Only Downs','runs'],['Higher/Lower','higherlower'],['Even/Odd','evenodd'],['Over/Under','overunder'],['Matches/Differs','matchesdiffers'],['Ends Between/Outside','endsinout'],['Stays Between/Goes Outside','staysinout'],['Asians','asians'],['Touch/No Touch','touchnotouch']];
+  const TT_BY_CAT = { callput: ['risefall', 'runs', 'higherlower'], digits: ['evenodd', 'overunder', 'matchesdiffers'], inout: ['endsinout', 'staysinout'], asian: ['asians'], touchnotouch: ['touchnotouch'] };
+  const SYM_BY_SUB = { random_index: /^Volatility/, random_daily: /^(Bear|Bull)/, crash_index: /^(Crash|Boom)/, jump_index: /^Jump/ };
+  const tradeTypeDropdown = () => filteredMenu(TT_ALL, f => { const b = f.getSourceBlock(), codes = b && TT_BY_CAT[b.getFieldValue('TRADETYPECAT_LIST')]; return codes ? TT_ALL.filter(o => codes.includes(o[1])) : null; });
+  const contractTypeDropdown = () => {
+    const all = [['Both', 'both']].concat(ALL_SIDES.map(c => [SIDE_LABEL[c] || c, c]));
+    return filteredMenu(all, f => { const b = f.getSourceBlock(), codes = b && b.workspace && SIDE_BY_TRADE[tradeTypeOf(b.workspace)]; return codes ? [['Both', 'both']].concat(codes.map(c => [SIDE_LABEL[c] || c, c])) : null; });
+  };
+  const symbolDropdown = () => filteredMenu(SYMBOLS, f => { const b = f.getSourceBlock(), re = b && SYM_BY_SUB[b.getFieldValue('SUBMARKET_LIST')]; return re ? SYMBOLS.filter(o => re.test(o[0])) : null; });
 
   function registerDbotBlocks() {
     const inner = (name, build) => { if (Blockly.Blocks[name]) return; Blockly.Blocks[name] = { init() { build.call(this); this.setPreviousStatement(true, null); this.setNextStatement(true, null); this.setColour(DBOT_LIGHT); this.dbotLight = true; } }; };
@@ -311,9 +328,9 @@
       this.appendStatementInput('INITIALIZATION').appendField('Run once at start:');
       this.appendStatementInput('SUBMARKET').appendField('Trade options:');
     });
-    inner('trade_definition_market', function () { this.appendDummyInput().appendField('Market:').appendField(dd([['Derived','synthetic_index']]), 'MARKET_LIST').appendField('>').appendField(dd([['Continuous Indices','random_index'],['Daily Reset Indices','random_daily'],['Crash/Boom Indices','crash_index'],['Jump Indices','jump_index']]), 'SUBMARKET_LIST').appendField('>').appendField(dd(SYMBOLS), 'SYMBOL_LIST'); });
-    inner('trade_definition_tradetype', function () { this.appendDummyInput().appendField('Trade Type:').appendField(dd([['Up/Down','callput'],['Digits','digits'],['In/Out','inout'],['Asians','asian'],['Touch/No Touch','touchnotouch']]), 'TRADETYPECAT_LIST').appendField('>').appendField(dd([['Rise/Fall','risefall'],['Only Ups/Only Downs','runs'],['Higher/Lower','higherlower'],['Even/Odd','evenodd'],['Over/Under','overunder'],['Matches/Differs','matchesdiffers'],['Ends Between/Outside','endsinout'],['Stays Between/Goes Outside','staysinout'],['Asians','asians'],['Touch/No Touch','touchnotouch']]), 'TRADETYPE_LIST'); });
-    inner('trade_definition_contracttype', function () { this.appendDummyInput().appendField('Contract Type:').appendField(sideDropdown(false), 'TYPE_LIST'); });
+    inner('trade_definition_market', function () { this.appendDummyInput().appendField('Market:').appendField(dd([['Derived','synthetic_index']]), 'MARKET_LIST').appendField('>').appendField(dd([['Continuous Indices','random_index'],['Daily Reset Indices','random_daily'],['Crash/Boom Indices','crash_index'],['Jump Indices','jump_index']]), 'SUBMARKET_LIST').appendField('>').appendField(symbolDropdown(), 'SYMBOL_LIST'); });
+    inner('trade_definition_tradetype', function () { this.appendDummyInput().appendField('Trade Type:').appendField(dd([['Up/Down','callput'],['Digits','digits'],['In/Out','inout'],['Asians','asian'],['Touch/No Touch','touchnotouch']]), 'TRADETYPECAT_LIST').appendField('>').appendField(tradeTypeDropdown(), 'TRADETYPE_LIST'); });
+    inner('trade_definition_contracttype', function () { this.appendDummyInput().appendField('Contract Type:').appendField(contractTypeDropdown(), 'TYPE_LIST'); });
     inner('trade_definition_candleinterval', function () { this.appendDummyInput().appendField('Default Candle Interval:').appendField(dd([['1 minute','60'],['2 minutes','120'],['3 minutes','180'],['5 minutes','300'],['10 minutes','600'],['15 minutes','900'],['30 minutes','1800'],['1 hour','3600'],['2 hours','7200'],['4 hours','14400'],['8 hours','28800'],['1 day','86400']]), 'CANDLEINTERVAL_LIST'); });
     inner('trade_definition_restartbuysell', function () { this.appendDummyInput().appendField('Restart buy/sell on error (disable for better performance):').appendField(new Blockly.FieldCheckbox('FALSE'), 'TIME_MACHINE_ENABLED'); });
     inner('trade_definition_restartonerror', function () { this.appendDummyInput().appendField('Restart last trade on error (bot ignores the unsuccessful trade):').appendField(new Blockly.FieldCheckbox('TRUE'), 'RESTARTONERROR'); });
@@ -409,9 +426,21 @@
           blocklyWorkspace.getAllBlocks(false).forEach(b => { const f = b.getField('PURCHASE_LIST'); if (f && f.getValue() !== ev.newValue) { try { f.setValue(ev.newValue); } catch (_) {} } });
           return;
         }
+        // Market group changed (Continuous / Daily Reset / Crash-Boom / Jump): pick the first market that belongs to it
+        if (ev.type === Blockly.Events.BLOCK_CHANGE && ev.name === 'SUBMARKET_LIST' && ev.newValue && SYM_BY_SUB[ev.newValue]) {
+          const mb = blocklyWorkspace.getBlockById(ev.blockId), sf = mb && mb.getField('SYMBOL_LIST');
+          if (sf && !SYM_BY_SUB[ev.newValue].test((SYMBOLS.find(o => o[1] === sf.getValue()) || [''])[0])) { const first = SYMBOLS.find(o => SYM_BY_SUB[ev.newValue].test(o[0])); if (first) { try { sf.setValue(first[1]); } catch (_) {} } }
+          return;
+        }
+        // Trade type group changed (Up/Down, Digits...): pick the first trade type that belongs to it
+        if (ev.type === Blockly.Events.BLOCK_CHANGE && ev.name === 'TRADETYPECAT_LIST' && ev.newValue && TT_BY_CAT[ev.newValue]) {
+          const tb = blocklyWorkspace.getBlockById(ev.blockId), tf = tb && tb.getField('TRADETYPE_LIST');
+          if (tf && !TT_BY_CAT[ev.newValue].includes(tf.getValue())) { try { tf.setValue(TT_BY_CAT[ev.newValue][0]); } catch (_) {} }
+          return;
+        }
         if (ev.type !== Blockly.Events.BLOCK_CHANGE || ev.name !== 'TRADETYPE_LIST' || !ev.newValue) return;
         const codes = SIDE_BY_TRADE[ev.newValue]; if (!codes) return;
-        blocklyWorkspace.getAllBlocks(false).forEach(b => { ['TYPE_LIST', 'PURCHASE_LIST'].forEach(f => { const fld = b.getField(f); if (fld && !codes.includes(fld.getValue())) { try { fld.setValue(codes[0]); } catch (_) {} } }); });
+        blocklyWorkspace.getAllBlocks(false).forEach(b => { ['TYPE_LIST', 'PURCHASE_LIST'].forEach(f => { const fld = b.getField(f); if (fld && !codes.includes(fld.getValue()) && !(f === 'TYPE_LIST' && fld.getValue() === 'both')) { try { fld.setValue(codes[0]); } catch (_) {} } }); });
       });
       blocklyWorkspace.addChangeListener(ev => { if (ev.type === Blockly.Events.BLOCK_CREATE || ev.type === Blockly.Events.FINISHED_LOADING || ev.type === Blockly.Events.BLOCK_CHANGE) requestAnimationFrame(paintLightBlocks); });
       blocklyWorkspace.addChangeListener(ev => {

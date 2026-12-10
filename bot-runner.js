@@ -151,11 +151,14 @@
       const t = msg.tick; if (!t) return false;
       st.subId = st.subId || (msg.subscription && msg.subscription.id); st.ticks = (st.ticks || 0) + 1;
       st.digits.push(Number(Number(t.quote).toFixed(t.pip_size).slice(-1))); st.digits = st.digits.slice(-20);
+      return attempt();
+    }
+    async function attempt() {
+      if (st.stopped) return true;
       if (st.paused) return false;   // paused: no new trades; a contract that is already open still finishes
-      // Fast (Run bar switch): a 1-tick trade goes in on every tick without waiting for the previous one to settle (up to 3 open at once).
-      // Slow: one trade at a time; the next one waits until the last has finished and a new tick arrives (the new digit may repeat the old one).
-      // Bot Builder bots trade ONE contract at a time, whatever the Fast/Slow switch says: the next trade starts only after the last one has finished.
-      // (Only SpeedBot and the Bulk Trader bot place several trades at once.) Fast takes the very next tick; Slow lets one tick pass first.
+      // Bot Builder bots trade ONE contract at a time (the next stake depends on the last result), whatever the Fast/Slow switch says.
+      // Fast: the next trade goes in the moment the last one has settled (no waiting for another tick). Slow: one tick is let pass first.
+      // (Only SpeedBot and the Bulk Trader bot place several trades at once.)
       if (st.busy) return false;
       if (st.slowSkip > 0 && (st.spec.echo || (window.ITC_SPEED && window.ITC_SPEED() === 'slow'))) { st.slowSkip--; return false; }
       const sp = st.spec, e = st.recovering ? (sp.recoveryEntry || null) : (sp.entry || null);
@@ -169,9 +172,11 @@
         // Only Ups / Only Downs: both contracts (5 ticks) are bought together right after a tick; the round ends when both have finished.
         const runSides = sp.contract === 'runs' ? (sp.hedge ? ['RUNHIGH', 'RUNLOW'] : [sp.side]) : null, runDur = Math.max(2, Math.min(5, Math.floor(sp.duration) || 5));
         const params = { symbol: sym, contract_type: CT[side], amount: st.stake, duration: sp.duration || 1, barrier: sp.contract === 'evenodd' || sp.contract === 'risefall' || side === 'EVEN' || side === 'ODD' ? undefined : barrier };
+        const tBuy = Date.now();
         const settled = runSides ? await Promise.allSettled(runSides.map(ct => T.trade({ symbol: sym, contract_type: ct, amount: st.stake, duration: runDur }))) : await Promise.allSettled(Array.from({ length: bulkN }, () => T.trade(params)));
         const placed = settled.filter(x => x.status === 'fulfilled').map(x => x.value);
         if (!placed.length) throw settled[0].reason;
+        if (Date.now() - tBuy > 2500) log('Deriv took ' + ((Date.now() - tBuy) / 1000).toFixed(1) + 's to confirm the buy (slow connection or Deriv rate limit)', 'LIVE');
         const results = await Promise.all(placed.map(c => settleSafe(c)));
         const runProfit = results.reduce((s, x) => s + x.profit, 0), won = runProfit > 0;
         if (st.stopped) { log('Late result after stop: ' + (won ? 'WIN ' : 'LOSS ') + runProfit.toFixed(2) + ' · ' + mname(sym) + ' (this trade was already open when the run ended)', won ? 'WON' : 'LOST'); o.onResult && o.onResult(results[0], st); st.open = Math.max(0, (st.open || 1) - 1); return true; }
@@ -186,7 +191,11 @@
         if (st.sl && st.profit <= -st.sl) return finish('Stop loss reached'), true;
         if (sp.contract !== 'runs' && st.maxLosses > 0 && st.lossRun >= st.maxLosses) return finish('Consecutive losses limit reached (' + st.maxLosses + ' in a row)'), true;
       } catch (err) { log('Error: ' + (err.message || err), 'ERROR'); try { window.ITC_APP && window.ITC_APP.showToast && window.ITC_APP.showToast('Bot stopped: ' + String(err.message || err).slice(0, 160)); } catch (_) {} finish('Stopped on error'); return true; }
-      st.open = Math.max(0, (st.open || 1) - 1); st.busy = st.open > 0; st.slowSkip = 1; return false;
+      st.open = Math.max(0, (st.open || 1) - 1); st.busy = st.open > 0; st.slowSkip = 1;
+      // Fast, with no entry condition to wait for: buy again right away instead of waiting up to a second for the next tick
+      const slow = st.spec.echo || (window.ITC_SPEED && window.ITC_SPEED() === 'slow'), needsEntry = st.recovering ? st.spec.recoveryEntry : st.spec.entry;
+      if (!slow && !needsEntry && !st.stopped && !st.paused && !st.busy) setTimeout(attempt, 0);
+      return false;
     }
     { const g = window.ITC_LOCK && window.ITC_LOCK.acquire('Bot Runner'); if (g && !g.ok) return { error: g.by + ' is running. Stop it first: only one bot can trade at a time.' }; }
     st.haltFn = e => finish('Stopped: ' + ((e.detail && e.detail.message) || 'trading halted.'));   // low balance or wrong account: stop and stay stopped

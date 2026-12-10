@@ -14,6 +14,8 @@
   const soundOn = () => { try { return !window.ITC_SOUND || window.ITC_SOUND.isOn(); } catch (_) { return true; } };
   const EO_MIN = 55, MAX_PCT = 10, WINDOW = 1000, SCAN_EVERY = 5000, SAME_SETUP_MS = 10 * 60 * 1000, ANY_ALERT_MS = 30 * 1000;
   const E = () => window.ITC_SIGNAL_ENGINE;
+  // Alerts are for the ITC admin only: they run only while the Signals tab is unlocked with the admin password.
+  const isAdmin = () => document.body.classList.contains('itc-admin');
   let timer = 0, seen = new Set(), lastFor = {}, lastAny = 0, ctx = null, bannerTimer = 0;
 
   // ---- sound: a short two-note chime made in the browser (no file needed) ----
@@ -43,11 +45,30 @@
     return out.filter(s => !((s.type === 'EVEN' || s.type === 'ODD') ? !S.eo : !S.ou) && (types.has(s.type) ? false : (types.add(s.type), true)));
   }
   function check() {
-    if (!S.on) return;
+    if (!S.on || !isAdmin()) return;
     const top = scan(), keys = new Set(top.map(s => s.symbol + niceType(s))), now = Date.now();
     const fresh = top.filter(s => { const k = s.symbol + niceType(s); return !seen.has(k) && now - (lastFor[k] || 0) > SAME_SETUP_MS; });
     seen = keys;
     if (fresh.length && now - lastAny > ANY_ALERT_MS) { const s = fresh[0]; lastFor[s.symbol + niceType(s)] = now; lastAny = now; fire(s); }
+  }
+
+  // ---- Use this signal: sends the alert's market, contract and digit to the Bot Builder and opens its Trade parameters, so only stake / take profit / stop loss are left to key in ----
+  let useBar = null, useTimer = 0;
+  function hideUse() { if (useBar) { useBar.remove(); useBar = null; } clearInterval(useTimer); useTimer = 0; }
+  function showUse(sig) {
+    hideUse(); if (!sig || !sig.market || !isAdmin()) return;
+    const eo = sig.type === 'EVEN' || sig.type === 'ODD';
+    useBar = document.createElement('div'); useBar.id = 'itcUseSignal'; useBar.setAttribute('role', 'region'); useBar.setAttribute('aria-label', 'Use this signal');
+    useBar.innerHTML = '<div class="us-text"><b></b><small></small></div><button type="button" class="us-go">Use this signal</button><button type="button" class="us-x" aria-label="Close">\u00D7</button>';
+    useBar.querySelector('b').textContent = niceType(sig); useBar.querySelector('small').textContent = sig.market;
+    useBar.querySelector('.us-x').onclick = hideUse;
+    useBar.querySelector('.us-go').onclick = () => {
+      const A = window.ITC_APP; hideUse(); if (!A || !A.sendToScannerBot) return;
+      A.sendToScannerBot({ market: sig.market, symbol: sig.symbol, family: eo ? 'evenodd' : 'overunder', side: String(sig.type).toLowerCase(), target: eo ? undefined : sig.barrier, entry: niceType(sig) });
+      setTimeout(() => { const d = $('dbotDrawer'); if (d) d.classList.remove('hidden'); }, 500);   // the Trade parameters open, ready for stake, take profit and stop loss
+    };
+    document.body.appendChild(useBar);
+    useTimer = setInterval(() => { const pg = $('page-signals'); if (!isAdmin() || !pg || !pg.classList.contains('active')) hideUse(); }, 800);
   }
 
   // ---- View: open the Analysis Tool on Digit Circles, on the alert's market and setup, so the person can check it ----
@@ -60,6 +81,7 @@
         const eo = sig.type === 'EVEN' || sig.type === 'ODD';
         try { md.setAnalysis({ market: sig.market, mode: eo ? 'evenodd' : 'overunder', side: String(sig.type).toLowerCase(), threshold: eo ? null : sig.barrier }); } catch (_) {}
       }
+      showUse(sig);
     }, 160);
   }
 
@@ -79,14 +101,16 @@
     else try { new Notification(title, opts); } catch (_) {}
   }
   function effects() { if (!soundOn()) return; if (FX.chime) chime(); if (FX.vibrate && navigator.vibrate) try { navigator.vibrate([200, 100, 200]); } catch (_) {} }
-  const askPermission = () => { if (soundOn() && FX.notify && 'Notification' in window && Notification.permission === 'default') { try { Notification.requestPermission(); } catch (_) {} } };
+  const askPermission = () => { if (isAdmin() && soundOn() && FX.notify && 'Notification' in window && Notification.permission === 'default') { try { Notification.requestPermission(); } catch (_) {} } };
   function fire(s) {
+    if (!isAdmin()) return;
     const title = 'Strong setup: ' + niceType(s), body = s.market + ' \u00B7 ' + Number(s.winPct).toFixed(0) + '% of the last ' + (s.n || WINDOW) + ' ticks';
     effects();
     banner(title, body, s);
     if (document.hidden && soundOn() && FX.notify) systemNotice(title, body, s.symbol + niceType(s));
   }
   function test() {
+    if (!isAdmin()) return;
     const s = { type: 'EVEN', winPct: 61.4, market: 'Volatility 100 (1s) Index', symbol: 'TEST', n: 1000 };
     effects();
     banner('Test alert: ' + niceType(s), 'This is how a strong setup will look.', null);
@@ -105,6 +129,7 @@
   function start() { clearInterval(timer); seen = new Set(scan().map(s => s.symbol + niceType(s))); timer = setInterval(check, SCAN_EVERY); }   // setups already showing are not announced again
   function setOn(v) {
     S.on = v; save(); paint();
+    if (v && !isAdmin()) { S.on = false; save(); paint(); return; }
     if (v) { audio(); start(); askPermission(); if (window.ITC_APP && window.ITC_APP.showToast) window.ITC_APP.showToast('Alerts are on. You will be told when a strong setup appears.'); }
     else { clearInterval(timer); timer = 0; if (window.ITC_APP && window.ITC_APP.showToast) window.ITC_APP.showToast('Alerts are off.'); }
   }
@@ -118,7 +143,14 @@
     const t = $('itcAlertTest'); if (t) t.addEventListener('click', () => { audio(); test(); });
     window.addEventListener('itc:sound-changed', paint);
     document.addEventListener('pointerdown', function once() { document.removeEventListener('pointerdown', once); if (S.on) audio(); }, { once: true });   // lets the chime play after a page reload
-    if (S.on) { let tries = 0; const w = setInterval(() => { if (E() && window.ITC_MARKET_DATA || ++tries > 30) { clearInterval(w); if (S.on) start(); } }, 1000); }
+    const begin = () => { let tries = 0; const w = setInterval(() => { if (E() && window.ITC_MARKET_DATA || ++tries > 30) { clearInterval(w); if (S.on && isAdmin()) start(); } }, 1000); };
+    if (S.on && isAdmin()) begin();
+    // unlocking the Signals tab resumes the alerts; locking it (or the admin session ending) stops them and hides any banner
+    window.addEventListener('itc:admin-changed', () => {
+      if (isAdmin()) { if (S.on) begin(); }
+      else { hideUse(); clearInterval(timer); timer = 0; clearTimeout(bannerTimer); const b = $('itcAlertBanner'); if (b) b.classList.remove('show'); }
+      paint();
+    });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
   window.ITC_ALERTS = { test, isOn: () => S.on, scan };

@@ -60,7 +60,7 @@
     for (let i = 0; ; i++) {
       if (!skip) await pace(manual);
       try { return await fn(); }
-      catch (e) { if (e && e.halt) throw e; if (LOW_RE.test(String(e && e.message || e))) throw halt('Not enough balance for this trade (' + String(e && e.message || e) + '). Bot stopped. Fund the account, then start it again yourself.', 'balance'); if (i < 5 && /rate ?limit/i.test(String(e && e.message || e))) { await sleep(1500 * (i + 1)); continue; } throw e; }
+      catch (e) { if (e && e.halt) throw e; if (LOW_RE.test(String(e && e.message || e))) throw halt('Not enough balance for this trade (' + String(e && e.message || e) + '). Bot stopped. Fund the account, then start it again yourself.', 'balance'); if (i < 8 && /rate ?limit/i.test(String(e && e.message || e))) { const w = 400 * (i + 1); try { window.ITC_APP && window.ITC_APP.addLog && window.ITC_APP.addLog('Deriv rate limit: retrying in ' + (w / 1000).toFixed(1) + 's', 'LIVE'); } catch (_) {} await sleep(w); continue; } throw e; }
     }
   }
   // Sells an open contract at the market price (used by Accumulators).
@@ -87,7 +87,7 @@
     if (window.ITC_COPY) { try { window.ITC_COPY.mirror(p); } catch (_) {} }
     const info = { id: bought.buy.contract_id, payout: Number(bought.buy.payout) || 0, time: Date.now(), price: Number(bought.buy.buy_price), ref: bought.buy.transaction_id, currency: cur, real: a.account_type === 'real', symbol: p.symbol, type: p.contract_type, barrier: p.barrier };
     try { window.dispatchEvent(new CustomEvent('itc:trade-placed', { detail: { ...info } })); } catch (_) {}
-    if (!p._noPace) await pace(manual);
+    if (!p._noPace) { const nw = Date.now(); trim(nw); stamps.push(nw); }   // the follow-the-result call still counts toward the budget, but the bot no longer waits for a slot
     // Entry / exit spots: Deriv sends them under different names and not always in the final message, so keep the
     // best value seen across every update, and fetch the finished contract once more if something is still missing.
     const spots = { entry: '', exit: '' }, has = v => v !== undefined && v !== null && v !== '';

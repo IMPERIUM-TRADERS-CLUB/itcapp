@@ -15,3 +15,9 @@
 .sound-arrow:active{background:#241d0a}
 .sound-arrow[aria-expanded="true"]{transform:translateY(-50%) rotate(180deg);border-color:#d9a51b;background:#2a2108}
 .sound-arrow[hidden]{display:none}
+
+/* Use this signal: appears on the Digit Circles after tapping View on an alert */
+#itcUseSignal{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(440px,calc(100vw - 20px));z-index:100002;display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid #c9a64a;border-radius:14px;background:#10150fe8;box-shadow:0 10px 30px #000a;backdrop-filter:blur(8px)}
+#itcUseSignal .us-text{flex:1;min-width:0;display:flex;flex-direction:column}#itcUseSignal b{color:#f1d99a;font-size:15px}#itcUseSignal small{color:#b9c3c8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#itcUseSignal .us-go{border:0;border-radius:10px;padding:11px 14px;background:linear-gradient(135deg,#f1d99a,#c9a64a);color:#1a1405;font:inherit;font-weight:800;cursor:pointer}
+#itcUseSignal .us-x{border:0;background:none;color:#8b979c;font-size:22px;line-height:1;cursor:pointer}

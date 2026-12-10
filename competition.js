@@ -52,10 +52,23 @@
   });
   const hash = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return String(h); };
   const avHtml = (p, sm) => {
-    const img = p.avatar && SAFE_IMG.test(p.avatar) ? '<img src="' + p.avatar + '" alt="">' : initial(p.nick);
-    return '<span class="comp-av' + (sm ? ' sm' : '') + (img.charAt(0) === '<' ? ' has-img' : '') + (p.me ? ' mine' : '') + '"' + (p.me ? ' data-act="photo" role="button" title="' + (p.avatar ? 'Change your photo' : 'Add your photo') + '"' : '') + '>' + img + (p.me ? '<span class="cam" aria-hidden="true">\uD83D\uDCF7</span>' : '') + '</span>';
+    const has = p.avatar && SAFE_IMG.test(p.avatar);
+    const img = has ? '<img src="' + p.avatar + '" alt="">' : initial(p.nick);
+    const act = has ? ' data-act="view" role="button" title="View photo"' : (p.me ? ' data-act="photo" role="button" title="Add your photo"' : '');
+    return '<span class="comp-av' + (sm ? ' sm' : '') + (has ? ' has-img' : '') + (p.me ? ' mine' : '') + (has ? ' viewable' : '') + '"' + act + '>' + img + (p.me ? '<span class="cam"' + (has ? ' data-act="photo" role="button" title="Change your photo"' : '') + ' aria-hidden="true">\uD83D\uDCF7</span>' : '') + '</span>';
   };
-  const meHtml = () => { const ph = myPhoto(); return '<div class="comp-me">' + avHtml({ nick: S.nick || 'Me', avatar: ph, me: true }) + '<span>' + (ph ? 'Your ITC profile photo shows on the board. Tap it to change.' : 'Add your photo so your friends can see you on the board.') + '</span></div>'; };
+  // tap a photo to see it full size; your own photo has a Change photo button inside the viewer
+  function viewPhoto(el) {
+    const mine = el.classList.contains('mine'), im = el.querySelector('img'), src = (mine && myPhoto()) || (im && im.getAttribute('src')) || ''; if (!src || !SAFE_IMG.test(src)) return;
+    const old = $('compPhotoView'); if (old) old.remove();
+    const v = document.createElement('div'); v.id = 'compPhotoView'; v.className = 'comp-photo-view'; v.setAttribute('role', 'dialog'); v.setAttribute('aria-label', 'Photo');
+    v.innerHTML = '<button type="button" class="cpv-x" aria-label="Close">\u00D7</button><img alt="">' + (mine ? '<button type="button" class="button secondary cpv-change">Change photo</button>' : '');
+    v.querySelector('img').src = src;
+    const close = () => v.remove();
+    v.addEventListener('click', e => { if (e.target.closest('.cpv-change')) { close(); pickPhoto(); } else if (!e.target.closest('img')) close(); });
+    document.body.appendChild(v);
+  }
+  const meHtml = () => { const ph = myPhoto(); return '<div class="comp-me">' + avHtml({ nick: S.nick || 'Me', avatar: ph, me: true }) + '<span>' + (ph ? 'Your ITC profile photo shows on the board. Tap it to view it full size, or tap the camera to change it.' : 'Add your photo so your friends can see you on the board.') + '</span></div>'; };
   async function syncAvatar(code, force) {   // keep my photo on the board up to date
     const r = S.rooms[code], ph = myPhoto(); if (!r || !ph) return;
     const t = await thumb(ph); if (!t) return; const h = hash(t); if (!force && r.av === h) return;
@@ -148,6 +161,7 @@
     if (a === 'new' || a === 'join') { mode = mode === a ? '' : a; render(); }
     else if (a === 'docreate') submit('new'); else if (a === 'dojoin') submit('join');
     else if (a === 'photo') pickPhoto();
+    else if (a === 'view') viewPhoto(t.closest('.comp-av') || t);
     else if (a === 'extend') extend(); else if (a === 'leave') leave(); else if (a === 'copycode') invite(S.active);
   }
   // wins / losses on the account that joined (own real mirror trades count, other people’s client trades do not)

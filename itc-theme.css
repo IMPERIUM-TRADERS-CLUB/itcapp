@@ -1834,3 +1834,30 @@ body.itc-account-authorized .account-balance-widget small#headerBalanceNote{disp
 
 .fb-settings .fb-more{margin-top:12px;border:1px solid var(--line,rgba(128,128,128,.28));border-radius:12px;padding:0 14px 12px}
 .fb-settings .fb-more>summary{cursor:pointer;padding:12px 0;font-weight:700}
+
+/* alert sound options belong to the admin-only alerts */
+body:not(.itc-admin) #soundArrow,body:not(.itc-admin) #soundOptions{display:none!important}
+
+/* ===== v169: the board arrows on the Analysis Tool and Trading View are the same wide chevron as the Bot Builder's, not the small rotated corner ===== */
+@media(max-width:760px){
+  .run-board-handle::before,.run-board-x::before{content:""!important;display:block;width:48px!important;height:16px!important;border:0!important;transform:none!important;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 16'%3E%3Cpath d='M4 13L24 4l20 9' fill='none' stroke='%231f262b' stroke-width='3.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat!important}
+  .run-board-x::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 16'%3E%3Cpath d='M4 3l20 9 20-9' fill='none' stroke='%231f262b' stroke-width='3.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")!important}
+  .run-board-x{width:84px!important;height:42px!important}
+}
+
+/* ===== v170: the Run bar on the Analysis Tool and Trading View is the Bot Builder's run bar: same size, same colours, no gold line, no Pause button ===== */
+body .bot-dock{background:#000!important;border-top:1px solid #191616!important;box-shadow:none!important;padding:8px 10px!important;gap:6px!important;min-height:58px;box-sizing:border-box;align-items:center}
+body:not(.on-bulk) .bot-dock .dock-run{width:78px;min-width:78px!important;height:42px;padding:0 8px!important;gap:6px;border-radius:4px;background:#4bb4b3!important;font-size:16px;font-weight:700}
+body:not(.on-bulk) .bot-dock .dock-run:hover,body:not(.on-bulk) .bot-dock .dock-run:active{background:#43a7a6!important}
+body:not(.on-bulk) .bot-dock .dock-run.is-running{background:#ff444f!important}
+body:not(.on-bulk) .bot-dock .dock-speed{height:42px;padding:0 8px;gap:5px;border-radius:4px}
+@media(min-width:761px){body:not(.on-bulk) .bot-dock .dock-run{width:86px;min-width:86px!important}}
+/* the small notifications sit above the run bar, never behind it */
+.toast{z-index:100050!important}
+body.has-dock .toast,body.on-builder .toast{bottom:calc(76px + env(safe-area-inset-bottom,0px))!important}
+
+/* ===== v171: Run button on the Analysis Tool / Trading View / Digit Circles = the Bot Builder's Run button (an older rule was forcing it smaller) ===== */
+body:not(.on-bulk) .bot-dock .dock-run{width:78px!important;min-width:78px!important;height:42px!important;padding:0 8px!important;gap:6px!important;border-radius:4px!important;font-size:16px!important;font-weight:700!important;line-height:1}
+body:not(.on-bulk) .bot-dock .dock-run .dock-run-icon{font-size:16px!important}
+body:not(.on-bulk) .bot-dock .dock-run b{font-size:16px!important;font-weight:700!important}
+@media(min-width:761px){body:not(.on-bulk) .bot-dock .dock-run{width:86px!important;min-width:86px!important}}
