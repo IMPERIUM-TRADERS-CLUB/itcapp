@@ -50,11 +50,17 @@
     im.onload = () => { const S = 96, c = document.createElement('canvas'); c.width = c.height = S; const m = Math.min(im.width, im.height); c.getContext('2d').drawImage(im, (im.width - m) / 2, (im.height - m) / 2, m, m, 0, 0, S, S); try { res(c.toDataURL('image/jpeg', 0.72)); } catch (_) { res(''); } };
     im.onerror = () => res(''); im.src = src;
   });
+  const bigPhoto = src => new Promise(res => {   // the whole picture, not cropped, up to 640px: what players see when they tap a photo
+    if (!src) return res('');
+    const im = new Image();
+    im.onload = () => { const k = Math.min(1, 640 / Math.max(im.width, im.height)), w = Math.max(1, Math.round(im.width * k)), h = Math.max(1, Math.round(im.height * k)), c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, w, h); try { res(c.toDataURL('image/jpeg', 0.82)); } catch (_) { res(''); } };
+    im.onerror = () => res(''); im.src = src;
+  });
   const hash = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return String(h); };
   const avHtml = (p, sm) => {
     const has = p.avatar && SAFE_IMG.test(p.avatar);
     const img = has ? '<img src="' + p.avatar + '" alt="">' : initial(p.nick);
-    const act = has ? ' data-act="view" role="button" title="View photo"' : (p.me ? ' data-act="photo" role="button" title="Add your photo"' : '');
+    const act = has ? ' data-act="view" data-pid="' + (p.id || '') + '" data-fp="' + (p.hasPhoto ? 1 : 0) + '" role="button" title="View photo"' : (p.me ? ' data-act="photo" role="button" title="Add your photo"' : '');
     return '<span class="comp-av' + (sm ? ' sm' : '') + (has ? ' has-img' : '') + (p.me ? ' mine' : '') + (has ? ' viewable' : '') + '"' + act + '>' + img + (p.me ? '<span class="cam"' + (has ? ' data-act="photo" role="button" title="Change your photo"' : '') + ' aria-hidden="true">\uD83D\uDCF7</span>' : '') + '</span>';
   };
   // tap a photo to see it full size; your own photo has a Change photo button inside the viewer
@@ -63,7 +69,13 @@
     const old = $('compPhotoView'); if (old) old.remove();
     const v = document.createElement('div'); v.id = 'compPhotoView'; v.className = 'comp-photo-view'; v.setAttribute('role', 'dialog'); v.setAttribute('aria-label', 'Photo');
     v.innerHTML = '<button type="button" class="cpv-x" aria-label="Close">\u00D7</button><img alt="">' + (mine ? '<button type="button" class="button secondary cpv-change">Change photo</button>' : '');
-    v.querySelector('img').src = src;
+    const vim = v.querySelector('img'); vim.src = src;
+    if (!mine && el.dataset.fp === '1' && el.dataset.pid && S.active) {   // others: show the small one at once, then swap in their full photo
+      const note = document.createElement('p'); note.className = 'cpv-note'; note.textContent = 'Loading the full photo\u2026'; v.appendChild(note);
+      api('/photo?code=' + encodeURIComponent(S.active) + '&id=' + encodeURIComponent(el.dataset.pid)).then(d => { if (!document.body.contains(v)) return; if (d && d.photo && SAFE_IMG.test(d.photo)) { vim.src = d.photo; note.remove(); } else note.textContent = 'This player has not shared a full photo yet.'; }).catch(() => { note.textContent = 'Could not load the full photo.'; });
+    } else if (!mine && el.dataset.fp !== '1') {
+      const note = document.createElement('p'); note.className = 'cpv-note'; note.textContent = 'This player has not shared a full photo yet.'; v.appendChild(note);
+    }
     const close = () => v.remove();
     v.addEventListener('click', e => { if (e.target.closest('.cpv-change')) { close(); pickPhoto(); } else if (!e.target.closest('img')) close(); });
     document.body.appendChild(v);
@@ -71,8 +83,9 @@
   const meHtml = () => { const ph = myPhoto(); return '<div class="comp-me">' + avHtml({ nick: S.nick || 'Me', avatar: ph, me: true }) + '<span>' + (ph ? 'Your ITC profile photo shows on the board. Tap it to view it full size, or tap the camera to change it.' : 'Add your photo so your friends can see you on the board.') + '</span></div>'; };
   async function syncAvatar(code, force) {   // keep my photo on the board up to date
     const r = S.rooms[code], ph = myPhoto(); if (!r || !ph) return;
-    const t = await thumb(ph); if (!t) return; const h = hash(t); if (!force && r.av === h) return;
-    try { const d = await api('/avatar', { code, avatar: t }); r.av = h; write(); boards[code] = d.board; fetchedAt[code] = Date.now(); if (code === S.active) draw(); } catch (_) {}
+    const t = await thumb(ph); if (!t) return; const h = hash(t);
+    if (force || r.av !== h) { try { const d = await api('/avatar', { code, avatar: t }); r.av = h; write(); boards[code] = d.board; fetchedAt[code] = Date.now(); if (code === S.active) draw(); } catch (_) {} }
+    const ph2 = hash(ph); if (force || r.ph !== ph2) { const big = await bigPhoto(ph); if (!big) return; try { const d = await api('/photo', { code, photo: big }); r.ph = ph2; write(); if (d.board) { boards[code] = d.board; fetchedAt[code] = Date.now(); if (code === S.active) draw(); } } catch (_) {} }   // the full picture, for when others tap it
   }
   function pickPhoto() {
     let inp = $('compPhotoIn');
@@ -136,6 +149,7 @@
       const base = { nick, balance: a.balance, type: a.type, currency: a.currency, avatar: photo };
       const d = kind === 'new' ? await api('/create', { ...base, name: ($('compName').value || '').trim(), days: Number($('compDays').value) || DEFAULT_DAYS }) : await api('/join', { ...base, code: ($('compCode').value || '').trim().toUpperCase() });
       const b = d.board; S.nick = nick; S.rooms[b.code] = { loginid: a.id, type: a.type, w: 0, l: 0, av: photo ? hash(photo) : '' }; S.active = b.code; delete S.pendingCode; boards[b.code] = b; fetchedAt[b.code] = Date.now(); write(); mode = '';
+      syncAvatar(b.code, true);
       toast(kind === 'new' ? 'Competition started. Share code ' + b.code + ' with your friends.' : 'You joined ' + b.name + '.'); render();
     } catch (e) { toast(e.message); if (btn) btn.disabled = false; }
     busy = false;

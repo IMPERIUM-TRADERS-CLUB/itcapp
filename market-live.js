@@ -60,6 +60,14 @@
       return h.slice(-lim).map(item => ({ price: Number(item.price), digit: getDigit(Number(item.price), info.decimals), epoch: Number(item.epoch || 0) }));
     },
     symbolOf(name) { const m = markets[name]; return m ? m.symbol : null; },
+    // The colour of each digit 0-9 on the Digit Circles right now (same ranking and tick window as the circles): green = most, blue = 2nd most, yellow = 2nd least, red = least, '' = in between.
+    digitColors(nameOrSymbol) {
+      const entry = Object.entries(markets).find(([name, info]) => name === nameOrSymbol || info.symbol === nameOrSymbol); if (!entry) return Array(10).fill('');
+      const info = entry[1], ds = (state.tickHistory[info.symbol] || []).slice(-state.analysisWindow).map(t => getDigit(Number(t.price), info.decimals)), counts = Array(10).fill(0); ds.forEach(d => { if (d >= 0 && d <= 9) counts[d]++; });
+      if (!ds.length) return Array(10).fill('');
+      const ranked = [...counts].sort((a, b) => b - a), top = ranked[0], second = ranked.find(v => v < top), bottom = ranked[ranked.length - 1], secondBottom = [...ranked].reverse().find(v => v > bottom);
+      return counts.map(c => c === top ? 'green' : (second !== undefined && c === second ? 'blue' : (c === bottom && bottom !== top ? 'red' : (secondBottom !== undefined && c === secondBottom ? 'yellow' : ''))));
+    },
     // Calls fn({symbol, price, epoch, digit, pip}) the moment each live tick arrives. Returns a function that stops listening.
     onTick(fn) { tickListeners.add(fn); return () => tickListeners.delete(fn); }
   };

@@ -25,15 +25,14 @@
     }
   }
 
-  // Centre-crop to a square and shrink, so the saved photo stays small.
+  // Keeps the WHOLE picture (no cropping), shrunk to at most 1024px on its long side, so it stays clear but small enough to save. (Name kept for older callers.)
   function toSquare(file) {
     return new Promise((resolve, reject) => {
       const url = URL.createObjectURL(file), img = new Image();
       img.onload = () => {
-        const S = 256, c = document.createElement('canvas'); c.width = c.height = S;
-        const m = Math.min(img.width, img.height), sx = (img.width - m) / 2, sy = (img.height - m) / 2;
-        c.getContext('2d').drawImage(img, sx, sy, m, m, 0, 0, S, S);
-        URL.revokeObjectURL(url); resolve(c.toDataURL('image/jpeg', 0.85));
+        const MAX = 1024, k = Math.min(1, MAX / Math.max(img.width, img.height)), w = Math.max(1, Math.round(img.width * k)), h = Math.max(1, Math.round(img.height * k)), c = document.createElement('canvas'); c.width = w; c.height = h;
+        const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.drawImage(img, 0, 0, w, h);
+        URL.revokeObjectURL(url); resolve(c.toDataURL('image/jpeg', 0.9));
       };
       img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('That file is not a photo I can read.')); };
       img.src = url;

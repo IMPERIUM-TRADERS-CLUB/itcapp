@@ -184,7 +184,7 @@
         st.n++; st.profit += runProfit;
         log((won ? 'WIN ' : 'LOSS ') + runProfit.toFixed(2) + ' · ' + mname(sym) + ' · ' + (runSides ? (runSides.length > 1 ? 'Only Ups + Only Downs · ' + runDur + ' ticks' : (runSides[0] === 'RUNHIGH' ? 'Only Ups' : 'Only Downs')) : side + (sp.contract === 'evenodd' || sp.contract === 'risefall' || side === 'EVEN' || side === 'ODD' ? '' : ' ' + barrier)) + (bulkN > 1 ? ' · bulk ' + placed.length + '/' + bulkN : '') + ' · stake ' + st.stake.toFixed(2) + ' · total ' + st.profit.toFixed(2) + ' · run ' + st.n, won ? 'WON' : 'LOST');
         if (st.pickedRec && sp.recovery && Array.isArray(sp.recovery.alternate)) st.recIdx = won ? 0 : (st.recIdx || 0) + 1;   // Even, Odd, Even... until a win
-        else if (sp.cycle) { st.cycN = (st.cycN || 0) + 1; if (st.cycN >= st.blockLen) { st.cycSide = st.cycSide === 0 ? 1 : 0; st.cycN = 0; st.blockLen = blockLen(sp.cycle); } if (!won) st.recIdx = 0; }
+        else if (sp.cycle) { st.cycN = (st.cycN || 0) + 1; if (st.cycN >= st.blockLen) { st.cycSide = st.cycSide === 0 ? 1 : 0; st.cycN = 0; st.blockLen = blockLen(sp.cycle); const nx = sp.cycle.seq[st.cycSide === 0 ? 0 : 1]; log('Block done \u00B7 switching to ' + nx.side + (nx.barrier !== undefined ? ' ' + nx.barrier : '') + ' for the next ' + st.blockLen + ' trades', 'LIVE'); } if (!won) st.recIdx = 0; }
         if (won) { st.stake = st.base; st.recovering = false; st.lossRun = 0; } else { st.lossRun++; st.stake = Math.round(st.stake * st.mult * 100) / 100; st.recovering = Boolean(sp.recovery) || st.recovering; }
         o.onResult && o.onResult(results[0], st);
         if (st.tp && st.profit >= st.tp) return finish('Take profit reached'), true;

@@ -65,3 +65,5 @@ i{font-style:normal}.comp-pod b i,.comp-who b i{font-size:9px;font-weight:800;le
 .comp-photo-view{position:fixed;inset:0;z-index:10000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:20px;background:rgba(0,0,0,.92)}
 .comp-photo-view img{max-width:92vw;max-height:72vh;width:auto;height:auto;min-width:min(80vw,360px);border-radius:14px;border:2px solid #c9a64a;object-fit:contain;image-rendering:auto}
 .cpv-x{position:absolute;top:calc(env(safe-area-inset-top,0px) + 12px);right:14px;width:42px;height:42px;border-radius:50%;border:1px solid #c9a64a;background:#161b1e;color:#fff;font-size:26px;line-height:1}
+
+.cpv-note{margin:0;color:#b9c3c8;font-size:13px;text-align:center}

@@ -1170,6 +1170,7 @@ async function eaRunAll(env, ctxLimit) {
 const compSha = async t => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map(b => b.toString(16).padStart(2, '0')).join('');
 const compClean = (v, n) => String(v == null ? '' : v).replace(/[<>&"'`\u0000-\u001f]/g, '').trim().slice(0, n);
 const compAvatar = v => (typeof v === 'string' && v.length <= 14000 && /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(v)) ? v : '';   // small 96px JPEG only
+const compPhoto = v => (typeof v === 'string' && v.length <= 160000 && /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(v)) ? v : '';   // the full (uncropped) picture, up to ~640px, kept apart from the board so the board stays light
 const compCode = c => String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
 const compNewCode = () => { const a = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; let o = ''; const r = crypto.getRandomValues(new Uint8Array(6)); for (const x of r) o += a[x % a.length]; return o; };
 const COMP_DAY = 86400000, COMP_MAX_DAYS = 30, COMP_DEFAULT_DAYS = 7, COMP_MAX_PLAYERS = 20;
@@ -1177,7 +1178,7 @@ async function compBoard(room, myId) {
   const now = Date.now(), ended = now >= room.endsAt;
   const rows = Object.entries(room.players).map(([id, p]) => {
     const pct = p.startBal > 0 ? (p.curBal - p.startBal) / p.startBal * 100 : 0;
-    return { id, nick: p.nick, avatar: p.avatar || '', balance: p.curBal, pct: Math.round(pct * 100) / 100, wins: p.wins || 0, losses: p.losses || 0, type: p.type, history: (p.history || []).slice(-40), updatedAt: p.updatedAt, me: id === myId, owner: id === room.ownerId };
+    return { id, nick: p.nick, avatar: p.avatar || '', hasPhoto: !!p.hasPhoto, balance: p.curBal, pct: Math.round(pct * 100) / 100, wins: p.wins || 0, losses: p.losses || 0, type: p.type, history: (p.history || []).slice(-40), updatedAt: p.updatedAt, me: id === myId, owner: id === room.ownerId };
   }).sort((a, b) => b.balance - a.balance || b.wins - a.wins);   // the highest balance wins: funding moves a player up, withdrawing moves them down
   rows.forEach((r, i) => { r.rank = i + 1; });
   return { code: room.code, name: room.name, startsAt: room.startedAt, endsAt: room.endsAt, days: Math.round((room.endsAt - room.startedAt) / COMP_DAY), maxDays: COMP_MAX_DAYS, currency: room.currency || 'USD', type: room.type || '', ended, msLeft: Math.max(0, room.endsAt - now), isOwner: myId === room.ownerId, players: rows };
@@ -1220,6 +1221,15 @@ async function compRoute(request, env, headers, url) {
   if (path === '/avatar' && request.method === 'POST') {
     const av = compAvatar(b.avatar); if (av || b.avatar === '') mine.avatar = av;   // a bad or too-big picture is ignored; an empty one removes the photo
     await save(room, ttl(room)); return json({ ok: true, board: await compBoard(room, me) }, 200, headers);
+  }
+  if (path === '/photo' && request.method === 'POST') {
+    const pk = 'itc:comp:photo:' + code + ':' + me, ph = compPhoto(b.photo), secs = Math.max(3600, Math.ceil(ttl(room) * 86400));
+    if (ph) { await env.ITC_KV.put(pk, ph, { expirationTtl: secs }); mine.hasPhoto = true; } else if (b.photo === '') { await env.ITC_KV.delete(pk); mine.hasPhoto = false; }
+    await save(room, ttl(room)); return json({ ok: true, board: await compBoard(room, me) }, 200, headers);
+  }
+  if (path === '/photo' && request.method === 'GET') {   // members only: the full picture of one player
+    const pid = String(b.id || '').replace(/[^a-f0-9]/g, '').slice(0, 16); if (!room.players[pid]) return json({ error: 'not_found', error_description: 'No such player.' }, 404, headers);
+    const photo = (await env.ITC_KV.get('itc:comp:photo:' + code + ':' + pid)) || ''; return json({ ok: true, photo }, 200, headers);
   }
   if (path === '/update' && request.method === 'POST') {
     const bal = num(b.balance);

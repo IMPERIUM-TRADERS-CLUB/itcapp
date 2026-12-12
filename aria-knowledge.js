@@ -1677,7 +1677,7 @@ window.ITC_ARIA_EXTRA = [
 "notify me",
 "sound alert"
 ],
-"a": "You can turn on **Signal Alerts** to be told when a new signal is found. Allow notifications in your browser when asked. Sounds only play while the app is open on your device.",
+"a": "The strong-setup alerts are a **private admin tool**: they only work on the device where the ITC admin has unlocked the **Signals** tab with the admin password and switched **Alerts** on, so other users do not get them. When one appears, the admin taps **View** to open the Digit Circles and **Use this signal** to send it to the Bot Builder. Sounds only play while the app is open on that device.",
 "go": [
 [
 "signalalerts",
