@@ -1861,3 +1861,7 @@ body:not(.on-bulk) .bot-dock .dock-run{width:78px!important;min-width:78px!impor
 body:not(.on-bulk) .bot-dock .dock-run .dock-run-icon{font-size:16px!important}
 body:not(.on-bulk) .bot-dock .dock-run b{font-size:16px!important;font-weight:700!important}
 @media(min-width:761px){body:not(.on-bulk) .bot-dock .dock-run{width:86px!important;min-width:86px!important}}
+
+/* ===== v182: the profile photo shows the WHOLE picture (nothing cut off) and is not colour-flipped in the light theme ===== */
+.avatar.has-photo,.top-avatar.has-photo{background-size:contain!important;background-position:center!important;background-repeat:no-repeat!important;background-color:#0a0b0a!important}
+html[data-theme="light"] .avatar.has-photo,html[data-theme="light"] .top-avatar.has-photo,html[data-theme="light"] .pf-preview{filter:invert(1) hue-rotate(180deg)}

@@ -5,7 +5,7 @@
   const KEY = 'itc_auto_trades_v1';
   const $ = (s, r = document) => r.querySelector(s);
   const R2 = v => Math.round(v * 100) / 100, sleep = ms => new Promise(r => setTimeout(r, ms));
-  const DEF = { mode: 'digits', n: 2, cmp: 'lt', cd: 2, pat: '9 8', trade: 'over', td: 2, stake: 1, tp: 10, sl: 10, mart: true, mult: 2 };
+  const DEF = { mode: 'digits', n: 2, cmp: 'lt', cd: 2, pat: '9 8', trade: 'over', td: 2, stake: 1, tp: 10, sl: 10, mart: true, mult: 2, cont: true };
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (_) { return {}; } };
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch (_) {} };
   let cfg = Object.assign({}, DEF, load()); cfg.mart = true; if (!(Number(cfg.mult) >= 1)) cfg.mult = 2;   // martingale is on (x2) every time Auto Trades opens; you can still switch it off
@@ -67,6 +67,7 @@
       + '<div class="at-grid"><div><label for="atStake">Stake</label><input id="atStake" class="regular-input" type="number" min="0.35" step="0.01"></div><div><label for="atTp">Take profit</label><input id="atTp" class="regular-input" type="number" min="0" step="0.01"></div><div><label for="atSl">Stop loss</label><input id="atSl" class="regular-input" type="number" min="0" step="0.01"></div></div>'
       + '<div class="toggle-row"><div><strong>Martingale</strong><small>Raise the next stake after a loss</small></div><label class="switch"><input id="atMart" type="checkbox"><span></span></label></div>'
       + '<div id="atMultWrap" class="at-hide"><label for="atMult">Multiplier</label><input id="atMult" class="regular-input" type="number" min="1" max="10" step="0.1"></div>'
+      + '<div class="toggle-row"><div><strong>Keep trading</strong><small>Once the rule is met, keep trading non-stop until take profit, stop loss or Stop. Off: trade once, then watch for the rule again</small></div><label class="switch"><input id="atCont" type="checkbox"><span></span></label></div>'
       + '<div class="at-btns"><button type="button" class="at-start" id="atStart">\u25B6 Start auto trades</button><button type="button" class="at-stop at-hide" id="atStop">\u25A0 Stop</button></div>'
       + '<div class="at-status" id="atStatus" aria-live="polite">Set your rule, then press Start. It watches the market you selected above and trades the moment the rule is met.</div>'
       + '<p class="at-note">Trades are placed live on the account selected in the top bar, one contract at a time. A pattern in random ticks is not a guarantee: you can lose your stake.</p></div>';
@@ -75,7 +76,7 @@
   }
   function paintInputs() {
     g('atN').value = String(cfg.n); g('atCmp').value = cfg.cmp; g('atCd').value = cfg.cd; g('atPat').value = cfg.pat; g('atTrade').value = cfg.trade; g('atTd').value = cfg.td;
-    g('atStake').value = cfg.stake; g('atTp').value = cfg.tp; g('atSl').value = cfg.sl; g('atMart').checked = Boolean(cfg.mart); g('atMult').value = cfg.mult; paintLayout();
+    g('atStake').value = cfg.stake; g('atTp').value = cfg.tp; g('atSl').value = cfg.sl; g('atMart').checked = Boolean(cfg.mart); g('atMult').value = cfg.mult; g('atCont').checked = cfg.cont !== false; paintLayout();
   }
   function paintLayout() {
     box.querySelectorAll('[data-at-mode]').forEach(b => b.classList.toggle('on', b.dataset.atMode === cfg.mode));
@@ -95,7 +96,7 @@
     if (S.run) return;
     cfg.n = Number(g('atN').value) || 2; cfg.cmp = g('atCmp').value; cfg.cd = g('atCd').value === '' ? 0 : Number(g('atCd').value); cfg.pat = g('atPat').value; cfg.trade = g('atTrade').value;
     cfg.td = g('atTd').value === '' ? (cfg.trade === 'under' ? 7 : 2) : Number(g('atTd').value);
-    cfg.stake = g('atStake').value; cfg.tp = g('atTp').value; cfg.sl = g('atSl').value; cfg.mart = g('atMart').checked; cfg.mult = g('atMult').value; save(); paintLayout();
+    cfg.stake = g('atStake').value; cfg.tp = g('atTp').value; cfg.sl = g('atSl').value; cfg.mart = g('atMart').checked; cfg.mult = g('atMult').value; cfg.cont = g('atCont').checked; save(); paintLayout();
   }
   const paintFollow = () => { if (!box) return; const s = selected(); g('atFollow').textContent = 'Following: ' + (s ? s.name : '\u2014') + '  (switch market above and Auto trades follows)'; };
   const status = (t, kind) => { const el = g('atStatus'); if (!el) return; el.className = 'at-status' + (kind ? ' ' + kind : ''); el.textContent = t; };
@@ -115,7 +116,7 @@
     if (!(tp > 0) || !(sl > 0)) { status('Enter a take profit and a stop loss above 0.', 'err'); return; }
     { const chk = T.accountCheck && T.accountCheck(); if (chk && !chk.ok) { status(chk.message, 'err'); return; } if (chk && Number.isFinite(chk.balance) && chk.balance < 0.35) { status('Balance too low to trade (' + chk.balance.toFixed(2) + '). Fund the account first.', 'err'); return; } }
     { const lk = window.ITC_LOCK && window.ITC_LOCK.acquire('Auto Trades'); if (lk && !lk.ok) { status(lk.by + ' is running. Stop it first: only one bot can trade at a time.', 'err'); return; } }
-    S.run = { base, tp, sl, mult: Math.max(1, Number(cfg.mult) || 2), mart: Boolean(cfg.mart), r, t: tradeInfo() }; S.net = 0; S.wins = 0; S.losses = 0; S.trades = 0; S.errors = 0; S.busy = false; S.stake = base;
+    S.run = { base, tp, sl, mult: Math.max(1, Number(cfg.mult) || 2), mart: Boolean(cfg.mart), cont: cfg.cont !== false, live: false, r, t: tradeInfo() }; S.net = 0; S.wins = 0; S.losses = 0; S.trades = 0; S.errors = 0; S.busy = false; S.stake = base;
     lockUi(true); chip('Watching', true); paintFollow();
     addLog('Auto Trades started \u00B7 if ' + r.text + ', then trade ' + S.run.t.label + ' \u00B7 stake ' + base + ' \u00B7 take profit ' + tp + ' \u00B7 stop loss ' + sl, 'LIVE');
     off = md.onTick(onTick); watching(null);
@@ -134,6 +135,7 @@
   function onTick(t) {
     const run = S.run; if (!run || S.busy) return;
     const s = selected(); if (!s || t.symbol !== s.sym) return;   // only the market selected on the Digit Circles
+    if (run.live) { fire(s, ['non-stop']); return; }   // rule already met: keep trading, no more waiting
     const md = window.ITC_MARKET_DATA, need = run.r.tests.length, tk = md.getTicks(s.sym, Math.max(need, 6)), digits = tk.map(x => x.digit), cl = md.digitColors ? md.digitColors(s.sym) : Array(10).fill('');
     watching(digits.slice(-6));
     if (digits.length < need) return;
@@ -141,12 +143,13 @@
     fire(s, tail);
   }
   async function fire(s, tail) {
-    const run = S.run, T = window.ITC_TRADE; if (!run) return; S.busy = true;
+    const run = S.run, T = window.ITC_TRADE; if (!run || S.busy) return; S.busy = true;
+    if (run.cont && !run.live) { run.live = true; addLog('Auto Trades \u00B7 rule met on ' + s.name + ' (' + tail.join(' ') + '). Trading non-stop until take profit, stop loss or Stop', 'LIVE'); }
     const amount = Math.floor(S.stake * 100) / 100;
     try {
       if (amount < 0.35) { finish('Stop loss reached. ' + stats(), 'loss'); return; }
       const params = { duration: 1, symbol: s.sym, symbolName: s.name, contract_type: run.t.ct, amount }; if (run.t.barrier !== undefined) params.barrier = run.t.barrier;
-      status('Rule met on ' + s.name + ' (' + tail.join(' ') + '). Trading ' + run.t.label + ' \u00B7 stake ' + amount.toFixed(2), 'ok');
+      status((run.live ? 'Trading non-stop on ' + s.name : 'Rule met on ' + s.name + ' (' + tail.join(' ') + '). Trading') + ' \u00B7 ' + run.t.label + ' \u00B7 stake ' + amount.toFixed(2) + ' \u00B7 ' + stats(), 'ok');
       let c; try { c = await T.trade(params, true); } catch (e) {
         if (!S.run) return; if (e && e.halt) { finish('Stopped: ' + (e.message || 'trading halted.'), 'halt'); return; }
         S.errors++; if (S.errors >= 4) { finish('Stopped: ' + String((e && e.message) || e), 'loss'); return; }
@@ -156,10 +159,11 @@
       const res = await Promise.race([c.settled, sleep(25000).then(() => ({ profit: 0, timeout: true }))]); if (!S.run) return;
       const profit = R2(Number(res && res.profit) || 0); S.net = R2(S.net + profit); S.trades++;
       if (profit > 0) { S.wins++; S.stake = run.base; } else if (profit < 0) { S.losses++; if (run.mart) S.stake = R2(S.stake * run.mult); }
-      addLog((profit > 0 ? 'WIN ' : profit < 0 ? 'LOSS ' : 'DONE ') + profit.toFixed(2) + ' \u00B7 ' + s.name + ' \u00B7 ' + run.t.label + ' \u00B7 rule met on ' + tail.join(' ') + ' \u00B7 stake ' + amount.toFixed(2) + ' \u00B7 net ' + S.net.toFixed(2), profit > 0 ? 'WON' : profit < 0 ? 'LOST' : 'LIVE');
+      addLog((profit > 0 ? 'WIN ' : profit < 0 ? 'LOSS ' : 'DONE ') + profit.toFixed(2) + ' \u00B7 ' + s.name + ' \u00B7 ' + run.t.label + ' \u00B7 ' + (tail[0] === 'non-stop' ? 'non-stop' : 'rule met on ' + tail.join(' ')) + ' \u00B7 stake ' + amount.toFixed(2) + ' \u00B7 net ' + S.net.toFixed(2), profit > 0 ? 'WON' : profit < 0 ? 'LOST' : 'LIVE');
       if (S.net >= run.tp) { finish('Take profit reached. Net +' + S.net.toFixed(2), 'win'); return; }
       if (S.net <= -run.sl) { finish('Stop loss reached. Net ' + S.net.toFixed(2), 'loss'); return; }
-      watching(null);
+      if (run.live) { setTimeout(() => { const sel = selected(); if (S.run === run && !S.busy && sel) fire(sel, ['non-stop']); }, 0); }   // next trade right after this one settles
+      else watching(null);
     } finally { S.busy = false; }
   }
   window.addEventListener('itc:trade-halt', e => { if (S.run) finish('Stopped: ' + ((e.detail && e.detail.message) || 'trading halted.'), 'halt'); });
