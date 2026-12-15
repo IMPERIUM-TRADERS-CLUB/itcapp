@@ -37,7 +37,7 @@
   {
    "id": "itc_under",
    "name": "ITC Under Shield",
-   "description": "Trades Under with a random 7, 8 or 9. After a loss it switches to recovery Under 6 until it wins.",
+   "description": "Trades Under with a random 7, 8 or 9. After a loss it switches to recovery Under 7 until it wins.",
    "contract": "Over / Under",
    "martingale": true,
    "multiplier": 2,
@@ -53,7 +53,7 @@
   {
    "id": "itc_over",
    "name": "ITC Over Shield",
-   "description": "Trades Over with a random 0, 1 or 2. After a loss it switches to recovery Over 4 until it wins.",
+   "description": "Trades Over with a random 0, 1 or 2. After a loss it switches to recovery Over 2 until it wins.",
    "contract": "Over / Under",
    "martingale": true,
    "multiplier": 2,
@@ -170,7 +170,7 @@
    "id": "my_markettype",
    "name": "ITC Avalanche",
    "icon": "📦",
-   "description": "Bulk trading bot. On the canvas, the Bulk Trading block (true = on, false = off) and the Bulk Trades block (number of trades, default 2) sit with Initial Stake, Target Profit and Stop Loss. The Trade parameters panel has the same switch. Pick market, trade type and contract type, set stake, take profit and stop loss, then Run.",
+   "description": "Bulk trading bot. On the canvas, the Bulk Trading block (true = on, false = off) and the Bulk Trades block (number of trades, default 2) sit with Initial Stake, Target Profit and Stop Loss. The Trade parameters panel has the same switch. Pick market, trade type and contract type, set stake, take profit and stop loss, then Run. (The canvas draws one Over trade; ITC places the extra bulk trades for you when you press Run, because Deriv Bot cannot buy several contracts at once.)",
    "contract": "Over / Under",
    "martingale": true,
    "multiplier": 2,

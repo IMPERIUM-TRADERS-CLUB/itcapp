@@ -44,10 +44,10 @@
   // ---- profile photos on the board ----
   const SAFE_IMG = /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/;
   const myPhoto = () => (window.ITC_PROFILE && window.ITC_PROFILE.getPhoto && window.ITC_PROFILE.getPhoto()) || '';
-  const thumb = src => new Promise(res => {   // a small 96px copy with the whole picture in it: it is what the other players download
+  const thumb = src => new Promise(res => {   // a small 96px copy: it is what the other players download
     if (!src) return res('');
     const im = new Image();
-    im.onload = () => { const S = 96, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'), k = S / Math.max(im.width, im.height), w = im.width * k, h = im.height * k; g.fillStyle = '#0a0b0a'; g.fillRect(0, 0, S, S); g.imageSmoothingQuality = 'high'; g.drawImage(im, (S - w) / 2, (S - h) / 2, w, h); try { res(c.toDataURL('image/jpeg', 0.8)); } catch (_) { res(''); } };   // the WHOLE picture fits inside the square (no cropping)
+    im.onload = () => { const S = 96, c = document.createElement('canvas'); c.width = c.height = S; const m = Math.min(im.width, im.height); c.getContext('2d').drawImage(im, (im.width - m) / 2, (im.height - m) / 2, m, m, 0, 0, S, S); try { res(c.toDataURL('image/jpeg', 0.72)); } catch (_) { res(''); } };
     im.onerror = () => res(''); im.src = src;
   });
   const bigPhoto = src => new Promise(res => {   // the whole picture, not cropped, up to 640px: what players see when they tap a photo
@@ -70,7 +70,6 @@
     const v = document.createElement('div'); v.id = 'compPhotoView'; v.className = 'comp-photo-view'; v.setAttribute('role', 'dialog'); v.setAttribute('aria-label', 'Photo');
     v.innerHTML = '<button type="button" class="cpv-x" aria-label="Close">\u00D7</button><img alt="">' + (mine ? '<button type="button" class="button secondary cpv-change">Change photo</button>' : '');
     const vim = v.querySelector('img'); vim.src = src;
-    if (mine) vim.addEventListener('load', () => { if (vim.naturalWidth && vim.naturalWidth <= 260 && !v.querySelector('.cpv-note')) { const n = document.createElement('p'); n.className = 'cpv-note'; n.textContent = 'This is an older, small copy that was cropped when it was saved. Tap Change photo and pick the picture again to save the whole thing, sharp.'; v.appendChild(n); } });
     if (!mine && el.dataset.fp === '1' && el.dataset.pid && S.active) {   // others: show the small one at once, then swap in their full photo
       const note = document.createElement('p'); note.className = 'cpv-note'; note.textContent = 'Loading the full photo\u2026'; v.appendChild(note);
       api('/photo?code=' + encodeURIComponent(S.active) + '&id=' + encodeURIComponent(el.dataset.pid)).then(d => { if (!document.body.contains(v)) return; if (d && d.photo && SAFE_IMG.test(d.photo)) { vim.src = d.photo; note.remove(); } else note.textContent = 'This player has not shared a full photo yet.'; }).catch(() => { note.textContent = 'Could not load the full photo.'; });

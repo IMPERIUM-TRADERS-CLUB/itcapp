@@ -191,7 +191,7 @@
         if (st.sl && st.profit <= -st.sl) return finish('Stop loss reached'), true;
         if (sp.contract !== 'runs' && st.maxLosses > 0 && st.lossRun >= st.maxLosses) return finish('Consecutive losses limit reached (' + st.maxLosses + ' in a row)'), true;
       } catch (err) { log('Error: ' + (err.message || err), 'ERROR'); try { window.ITC_APP && window.ITC_APP.showToast && window.ITC_APP.showToast('Bot stopped: ' + String(err.message || err).slice(0, 160)); } catch (_) {} finish('Stopped on error'); return true; }
-      st.open = Math.max(0, (st.open || 1) - 1); st.busy = st.open > 0; st.slowSkip = 1;
+      st.open = Math.max(0, (st.open || 1) - 1); st.busy = st.open > 0; st.slowSkip = st.spec.echo ? 0 : 1;   // Echo Strike: the very next tick after the exit is already a fresh tick
       // Fast, with no entry condition to wait for: buy again right away instead of waiting up to a second for the next tick
       const slow = st.spec.echo || (window.ITC_SPEED && window.ITC_SPEED() === 'slow'), needsEntry = st.recovering ? st.spec.recoveryEntry : st.spec.entry;
       if (!slow && !needsEntry && !st.stopped && !st.paused && !st.busy) setTimeout(attempt, 0);
