@@ -65,7 +65,9 @@
     useBar.querySelector('.us-go').onclick = () => {
       const A = window.ITC_APP; hideUse(); if (!A || !A.sendToScannerBot) return;
       A.sendToScannerBot({ market: sig.market, symbol: sig.symbol, family: eo ? 'evenodd' : 'overunder', side: String(sig.type).toLowerCase(), target: eo ? undefined : sig.barrier, entry: niceType(sig) });
-      setTimeout(() => { const d = $('dbotDrawer'); if (d) d.classList.remove('hidden'); }, 500);   // the Trade parameters open, ready for stake, take profit and stop loss
+      // Opens the bot itself (the canvas) at its "Run once at start" block: only the prediction is filled in; stake, take profit and stop loss are left for the person to key in
+      const d = $('dbotDrawer'); if (d) d.classList.add('hidden');
+      [450, 900, 1500].forEach(ms => setTimeout(() => { const dd = $('dbotDrawer'); if (dd) dd.classList.add('hidden'); try { window.ITC_BLOCKLY && window.ITC_BLOCKLY.focusStart(); } catch (_) {} }, ms));
     };
     document.body.appendChild(useBar);
     useTimer = setInterval(() => { const pg = $('page-signals'); if (!isAdmin() || !pg || !pg.classList.contains('active')) hideUse(); }, 800);
@@ -133,6 +135,7 @@
     if (v) { audio(); start(); askPermission(); if (window.ITC_APP && window.ITC_APP.showToast) window.ITC_APP.showToast('Alerts are on. You will be told when a strong setup appears.'); }
     else { clearInterval(timer); timer = 0; if (window.ITC_APP && window.ITC_APP.showToast) window.ITC_APP.showToast('Alerts are off.'); }
   }
+  { const pp = () => $('itcPopups'); const wire = () => { const el = pp(); if (!el || el.dataset.ready) return; el.dataset.ready = '1'; try { el.checked = localStorage.getItem('itc_popups') === '1'; } catch (_) {} el.addEventListener('change', e => { try { localStorage.setItem('itc_popups', e.target.checked ? '1' : '0'); } catch (_) {} }); }; wire(); document.addEventListener('DOMContentLoaded', wire); setTimeout(wire, 1500); }
   function init() {
     const sw = $('itcAlertOn'); if (!sw || sw.dataset.ready) return; sw.dataset.ready = '1';
     paint();

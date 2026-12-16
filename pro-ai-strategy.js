@@ -4,7 +4,7 @@
 //  - Among qualifying markets it prefers one whose Even / Odd split is balanced (about 50 / 50, within 2%), because those alternate, which suits the OEOE / EOEO recovery; if none is balanced it takes the highest percentage.
 //  - Over 2 / Under 7: the two most frequent digits (green + blue bars) must sit on the winning side. Even / Odd: the two top bars on that side.
 //  - There is NO entry digit: once the best market is found, the Pro AI trades on every tick straight away.
-//  - Recovery (martingale) stays on the SAME market and trades Even / Odd in one of these patterns, chosen from the market's recent Even/Odd behaviour:
+//  - Recovery (martingale) stays on the SAME market. Losses 1 and 2: the SAME trade again (Over 2 stays Over 2). After the third loss in a row: Even / Odd alternating, starting on the side that is leading now. (Older note: patterns, chosen from the market's recent Even/Odd behaviour:
 //      EO, OE, EE, OOO, EEE, EEEO, OOOE, OEOE, EOEO. When a recovery trade wins, it goes back to what it was trading (Over 2 / Under 7 / Even / Odd).
 (() => {
   'use strict';
@@ -23,8 +23,7 @@
     const opts = [];
     if (top.every(SETUP.over.top)) opts.push({ key: 'over', share: sh(SETUP.over.win) });
     if (top.every(SETUP.under.top)) opts.push({ key: 'under', share: sh(SETUP.under.win) });
-    if (top.every(d => d % 2 === 0)) opts.push({ key: 'even', share: ev });
-    if (top.every(d => d % 2 === 1)) opts.push({ key: 'odd', share: od });
+    // Main trades are Over 2 and Under 7 only; Even / Odd is used only for the alternating recovery after three losses in a row.
     return opts.filter(o => o.share >= MIN_SHARE).map(o => Object.assign(o, { top, balanced: Math.abs(ev - 50) <= 2 }));
   }
   // Recovery pattern from the market's recent Even/Odd behaviour (the last 1,000 digits). E = Even, O = Odd.
@@ -41,5 +40,12 @@
     if (avgRun >= 2.4) return last.repeat(3) + other;
     return last === 'E' ? 'EE' : 'OOO';
   }
-  window.ITC_PRO_STRATEGY = { MIN_SHARE, WINDOW, SETUP, getDigitCounts, is1s, marketPref, evaluate, recoveryPattern };
+  // Which side (Even or Odd) is leading RIGHT NOW: the recent ticks decide (last 100), the longer window only breaks a tie.
+  function leadingSide(digits) {
+    const d = digits.filter(Number.isInteger), ev = a => a.filter(x => x % 2 === 0).length;
+    const r = d.slice(-100), re = ev(r), ro = r.length - re;
+    if (re !== ro) return re > ro ? 'E' : 'O';
+    const le = ev(d); return le >= d.length - le ? 'E' : 'O';
+  }
+  window.ITC_PRO_STRATEGY = { leadingSide, MIN_SHARE, WINDOW, SETUP, getDigitCounts, is1s, marketPref, evaluate, recoveryPattern };
 })();

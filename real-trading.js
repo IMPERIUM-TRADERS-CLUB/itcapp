@@ -22,6 +22,11 @@
     if (shown && conn && shown !== conn) return { ok: false, reason: 'account', type: conn, message: 'The account selector shows ' + shown.toUpperCase() + ' but the connection is on your ' + conn.toUpperCase() + ' account. Nothing was traded. Check the account switch at the top, then start again.' };
     return { ok: true, type: conn, id: a.loginid, balance: bal.id === a.loginid ? bal.value : NaN };
   }
+  // The remembered balance can be old (late or missed update). Before a bot is stopped for "low balance", ask Deriv for the real figure and trust that.
+  async function freshBalance() {
+    try { const A = window.ITC_DERIV_ACCOUNT, a = acct(), b = await A.request({ balance: 1 }, 6000); const v = b && b.balance && Number(b.balance.balance); if (Number.isFinite(v) && a) { bal = { id: String(a.loginid), value: v }; return v; } } catch (_) {}
+    return NaN;
+  }
   const ready = () => authed();
 
   function proposalReq(p, currency) {
@@ -71,7 +76,8 @@
     if (!ready()) throw new Error('Log in with Deriv to trade.');
     const A = window.ITC_DERIV_ACCOUNT, a = acct(), cur = a.currency || 'USD';
     const chk = accountCheck(); if (!chk.ok) throw halt(chk.message, chk.reason);
-    if (Number.isFinite(chk.balance) && Number(p.amount) > chk.balance + 1e-9) throw halt('Balance too low: ' + chk.balance.toFixed(2) + ' ' + cur + ' available, ' + Number(p.amount).toFixed(2) + ' needed. Bot stopped. Fund the account, then start it again yourself.', 'balance');
+    if (Number.isFinite(chk.balance) && Number(p.amount) > chk.balance + 1e-9) { const fb = await freshBalance(); if (Number.isFinite(fb) && Number(p.amount) > fb + 1e-9) throw halt('Balance too low: ' + fb.toFixed(2) + ' ' + cur + ' available, ' + Number(p.amount).toFixed(2) + ' needed. Bot stopped. Fund the account, then start it again yourself.', 'balance'); }
+    if (false) throw halt('Balance too low: ' + chk.balance.toFixed(2) + ' ' + cur + ' available, ' + Number(p.amount).toFixed(2) + ' needed. Bot stopped. Fund the account, then start it again yourself.', 'balance');
     let bought = null;
     if (directOk && !p._proposal) {   // fastest path: buy straight away without asking for a price first
       const prm = { ...proposalReq(p, cur) }; delete prm.proposal;
@@ -133,7 +139,8 @@
     const A = window.ITC_DERIV_ACCOUNT, a = acct(), cur = a.currency || 'USD';
     const chk = accountCheck(); if (!chk.ok) throw halt(chk.message, chk.reason);
     const need = Number(pa.amount) + Number(pb.amount);
-    if (Number.isFinite(chk.balance) && need > chk.balance + 1e-9) throw halt('Balance too low: ' + chk.balance.toFixed(2) + ' ' + cur + ' available, ' + need.toFixed(2) + ' needed for both sides. Bot stopped. Fund the account, then start it again yourself.', 'balance');
+    if (Number.isFinite(chk.balance) && need > chk.balance + 1e-9) { const fb = await freshBalance(); if (Number.isFinite(fb) && need > fb + 1e-9) throw halt('Balance too low: ' + fb.toFixed(2) + ' ' + cur + ' available, ' + need.toFixed(2) + ' needed for both sides. Bot stopped. Fund the account, then start it again yourself.', 'balance'); }
+    if (false) throw halt('Balance too low: ' + chk.balance.toFixed(2) + ' ' + cur + ' available, ' + need.toFixed(2) + ' needed for both sides. Bot stopped. Fund the account, then start it again yourself.', 'balance');
     await pace(manual); stamps.push(Date.now());
     const props = await Promise.all([pa, pb].map(p => limited(() => A.request(proposalReq(p, cur)), manual, true)));
     if (props.some(r => !r || !r.proposal || !r.proposal.id)) throw new Error('No price returned for this trade.');

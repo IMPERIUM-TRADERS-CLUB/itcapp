@@ -275,7 +275,21 @@
     setTimeout(() => { collapseSections(); paintLightBlocks(); window.dispatchEvent(new CustomEvent('itc:bot-loaded')); }, 90);
     return true;
   }
-  window.ITC_BLOCKLY = { importXml: importSuppliedBotXml, getWorkspace: () => blocklyWorkspace, resize: () => { if (blocklyWorkspace) { Blockly.svgResize(blocklyWorkspace); applyResponsiveScale(false); } } };
+  // Scrolls the canvas to the "Run once at start" block (Initial Stake, Target Profit, Stop Loss, Prediction...) and highlights the Prediction block.
+  function focusStartBlock() {
+    const ws = blocklyWorkspace; if (!ws || !window.Blockly) return false;
+    try {
+      Blockly.svgResize(ws);
+      const td = ws.getTopBlocks(false).find(b => b.type === 'trade_definition'); if (!td) return false;
+      const inp = td.getInput && td.getInput('INITIALIZATION'); let pred = null;
+      if (inp && inp.connection) { let b = inp.connection.targetBlock(); while (b) { try { const f = b.getField('VAR'); const n = String((f && (f.getText ? f.getText() : f.getValue())) || '').toLowerCase().replace(/^var_/, ''); if (n === 'prediction') { pred = b; break; } } catch (_) {} b = b.getNextBlock(); } }
+      const target = pred || td;
+      if (target.select) target.select();
+      if (ws.centerOnBlock) ws.centerOnBlock(target.id); else { const bb = target.getBoundingRectangle ? target.getBoundingRectangle() : null; if (bb) ws.scroll(24 - bb.left * ws.scale, 24 - bb.top * ws.scale); }
+      return true;
+    } catch (e) { console.warn('ITC: could not focus the start block', e); return false; }
+  }
+  window.ITC_BLOCKLY = { focusStart: focusStartBlock, importXml: importSuppliedBotXml, getWorkspace: () => blocklyWorkspace, resize: () => { if (blocklyWorkspace) { Blockly.svgResize(blocklyWorkspace); applyResponsiveScale(false); } } };
 
   // ===== Real DBot block set (so Imperium / Deriv XML bots look and edit like DBot) =====
   const DBOT_NAVY = '#22ff7a', DBOT_LIGHT = '#ffffff';

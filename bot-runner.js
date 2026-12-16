@@ -11,9 +11,9 @@
     itc_over_recovery: O('OVER', 2, { recovery: { barrier: 4 }, recoveryEntry: { kind: 'streak', count: 3, test: 'above', threshold: 4 } }),
     signal_autobot: { contract: 'evenodd', side: 'EVEN', entry: { kind: 'streak', count: 3, test: 'odd', then: 'even' } },
     // ITC Over Under Destroyer: Over 1 and Under 8 in blocks of 2 or 3 trades per side; after a loss it alternates Even, Odd, Even... until one wins, then goes back to the blocks.
-    itc_destroyer: { contract: 'overunder', side: 'OVER', barrier: 1, cycle: { seq: [{ side: 'OVER', barrier: 1 }, { side: 'UNDER', barrier: 8 }], perSide: [2, 3] }, recovery: { alternate: ['EVEN', 'ODD'] } },
+    itc_destroyer: { contract: 'overunder', side: 'OVER', barrier: 1, locked: true, cycle: { seq: [{ side: 'OVER', barrier: 1 }, { side: 'UNDER', barrier: 8 }], perSide: [2, 3] }, recovery: { alternate: ['EVEN', 'ODD'] } },
     // ITC Even Odd Destroyer: 3 Even, then 3 Odd, then 3 Even... one trade after another (martingale on a loss, no side switch).
-    itc_even_destroyer: { contract: 'evenodd', side: 'EVEN', cycle: { seq: [{ side: 'EVEN' }, { side: 'ODD' }], perSide: 3 } },
+    itc_even_destroyer: { contract: 'evenodd', side: 'EVEN', locked: true, cycle: { seq: [{ side: 'EVEN' }, { side: 'ODD' }], perSide: 3 } },
     // ITC Echo Strike: no entry condition. Press Run and it trades at once. Every trade is a 1-tick contract (entry tick, then the next tick is the exit and decides the win);
     // the next trade only starts on a fresh tick AFTER the last exit, so a trade's entry is never the previous trade's exit tick.
     itc_echo: O('OVER', 2, { echo: true, ui: ['side', 'digit'] }),
@@ -94,14 +94,17 @@
     const T = window.ITC_TRADE, A = window.ITC_DERIV_ACCOUNT;
     if (run) return { error: 'A bot is already running.' };
     if (!T || !T.ready()) return { error: 'Log in with Deriv to run a bot.' };
-    const base = SPECS[o.botId] || custom[o.botId];
+    const base = SPECS[o.botId] || custom[o.botId]; if (base && base.locked) { o = { ...o, side: undefined, digit: undefined, prediction: undefined, predictionRange: undefined, recoveryPrediction: undefined, contract: undefined, override: undefined }; }
     const spec = base ? { ...base } : null;
     if (!spec) return { error: 'This bot is imported XML. It can be viewed but not executed. Use a library bot or build one with the AI bot maker.' };
     if (o.botId === 'my_markettype' || o.botId === 'my_scannerbot') {
       const k = KIND[o.contract] || 'evenodd'; spec.contract = k; spec.side = o.side || spec.side;
       spec.barrier = (k === 'overunder' || k === 'matchesdiffers') ? Number(o.digit) : undefined; spec.duration = k === 'risefall' ? 5 : 1;
     } else if (o.side && spec.ui && spec.ui.includes('side')) { spec.side = o.side; if (o.digit !== undefined) spec.barrier = Number(o.digit); }
-    if (o.override && o.botId !== 'my_markettype' && o.botId !== 'my_scannerbot') applyOverride(spec, o.override);
+    // The two Destroyer bots trade exactly as programmed (Even/Odd blocks, or Over 1 / Under 8 blocks): the market type, side and digit boxes never change them.
+    if (o.override && spec.locked) { o.override = { sym: o.override.sym }; }
+    else if (o.override && o.botId !== 'my_markettype' && o.botId !== 'my_scannerbot') applyOverride(spec, o.override);
+    if (spec.locked) { o.side = undefined; o.digit = undefined; o.prediction = undefined; o.predictionRange = undefined; o.recoveryPrediction = undefined; }
     // Prediction digits you changed on the canvas (normal and recovery) replace the bot's built-in ones.
     if (Array.isArray(o.predictionRange) && (spec.contract === 'overunder' || spec.contract === 'matchesdiffers')) { spec.randomBarrier = [o.predictionRange[0], o.predictionRange[1]]; }
     if (Number.isFinite(o.prediction) && (spec.contract === 'overunder' || spec.contract === 'matchesdiffers')) { spec.barrier = o.prediction; delete spec.randomBarrier; }
@@ -140,6 +143,7 @@
       const sp = st.spec, rec = st.recovering && sp.recovery;
       st.pickedRec = Boolean(rec);
       if (rec && Array.isArray(sp.recovery.alternate)) { const a = sp.recovery.alternate; return { side: a[(st.recIdx || 0) % a.length], barrier: undefined }; }
+      if (sp.cycle && sp.contract === 'evenodd') { if (st.blockLen == null) { st.cycSide = 0; st.cycN = 0; st.blockLen = blockLen(sp.cycle); } return { side: sp.cycle.seq[st.cycSide === 0 ? 0 : 1].side, barrier: undefined }; }
       if (sp.cycle) { if (st.blockLen == null) { st.cycSide = 0; st.cycN = 0; st.blockLen = blockLen(sp.cycle); } const c = sp.cycle.seq[st.cycSide === 0 ? 0 : 1]; return { side: c.side, barrier: c.barrier }; }
       let b = rec && sp.recovery.barrier !== undefined ? sp.recovery.barrier : sp.barrier;
       if (!rec && sp.randomBarrier) b = sp.randomBarrier[0] + Math.floor(Math.random() * (sp.randomBarrier[1] - sp.randomBarrier[0] + 1));

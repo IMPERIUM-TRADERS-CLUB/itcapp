@@ -1861,3 +1861,6 @@ body:not(.on-bulk) .bot-dock .dock-run{width:78px!important;min-width:78px!impor
 body:not(.on-bulk) .bot-dock .dock-run .dock-run-icon{font-size:16px!important}
 body:not(.on-bulk) .bot-dock .dock-run b{font-size:16px!important;font-weight:700!important}
 @media(min-width:761px){body:not(.on-bulk) .bot-dock .dock-run{width:86px!important;min-width:86px!important}}
+
+/* Deriv-style trade type symbols */
+.mt-ico svg,.mt-ov-ic svg{display:block;width:100%;height:100%}.mt-ico{padding:4px;border-radius:50%!important;background:#1b1f22}.mt-ov-ic{width:40px!important;height:40px!important;padding:5px;border-radius:50%!important}

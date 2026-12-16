@@ -51,7 +51,12 @@
   const money = value => '$' + Number(value || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const dateTime = () => new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 
+  // The small gold pop-up is OFF by default: it only appears for errors (or when "Pop-up messages" is switched on in the side menu).
+  // Loading a bot, "trading this", "alerts on" and similar messages stay silent (they are still in the Journal).
+  const ERROR_TOAST = /error|could not|couldn't|can't|cannot|failed|fail\b|refused|not started|not ready|no price feed|too low|not enough|insufficient|log in|login|enter |invalid|unable|wrong|expired|missing|must be|must have|already running|is running|stop it first|no market|did not|not supported|unavailable|offline|denied|blocked|try again|check your|bot stopped|stopped:|describe the bot|demo safety|not allowed|only one bot/i;
   function showToast(message) {
+    let all = false; try { all = localStorage.getItem('itc_popups') === '1'; } catch (_) {}
+    if (!all && !ERROR_TOAST.test(String(message || ''))) return;
     const toast = $('#toast');
     toast.textContent = message;
     toast.classList.add('show');
