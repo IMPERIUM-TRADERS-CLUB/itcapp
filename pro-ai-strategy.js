@@ -4,7 +4,7 @@
 //  - Among qualifying markets it prefers one whose Even / Odd split is balanced (about 50 / 50, within 2%), because those alternate, which suits the OEOE / EOEO recovery; if none is balanced it takes the highest percentage.
 //  - Over 2 / Under 7: the two most frequent digits (green + blue bars) must sit on the winning side. Even / Odd: the two top bars on that side.
 //  - There is NO entry digit: once the best market is found, the Pro AI trades on every tick straight away.
-//  - Recovery (martingale) stays on the SAME market. Losses 1 and 2: the SAME trade again (Over 2 stays Over 2). After the third loss in a row: Even / Odd alternating, starting on the side that is leading now. (Older note: patterns, chosen from the market's recent Even/Odd behaviour:
+//  - Recovery (martingale): the FIRST loss goes straight to Even / Odd on the SAME market (the main trade never flips from Over 2 to Under 7). It pauses for a quick look at the last 15 ticks and picks a pattern: EEE / OOO (strong lean), EOO / OEE (lean), or OEOE / EOEO (ticks alternating). It re-checks when a pattern is used up. Switching market is the very last option (see recoveryConfidence). (Older note: patterns, chosen from the market's recent Even/Odd behaviour:
 //      EO, OE, EE, OOO, EEE, EEEO, OOOE, OEOE, EOEO. When a recovery trade wins, it goes back to what it was trading (Over 2 / Under 7 / Even / Odd).
 (() => {
   'use strict';
@@ -47,5 +47,30 @@
     if (re !== ro) return re > ro ? 'E' : 'O';
     const le = ev(d); return le >= d.length - le ? 'E' : 'O';
   }
-  window.ITC_PRO_STRATEGY = { leadingSide, MIN_SHARE, WINDOW, SETUP, getDigitCounts, is1s, marketPref, evaluate, recoveryPattern };
+
+  // ---- v187 recovery: a quick look at the last 15 ticks (E = Even, O = Odd) ----
+  // Strong lean (11 of 15 or more on one side): EEE / OOO. Ticks flipping a lot (9+ flips of 14): OEOE / EOEO, starting with the opposite of the last tick.
+  // Otherwise the leading side decides: Odd leading -> EOO, Even leading -> OEE.
+  function recoveryPlan(digits) {
+    const all = digits.filter(Number.isInteger), eo = a => a.map(d => (d % 2 === 0 ? 'E' : 'O')), w = eo(all.slice(-15)), n = w.length || 1;
+    const e = w.filter(x => x === 'E').length, o = w.length - e; let flips = 0; for (let i = 1; i < w.length; i++) if (w[i] !== w[i - 1]) flips++;
+    let lead = e === o ? null : (e > o ? 'E' : 'O'); if (!lead) lead = leadingSide(all);
+    const other = lead === 'E' ? 'O' : 'E', last = w[w.length - 1] || lead, opp = last === 'E' ? 'O' : 'E';
+    let pattern, why;
+    if (Math.max(e, o) >= Math.round(n * 0.73)) { pattern = lead.repeat(3); why = 'strong lean'; }
+    else if (w.length >= 10 && flips >= Math.round((w.length - 1) * 0.64)) { pattern = opp + last + opp + last; why = 'ticks alternating'; }
+    else { pattern = other + lead + lead; why = 'leaning ' + (lead === 'E' ? 'Even' : 'Odd'); }
+    return { pattern, lead, e, o, flips, n: w.length, why };
+  }
+  // Honest estimate of the chance the better side (Even or Odd) wins the next tick: last 15 / 100 / 1,000 ticks blended, capped at 62%.
+  function sideProb(digits) {
+    const d = digits.filter(Number.isInteger), sh = a => (a.length ? a.filter(x => x % 2 === 0).length / a.length : 0.5);
+    const pe = 0.3 * sh(d.slice(-15)) + 0.4 * sh(d.slice(-100)) + 0.3 * sh(d); return Math.min(0.62, Math.max(pe, 1 - pe));
+  }
+  // How sure a market is to recover: the chance of at least ONE win in the martingale steps the stop loss still pays for.
+  function recoveryConfidence(digits, nextStake, remaining, mult) {
+    let k = 0, cum = 0, st = nextStake; while (k < 10 && cum + st <= remaining + 1e-9) { cum += st; k++; st = Math.round(st * mult * 100) / 100; }
+    const p = sideProb(digits); return { p, k, conf: k ? 1 - Math.pow(1 - p, k) : 0 };
+  }
+  window.ITC_PRO_STRATEGY = { recoveryPlan, sideProb, recoveryConfidence, leadingSide, MIN_SHARE, WINDOW, SETUP, getDigitCounts, is1s, marketPref, evaluate, recoveryPattern };
 })();

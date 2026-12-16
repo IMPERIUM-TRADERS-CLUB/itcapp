@@ -2,7 +2,7 @@
 //  - You set stake, take profit and stop loss (and, if you switch it on, a number of trades), then press Scan & Run.
 //  - Every scan is VISIBLE (radar, market by market). It looks at Over 2, Under 7, Even and Odd on every market and picks the ONE setup with the HIGHEST percentage, and only if that is 71% or more.
 //  - NO entry: the moment the best market is found it trades on every tick. It stays on that market while it still qualifies.
-//  - After a loss (martingale on) it recovers on the SAME market (never switches market during recovery) with Even / Odd in a pattern (EO, OE, EE, OOO, EEE, OEOE, EOEO) chosen from the market, then returns to its main trade on the first win.
+//  - After a loss (martingale on) it goes straight to Even / Odd on the SAME market with a pattern (EOO, OEE, OOO, EEE, OEOE, EOEO) chosen from a quick look at the last 15 ticks; the main trade never flips (Over 2 never becomes Under 7). A market change in recovery is the last resort and only to a market that is 75%+ sure to recover. On the first win it returns to its main trade.
 //  - ONE contract at a time. Number of trades switch: off = runs until take profit or stop loss; on = stops after that many trades.
 //  - All strategy rules live in pro-ai-strategy.js (kept separate from ITC AI); this file is the panel and the trade loop.
 (() => {
@@ -39,12 +39,12 @@
     + '</div><div class="circle-ai-inline-toggle"><div><strong>Number of trades</strong><small>Off: runs until take profit or stop loss. On: stops after the number you set</small></div><label class="switch"><input id="proCnt" type="checkbox"><span></span></label></div>'
     + '<div id="proCntRow" hidden><label for="proCntN">Trades to place</label><input id="proCntN" class="regular-input" type="number" min="1" max="100" step="1" inputmode="numeric"></div>'
     + '<div hidden><input id="proMult" type="number"></div>'
-        + '<div class="circle-ai-inline-toggle"><div><strong>Martingale</strong><small>Recovery after a loss: the same trade twice, then Even / Odd alternating from the leading side, stake ×2</small></div><label class="switch"><input id="proMart" type="checkbox"><span></span></label></div>'
+        + '<div class="circle-ai-inline-toggle"><div><strong>Martingale</strong><small>Recovery after a loss: Even / Odd patterns (EOO, OEE, OOO, EEE, OEOE) picked from the last 15 ticks, stake ×2</small></div><label class="switch"><input id="proMart" type="checkbox"><span></span></label></div>'
     + '<div class="circle-ai-section-label">02 / SCAN & RUN</div>'
     + '<div class="pro-runs" style="grid-template-columns:1fr"><button type="button" id="proScan">Scan &amp; Run</button></div>'
     + '<button type="button" id="proAIStop" style="display:none">■ Stop</button>'
     + '<div class="pro-stats"><div><span>Net</span><b id="proNet">0.00</b></div><div><span>Wins</span><b id="proW">0</b></div><div><span>Losses</span><b id="proL">0</b></div></div>'
-    + '<div id="proAIStatus" class="circle-ai-status" aria-live="polite">Press Scan & Run. It checks Over 2 and Under 7 on every market and trades the one with the highest percentage (71% or more) straight away. After a loss it recovers on the same market with an Even / Odd pattern, then goes back to its main trade.</div>'
+    + '<div id="proAIStatus" class="circle-ai-status" aria-live="polite">Press Scan & Run. It checks Over 2 and Under 7 on every market and trades the one with the highest percentage (71% or more) straight away. After a loss it checks the last 15 ticks and recovers on Even / Odd on the same market, then goes back to its main trade. It only changes market as a last resort.</div>'
     + '<p class="circle-ai-footnote">It reads past digits and cannot predict the next tick. Profit is not guaranteed and a run can lose. Trades go on the account selected in the top bar.</p>';
   drawer.appendChild(panel);
   const g = id => $('#' + id);
@@ -138,7 +138,17 @@
     { const lk = window.ITC_LOCK && window.ITC_LOCK.acquire('Pro AI'); if (lk && !lk.ok) { status(lk.by + ' is running. Stop it first: only one bot can trade at a time.', 'err'); return; } }
     store.set('itc_pro_stake', base); store.set('itc_pro_tp', tp); store.set('itc_pro_sl', sl); store.set('itc_pro_mart', mart); store.set('itc_pro_cnt_on', cntOn); store.set('itc_pro_cnt', limit);
     const r = { stop: false }; S.run = r; Object.assign(S, { net: 0, wins: 0, losses: 0 }); paint(); lockUi(true);
-    let stake = base, inRec = false, recPat = null, recStep = 0, mk = null, seen = 0, errors = 0, count = 0, lossRun = 0;
+    let stake = base, inRec = false, recPat = null, recStep = 0, mk = null, seen = 0, errors = 0, count = 0, lossRun = 0, recNote = '';
+    // Changing market in recovery is the LAST option: only when recovery here looks hard (low confidence, or a long losing run) and another market is 75%+ sure to recover.
+    const trySwitch = force => {
+      const remaining = R2(sl + S.net), cur = PS.recoveryConfidence(digitsOf(mk.symbol), stake, remaining, mult);
+      if (!force && !(cur.conf < 0.60 || lossRun >= 6)) return false;
+      let best = null;
+      for (const e of marketsWithDigits()) { if (e.mk.symbol === mk.symbol) continue; const c = PS.recoveryConfidence(e.digits, stake, remaining, mult); if (c.conf >= 0.75 && (force || c.conf > cur.conf) && (!best || c.conf > best.c.conf)) best = { e, c }; }
+      if (!best) return false;
+      status('Recovery on ' + mk.market + ' looks hard (' + Math.round(cur.conf * 100) + '% sure) · moving to ' + best.e.mk.name + ' (' + Math.round(best.c.conf * 100) + '% sure to recover)', '');
+      mk = Object.assign({}, mk, { market: best.e.mk.name, symbol: best.e.mk.symbol, one: best.e.one, balanced: false }); recPat = null; recStep = 0; seen = 0; return true;
+    };
     radarScan('Starting the scan…');
     while (!r.stop) {
       if (!mk) {
@@ -152,14 +162,15 @@
       const rec = inRec && mart; const params = { duration: 1, symbol: mk.symbol, symbolName: mk.market }; let label;
       if (!rec && !stillOk(mk)) { status(mk.market + ' no longer meets the rules · scanning all markets again', ''); mk = null; continue; }   // never trade a market that has stopped qualifying
       const eo = side => { params.contract_type = side === 'even' ? 'DIGITEVEN' : 'DIGITODD'; return side === 'even' ? 'Even' : 'Odd'; };
-      if (rec && lossRun >= 3) {   // third loss in a row: Even / Odd alternating on the SAME market, starting on the side that is leading right now
-        if (!recPat) { const lead = PS.leadingSide(digitsOf(mk.symbol)); recPat = lead; recStep = 0; }
-        const side = (recStep % 2 === 0) ? recPat : (recPat === 'E' ? 'O' : 'E');
-        label = eo(side === 'E' ? 'even' : 'odd') + ' on ' + mk.market + ' (alternating recovery, ' + (recStep % 2 === 0 ? 'leading side' : 'opposite') + ')';
+      if (rec && lossRun >= 2 && trySwitch(false)) continue;   // last resort only
+      if (rec) {   // RECOVERY: Even / Odd on the same market; a quick look at the last 15 ticks picks the pattern (no waiting)
+        if (!recPat || recStep >= recPat.length) { const plan = PS.recoveryPlan(digitsOf(mk.symbol)); recPat = plan.pattern; recStep = 0; recNote = 'last 15 ticks: ' + plan.e + ' Even / ' + plan.o + ' Odd, ' + plan.why; }
+        const side = recPat[recStep];
+        label = eo(side === 'E' ? 'even' : 'odd') + ' on ' + mk.market + ' (recovery ' + recPat + ' ' + (recStep + 1) + '/' + recPat.length + ' · ' + recNote + ')';
       }
-      else {   // losses 1 and 2 (and every normal trade): the SAME setup, Over 2 stays Over 2, Under 7 stays Under 7
+      else {   // normal trade: Over 2 stays Over 2, Under 7 stays Under 7
         const setup = SETUP[mk.key];
-        params.contract_type = setup.ct; params.barrier = setup.barrier; label = setup.label + ' on ' + mk.market + (rec ? ' (recovery ' + lossRun + ')' : '');
+        params.contract_type = setup.ct; params.barrier = setup.barrier; label = setup.label + ' on ' + mk.market;
       }
       const n = 1;   // one contract at a time
       const s = Math.floor(stake * 100) / 100;   // full martingale stake, never shrunk to fit the stop loss
@@ -172,7 +183,7 @@
       if (!placed.length) {
         const e = settled[0].reason; if (e && e.halt) return;   // low balance / wrong account: the halt event stops everything
         const msg = String((e && e.message) || e); errors++;
-        if (/not offered|not available|suspended|market is closed|unavailable|no return/i.test(msg)) { if (!rec) { S.cool.set(mk.market, Date.now() + 120000); mk = null; } }   // in recovery the market is never switched
+        if (/not offered|not available|suspended|market is closed|unavailable|no return/i.test(msg)) { if (!rec) { S.cool.set(mk.market, Date.now() + 120000); mk = null; } else if (trySwitch(true)) { errors = 0; continue; } }   // in recovery a market is only left when it cannot be traded at all, and only for one that is 75%+ sure to recover
         if (errors >= 4) { finish('Stopped: ' + msg, 'loss'); return; }
         status('Retrying… ' + msg, 'err'); await sleep(1200); continue;
       }
@@ -180,7 +191,7 @@
       const res = await Promise.all(placed.map(c => Promise.race([c.settled, sleep(25000).then(() => ({ profit: 0, timeout: true }))])));
       if (r.stop) return;
       const profit = R2(res.reduce((a, x) => a + (Number(x.profit) || 0), 0)); S.net = R2(S.net + profit);
-      count++; if (profit > 0) { S.wins++; stake = base; inRec = false; recPat = null; recStep = 0; lossRun = 0; } else if (profit < 0) { S.losses++; lossRun++; if (mart) { stake = R2(stake * mult); inRec = true; if (lossRun >= 3) { if (lossRun > 3) recStep++; } } }
+      count++; if (profit > 0) { S.wins++; stake = base; inRec = false; recPat = null; recStep = 0; lossRun = 0; } else if (profit < 0) { S.losses++; lossRun++; if (mart) { stake = R2(stake * mult); if (rec) recStep++; inRec = true; } }
       paint(); seen = 0;   // next trade straight away
       if (S.net >= tp) { finish('Take profit reached. Net +' + S.net.toFixed(2), 'win'); return; }
       if (S.net <= -sl) { finish('Stop loss reached. Net ' + S.net.toFixed(2), 'loss'); return; }

@@ -403,26 +403,7 @@
 
   // ---- Deriv-style trade types sheet, growth-rate modal, ITC tab strip ----
 
-  // Deriv-style trade type symbols (red + grey pairs, copied from Deriv's own Options screen)
-  const DR = '#ff444f', DG = '#85acb0';
-  const dsv = b => '<svg viewBox="0 0 48 48" width="100%" height="100%" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + b + '</svg>';
-  const dArrow = (x1, y1, x2, y2, hs, sw) => { const a = Math.atan2(y2 - y1, x2 - x1), h = hs || 6, W = sw || 2.6, p = d => [x2 - h * Math.cos(a + d), y2 - h * Math.sin(a + d)].map(n => n.toFixed(1)).join(','); return '<path d="M' + x1 + ',' + y1 + ' L' + x2 + ',' + y2 + '" stroke="' + DR + '" stroke-width="' + W + '"/><path d="M' + p(-0.5) + ' L' + x2 + ',' + y2 + ' L' + p(0.5) + '" stroke="' + DR + '" stroke-width="' + W + '"/>'; };
-  const dLine = (x1, y1, x2, y2, w, dash) => '<path d="M' + x1 + ',' + y1 + ' L' + x2 + ',' + y2 + '" stroke="' + DG + '" stroke-width="' + (w || 2.6) + '"' + (dash ? ' stroke-dasharray="1.5 3.5"' : '') + '/>';
-  const dTri = (cx, y, c) => '<path d="M' + cx + ',' + y + ' l5,9 h-10 z" fill="' + c + '" stroke="none"/>';
-  const dSq = (x, y, c) => '<rect x="' + x + '" y="' + y + '" width="9" height="9" rx="1" fill="' + c + '" stroke="none"/>';
-  const dConv = (cx, bar) => { const a = (x1, y1, x2, y2) => dArrow(x1, y1, x2, y2, 3.5, 1.8); return (bar ? dLine(cx, 12, cx, 36, 2.2) : dLine(cx, 12, cx, 21, 2.2) + dLine(cx, 27, cx, 36, 2.2)) + a(cx - 9, 24, cx - 3, 24) + a(cx + 9, 24, cx + 3, 24) + a(cx - 8, 15, cx - 3, 20) + a(cx + 8, 15, cx + 3, 20) + a(cx - 8, 33, cx - 3, 28) + a(cx + 8, 33, cx + 3, 28); };
-  const DIC = {
-    risefall: dsv(dLine(6, 27, 6, 37, 2, 1) + dLine(6, 37, 12, 37, 2, 1) + dArrow(8, 36, 22, 22) + dLine(26, 10, 32, 10, 2, 1) + dLine(26, 10, 26, 16, 2, 1) + dArrow(28, 12, 42, 28)),
-    higherlower: dsv(dLine(5, 28, 23, 28) + dArrow(7, 34, 22, 19) + dLine(27, 17, 45, 17) + dArrow(29, 15, 43, 31)),
-    matchesdiffers: dsv(dConv(12, true) + dConv(36, false)),
-    evenodd: dsv(dSq(5, 11, DR) + dSq(15, 11, DG) + dSq(5, 22, DG) + dSq(15, 22, DR) + dTri(37, 11, DR) + dTri(30, 26, DG) + dTri(44, 26, DG)),
-    accumulator: dsv(dLine(8, 11, 40, 11) + dLine(8, 37, 40, 37) + '<path d="M8,26 H15 L19,19 L24,30 L29,21 L33,25 H40" stroke="' + DR + '" stroke-width="2.6"/>'),
-    overunder: dsv(dLine(5, 35, 21, 35) + dArrow(8, 31, 22, 17) + dLine(27, 15, 43, 15) + dArrow(31, 18, 43, 30)),
-    multipliers: dsv(dLine(6, 8, 21, 38, 2.4) + dArrow(6, 38, 22, 20) + dLine(27, 38, 42, 12, 2.4) + dArrow(27, 14, 43, 32)),
-    touch: dsv(dLine(5, 15, 23, 15) + dLine(5, 15, 5, 21, 2, 1) + dArrow(8, 36, 21, 19) + dLine(27, 15, 45, 15) + '<path d="M29,22 L35,28 L38,24" stroke="' + DR + '" stroke-width="2.6"/>' + dArrow(38, 24, 44, 31)),
-    vanillas: dsv(dArrow(6, 38, 20, 22) + dLine(24, 26, 24, 38, 2.4, 1) + dLine(8, 38, 24, 38, 2.4) + dLine(28, 10, 44, 10, 2.4) + dLine(44, 10, 44, 22, 2.4, 1) + dArrow(28, 14, 42, 30)),
-    turbos: dsv('<path d="M6,30 L12,24 L16,27 L24,17" stroke="' + DR + '" stroke-width="2.6"/>' + dArrow(20, 21, 24, 17) + dLine(6, 38, 20, 38, 2.4) + '<rect x="20" y="36" width="5" height="4" fill="' + DG + '" stroke="none"/>' + dLine(28, 12, 42, 12, 2.4) + '<rect x="42" y="10" width="4" height="4" fill="' + DG + '" stroke="none"/>' + '<path d="M28,18 L34,26 L37,22 L44,32" stroke="' + DR + '" stroke-width="2.6"/>')
-  };
+  const DIC = window.ITC_DERIV_ICONS || {};
   const GROUPS = [['Accumulators', [['accumulator', 'Accumulators', DIC.accumulator]]], ['Digits', [['matchesdiffers', 'Matches/Differs', DIC.matchesdiffers], ['evenodd', 'Even/Odd', DIC.evenodd], ['overunder', 'Over/Under', DIC.overunder]]], ['Ups & Downs', [['risefall', 'Rise/Fall', DIC.risefall], ['higherlower', 'Higher/Lower', DIC.higherlower]]], ['Touch & No Touch', [['touch', 'Touch/No Touch', DIC.touch]]], ['Multipliers', [['', 'Multipliers', DIC.multipliers]]], ['Turbos', [['', 'Turbos', DIC.turbos]]], ['Vanillas', [['', 'Vanillas', DIC.vanillas]]]];
   const MAXT = { 1: 250, 2: 125, 3: 85, 4: 65, 5: 50 };
   const typeName = v => (MT.find(m => m[0] === v) || [0, ''])[1];
