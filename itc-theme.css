@@ -781,7 +781,7 @@ body.has-dock .circle-ai-launcher{bottom:86px!important;right:12px!important}
   #page-botbuilder #dbotUndo{order:6}#page-botbuilder #dbotRedo{order:7}
   #page-botbuilder .dbot-sep:nth-of-type(2){order:8}
   #page-botbuilder #dbotZoomIn{order:9}#page-botbuilder #dbotZoomOut{order:10}
-  #page-botbuilder #dbotMenu{order:11;margin-top:6px;border-top:1px solid #d6dadb!important;font-size:0!important}
+  html body #page-botbuilder .dbot-tools #dbotMenu{order:11;margin-top:6px;border-top:1px solid #d6dadb!important;font-size:0!important}
   #page-botbuilder #dbotMenu::before{content:"▤";font-size:21px}
   #page-botbuilder #dbotParams{order:12;font-size:20px!important;width:var(--rail)!important;padding:0!important}
   #page-botbuilder #dbotSpeed{order:13;font-size:18px!important}
@@ -1862,5 +1862,12 @@ body:not(.on-bulk) .bot-dock .dock-run .dock-run-icon{font-size:16px!important}
 body:not(.on-bulk) .bot-dock .dock-run b{font-size:16px!important;font-weight:700!important}
 @media(min-width:761px){body:not(.on-bulk) .bot-dock .dock-run{width:86px!important;min-width:86px!important}}
 
-/* Deriv-style trade type symbols */
-.mt-ico svg,.mt-ov-ic svg{display:block;width:100%;height:100%}.mt-ico{padding:4px;border-radius:50%!important;background:#1b1f22}.mt-ov-ic{width:40px!important;height:40px!important;padding:5px;border-radius:50%!important}
+/* Smart Scanner: the three observation cards under the scan results are hidden from visitors */
+.scan-notes-hidden{display:none!important}
+
+/* Bot Builder on a PC or laptop: the block menu is hidden until the Blocks button is tapped, like on a phone */
+@media(min-width:761px){
+  html body #page-botbuilder .dbot-tools #dbotMenu{display:inline-flex!important;align-items:center;gap:6px;width:auto!important;min-width:0!important;height:40px!important;padding:0 14px!important;border:1px solid #2f3438!important;border-radius:8px!important;background:#0e1113!important;color:#f1d99a!important;font-size:13px!important;font-weight:700!important;cursor:pointer;opacity:1!important}
+  html body #page-botbuilder .dbot-tools #dbotMenu *{color:inherit!important;opacity:1!important}
+  html body #page-botbuilder .dbot:not(.toolbox-collapsed) .dbot-tools #dbotMenu{border-color:#d9a51b!important;background:#2a2108!important}
+}

@@ -117,10 +117,7 @@
     const msgs = $('ariaMsgs'), head = document.querySelector('#ariaPanel .ah'), clear = $('ariaClear'); if (!msgs || !head || $('ariaVoice')) return;
     const btn = document.createElement('button'); btn.id = 'ariaVoice'; btn.type = 'button'; btn.setAttribute('aria-label', 'Aria voice on or off');
     (clear ? clear.before(btn) : head.appendChild(btn)); paintBtn(btn, 'aria');
-    const nx = document.createElement('button'); nx.id = 'ariaVoiceNext'; nx.type = 'button'; nx.textContent = '\uD83D\uDC69'; nx.title = 'Change voice'; nx.setAttribute('aria-label', 'Try another voice'); btn.before(nx);
-    const showNx = () => { nx.style.display = S.aria ? '' : 'none'; }; showNx();
-    nx.addEventListener('click', nextVoice);
-    btn.addEventListener('click', () => { toggle('aria', btn, 'Hi, I am Aria. My voice is on.'); showNx(); });
+    btn.addEventListener('click', () => { toggle('aria', btn, 'Hi, I am Aria. My voice is on.'); });
     const t0 = Date.now(), seen = new WeakSet();
     new MutationObserver(list => list.forEach(r => r.addedNodes.forEach(n => {
       if (n.nodeType !== 1 || !n.classList.contains('am') || !n.classList.contains('bot') || n.classList.contains('typing') || seen.has(n)) return; seen.add(n);

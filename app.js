@@ -645,10 +645,10 @@
   $('#dbotZoomIn').addEventListener('click', () => wsDo(ws => ws.zoomCenter(1)));
   $('#dbotZoomOut').addEventListener('click', () => wsDo(ws => ws.zoomCenter(-1)));
   $('#dbotSort').addEventListener('click', () => wsDo(ws => ws.cleanUp()));
-  // Phones: the block menu starts hidden so the bot is visible; the "Blocks" button shows it.
+  // Phones, laptops and PCs: the block menu (where you pick variables, numbers, conditions) starts hidden so only the bot, Run and the transactions panel show; the "Blocks" button shows it.
   const dbotEl = $('#dbot');
-  const syncMenuForScreen = () => { if (window.innerWidth >= 760) dbotEl.classList.remove('toolbox-collapsed'); };
-  if (window.innerWidth < 760) dbotEl.classList.add('toolbox-collapsed');
+  const syncMenuForScreen = () => {};
+  dbotEl.classList.add('toolbox-collapsed');
   $('#dbotMenu').addEventListener('click', () => {
     dbotEl.classList.toggle('toolbox-collapsed');
     setTimeout(() => window.ITC_BLOCKLY?.resize?.(), 50);

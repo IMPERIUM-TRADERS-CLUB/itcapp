@@ -69,6 +69,14 @@
 
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
     window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+    // A newer version finished downloading in the background: offer a one-tap refresh instead of leaving the old screens on
+    navigator.serviceWorker.addEventListener('message', e => {
+      if (!e.data || e.data.type !== 'itc-update' || document.getElementById('itcUpdateBar')) return;
+      const bar = document.createElement('div'); bar.id = 'itcUpdateBar';
+      bar.style.cssText = 'position:fixed;left:12px;right:12px;bottom:78px;z-index:99999;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border-radius:12px;background:#111;color:#f5d36b;border:1px solid #f5d36b;font:600 14px system-ui,sans-serif;box-shadow:0 6px 20px #0008';
+      bar.innerHTML = '<span>A new version of ITC is ready</span><button type="button" style="background:#f5d36b;color:#111;border:0;border-radius:8px;padding:7px 14px;font-weight:800">Refresh</button>';
+      bar.querySelector('button').onclick = () => location.reload(); document.body.appendChild(bar);
+    });
   }
   // Manual trigger from Settings -> Install the app.
   window.addEventListener('itc:show-install', () => { if (isInstalled) { const t = document.getElementById('toast'); if (window.ITC_APP) window.ITC_APP.showToast('ITC is already installed on this device.'); return; } promptBox.classList.remove('hidden'); });
