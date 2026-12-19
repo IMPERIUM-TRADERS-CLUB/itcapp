@@ -402,12 +402,10 @@
   $('mtLearn').addEventListener('click', () => $('mtLearnText').classList.toggle('open'));
 
   // ---- Deriv-style trade types sheet, growth-rate modal, ITC tab strip ----
-
-  const DIC = window.ITC_DERIV_ICONS || {};
-  const GROUPS = [['Accumulators', [['accumulator', 'Accumulators', DIC.accumulator]]], ['Digits', [['matchesdiffers', 'Matches/Differs', DIC.matchesdiffers], ['evenodd', 'Even/Odd', DIC.evenodd], ['overunder', 'Over/Under', DIC.overunder]]], ['Ups & Downs', [['risefall', 'Rise/Fall', DIC.risefall], ['higherlower', 'Higher/Lower', DIC.higherlower]]], ['Touch & No Touch', [['touch', 'Touch/No Touch', DIC.touch]]], ['Multipliers', [['', 'Multipliers', DIC.multipliers]]], ['Turbos', [['', 'Turbos', DIC.turbos]]], ['Vanillas', [['', 'Vanillas', DIC.vanillas]]]];
+  const GROUPS = [['Accumulators', [['accumulator', 'Accumulators', '⌁']]], ['Digits', [['matchesdiffers', 'Matches/Differs', '◎'], ['evenodd', 'Even/Odd', '▦'], ['overunder', 'Over/Under', '⇵']]], ['Ups & Downs', [['risefall', 'Rise/Fall', '↗'], ['higherlower', 'Higher/Lower', '⇗']]], ['Touch & No Touch', [['touch', 'Touch/No Touch', '⤴']]], ['Multipliers', [['', 'Multipliers', '✕']]], ['Turbos', [['', 'Turbos', '⇱']]], ['Vanillas', [['', 'Call/Put', '⇲']]]];
   const MAXT = { 1: 250, 2: 125, 3: 85, 4: 65, 5: 50 };
   const typeName = v => (MT.find(m => m[0] === v) || [0, ''])[1];
-  function setTypeLabel() { const sel = $('mtType'), lab = sel.parentElement; let s = lab.querySelector('.mt-tname'); if (!s) { s = document.createElement('b'); s.className = 'mt-tname'; sel.insertAdjacentElement('beforebegin', s); } s.textContent = typeName(sel.value); const ic = lab.querySelector('.mt-ico'); if (ic && DIC[sel.value]) ic.innerHTML = DIC[sel.value]; }
+  function setTypeLabel() { const sel = $('mtType'), lab = sel.parentElement; let s = lab.querySelector('.mt-tname'); if (!s) { s = document.createElement('b'); s.className = 'mt-tname'; sel.insertAdjacentElement('beforebegin', s); } s.textContent = typeName(sel.value); }
   function setAccInfo() { const g = Number($('mtGrowth').value) || 3, i = $('mtAccInfo').querySelectorAll('b'); if (i[0]) i[0].textContent = '6,000.00 USD'; if (i[1]) i[1].textContent = MAXT[g] + ' ticks'; $('mtGrowthBox').querySelector('select').insertAdjacentHTML('beforebegin', ''); }
   const openOv = (el, on) => el.classList.toggle('hidden', !on);
   $('mtTypesList').innerHTML = GROUPS.map(([g, items]) => '<h4>' + g + '</h4>' + items.map(([v, l, ic]) => '<button type="button" class="mt-ov-item' + (v ? '' : ' soon') + '" data-type="' + v + '"><span class="mt-ov-ic">' + ic + '</span>' + l + (v ? '' : '<small>Soon</small>') + '</button>').join('')).join('');
