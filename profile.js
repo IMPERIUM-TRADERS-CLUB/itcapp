@@ -23,6 +23,7 @@
       if (p.nick) { if (!sub) { sub = document.createElement('small'); sub.className = 'profile-sub'; copy.appendChild(sub); } sub.textContent = DEFAULT_NAME; }
       else if (sub) sub.remove();
     }
+    try { window.dispatchEvent(new Event('itc:profile')); } catch (_) {}
   }
 
   // Keeps the WHOLE picture (no cropping), shrunk to at most 1024px on its long side, so it stays clear but small enough to save. (Name kept for older callers.)

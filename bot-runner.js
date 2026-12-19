@@ -4,8 +4,8 @@
   const O = (side, barrier, extra) => ({ contract: 'overunder', side, barrier, ...extra });
   // Strategy specs for the bundled bots (same rules as their descriptions).
   const SPECS = {
-    itc_runs: { contract: 'runs', hedge: true, side: 'RUNHIGH', duration: 2 },
-    itc_diff: { contract: 'matchesdiffers', side: 'DIFFER', randomBarrier: [0, 9] },
+    itc_runs: { contract: 'runs', hedge: true, side: 'RUNHIGH', duration: 2, kindLock: true },
+    itc_diff: { contract: 'matchesdiffers', side: 'DIFFER', randomBarrier: [0, 9], kindLock: true },
     itc_under: O('UNDER', 8, { randomBarrier: [7, 9], recovery: { barrier: 7 } }),
     itc_over: O('OVER', 1, { randomBarrier: [0, 2], recovery: { barrier: 2 } }),
     itc_over_recovery: O('OVER', 2, { recovery: { barrier: 3 }, recoveryEntry: { kind: 'streak', count: 3, test: 'above', threshold: 3 } }),
@@ -14,13 +14,13 @@
     itc_destroyer: { contract: 'overunder', side: 'OVER', barrier: 1, locked: true, cycle: { seq: [{ side: 'OVER', barrier: 1 }, { side: 'UNDER', barrier: 8 }], perSide: [2, 3] }, recovery: { alternate: ['EVEN', 'ODD'] } },
     // ITC Even Odd Destroyer: 3 Even, then 3 Odd, then 3 Even... one trade after another (martingale on a loss, no side switch).
     itc_even_destroyer: { contract: 'evenodd', side: 'EVEN', locked: true, cycle: { seq: [{ side: 'EVEN' }, { side: 'ODD' }], perSide: 3 } },
-    // ITC Apex Strike: no entry condition. Press Run and it trades at once. Every trade is a 1-tick contract (entry tick, then the next tick is the exit and decides the win);
+    // ITC Apex Strike: no entry condition. Press Run and it trades at once. Every trade is a 2-tick contract: the entry is one tick and the NEXT tick is the exit that decides the win (on Deriv a 1-tick contract has the same entry and exit spot, so 2 ticks is what gives a different exit);
     // the next trade only starts on a fresh tick AFTER the last exit, so a trade's entry is never the previous trade's exit tick.
-    itc_echo: O('OVER', 2, { echo: true, ui: ['side', 'digit'] }),
+    itc_echo: O('OVER', 2, { echo: true, duration: 2, ui: ['side', 'digit'] }),
     my_phoenix: O('OVER', 1, {}),
     my_over1: O('OVER', 1, { recovery: { barrier: 3 } }),
     my_under8: O('UNDER', 8, { recovery: { barrier: 7 } }),
-    my_evenodd: { contract: 'evenodd', side: 'EVEN' },
+    my_evenodd: { contract: 'evenodd', side: 'EVEN', kindLock: true },
     my_entry: O('UNDER', 8, { entry: { kind: 'digit', digit: 9 }, ui: ['side', 'digit', 'entry'] }),
     my_scannerbot: { contract: 'overunder', side: 'OVER', barrier: 2, ui: ['side', 'digit', 'bulk'], bulkN: 3, bulkDefault: false },
     my_markettype: { contract: 'overunder', side: 'OVER', barrier: 1, ui: ['side', 'digit', 'bulk'], bulkN: 2, bulkDefault: true }
@@ -52,7 +52,7 @@
       ['recovery', 'recoveryEntry', 'randomBarrier', 'hedge', 'cycle'].forEach(k => { delete spec[k]; });
       if (spec.entry && spec.entry.kind !== 'digit') delete spec.entry;
       spec.side = ov.side && SIDE_KIND[ov.side] === ov.kind ? ov.side : FIRST_SIDE[ov.kind];
-      spec.duration = ov.kind === 'risefall' ? 5 : 1;
+      spec.duration = ov.kind === 'risefall' ? 5 : (spec.echo ? 2 : 1);
       spec.barrier = ov.kind === 'overunder' ? (spec.side === 'UNDER' ? 8 : 1) : ov.kind === 'matchesdiffers' ? 5 : undefined;
       if (Number.isFinite(ov.digit) && (ov.kind === 'overunder' || ov.kind === 'matchesdiffers')) spec.barrier = ov.kind === 'overunder' ? (spec.side === 'UNDER' ? Math.max(1, Math.min(9, ov.digit)) : Math.max(0, Math.min(8, ov.digit))) : Math.max(0, Math.min(9, ov.digit));   // the prediction digit you picked, not the default
       return;
@@ -95,6 +95,8 @@
     if (run) return { error: 'A bot is already running.' };
     if (!T || !T.ready()) return { error: 'Log in with Deriv to run a bot.' };
     const base = SPECS[o.botId] || custom[o.botId]; if (base && base.locked) { o = { ...o, side: undefined, digit: undefined, prediction: undefined, predictionRange: undefined, recoveryPrediction: undefined, contract: undefined, override: undefined }; }
+    // Even Odd Bot, Twin Strike and Differs Smart Cycle keep their own market type (and Differs Smart Cycle its random digit 0-9) on the first click; they only change when YOU change the contract type or the digit.
+    if (base && base.kindLock && o.override && !o.override.userKind) { const ovr = o.override; o = { ...o, override: { sym: ovr.sym, kind: ovr.kind === base.contract ? ovr.kind : undefined, side: SIDE_KIND[ovr.side] === base.contract ? ovr.side : undefined, digit: ovr.userDigit ? ovr.digit : undefined } }; }
     const spec = base ? { ...base } : null;
     if (!spec) return { error: 'This bot is imported XML. It can be viewed but not executed. Use a library bot or build one with the AI bot maker.' };
     if (o.botId === 'my_markettype' || o.botId === 'my_scannerbot') {
@@ -177,7 +179,7 @@
         const runSides = sp.contract === 'runs' ? (sp.hedge ? ['RUNHIGH', 'RUNLOW'] : [sp.side]) : null, runDur = Math.max(2, Math.min(5, Math.floor(sp.duration) || 5));
         const params = { symbol: sym, contract_type: CT[side], amount: st.stake, duration: sp.duration || 1, barrier: sp.contract === 'evenodd' || sp.contract === 'risefall' || side === 'EVEN' || side === 'ODD' ? undefined : barrier };
         const tBuy = Date.now();
-        const settled = runSides ? await Promise.allSettled(runSides.map(ct => T.trade({ symbol: sym, contract_type: ct, amount: st.stake, duration: runDur }))) : await Promise.allSettled(Array.from({ length: bulkN }, () => T.trade(params)));
+        const settled = runSides ? (runSides.length > 1 && T.tradePair ? await T.tradePair({ symbol: sym, contract_type: runSides[0], amount: st.stake, duration: runDur }, { symbol: sym, contract_type: runSides[1], amount: st.stake, duration: runDur }) : await Promise.allSettled(runSides.map(ct => T.trade({ symbol: sym, contract_type: ct, amount: st.stake, duration: runDur })))) : await Promise.allSettled(Array.from({ length: bulkN }, () => T.trade(params)));
         const placed = settled.filter(x => x.status === 'fulfilled').map(x => x.value);
         if (!placed.length) throw settled[0].reason;
         if (runSides && runSides.length > 1 && placed.length < runSides.length) { const bad = settled.map((x, i) => x.status === 'rejected' ? (runSides[i] === 'RUNHIGH' ? 'Only Ups' : 'Only Downs') + ': ' + ((x.reason && x.reason.message) || x.reason || 'rejected') : null).filter(Boolean); log('Only ' + placed.length + ' of ' + runSides.length + ' contracts could be bought this round \u00B7 ' + bad.join(' \u00B7 '), 'ERROR'); }

@@ -20,7 +20,7 @@
   },
   {
    "id": "itc_diff",
-   "name": "ITC Ghost Cycle",
+   "name": "ITC Differs Smart Cycle",
    "description": "Trades Differs. Each contract picks a new random digit 0–9 and wins if the last digit is anything else.",
    "contract": "Matches / Differs",
    "martingale": true,
@@ -153,9 +153,9 @@
   },
   {
    "id": "my_evenodd",
-   "name": "ITC Pulse Shift",
+   "name": "ITC Even Odd Bot",
    "icon": "⚖️",
-   "description": "Trades Even by default. Press run and it trades straight away. Switch to Odd with the quick setting or in the first blocks.",
+   "description": "Trades Even or Odd, your choice. Press run and it trades Even/Odd straight away. Switch to Odd with the quick setting or in the first blocks.",
    "contract": "Even / Odd",
    "martingale": true,
    "multiplier": 2,
@@ -262,7 +262,7 @@
    "id": "itc_echo",
    "name": "ITC Apex Strike",
    "icon": "🎯",
-   "description": "Press Run and it trades straight away, no condition. Pick Over or Under and your digit (for example Over 2 or Under 7). Every trade is 1 tick: the exit tick is what wins, and the next trade starts on a fresh tick after that exit, so a trade never enters on the previous exit.",
+   "description": "Press Run and it trades straight away, no condition. Pick Over or Under and your digit (for example Over 2 or Under 7). Every trade is 2 ticks: it enters on one tick and the next tick is the exit that wins, so the exit is always a different tick from the entry. The next trade starts on a fresh tick after that exit.",
    "file": "ITC Echo Strike.xml"
   }
  ]

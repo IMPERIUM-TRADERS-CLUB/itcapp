@@ -31,7 +31,7 @@
   let demoRunStake = 2;
   let loadedImportedBot = null;
   const importedBots = {
-    itc_diff: { name: "ITC Ghost Cycle", market: "Volatility 100 (1s) Index", contract: "Matches / Differs", stake: 1, tp: 5, sl: 20, losses: 0, martingale: false, multiplier: 1, symbol: "1HZ100V", prediction: "Trades Differs. Each contract picks a new random digit 0\u20139 and wins if the last digit is anything else.", xml: "bots/ITC Ghost Cycle.xml" },
+    itc_diff: { name: "ITC Differs Smart Cycle", market: "Volatility 100 (1s) Index", contract: "Matches / Differs", stake: 1, tp: 5, sl: 20, losses: 0, martingale: false, multiplier: 1, symbol: "1HZ100V", prediction: "Trades Differs. Each contract picks a new random digit 0\u20139 and wins if the last digit is anything else.", xml: "bots/ITC Ghost Cycle.xml" },
     itc_destroyer: { name: "ITC Over Under Destroyer", market: "Volatility 100 (1s) Index", contract: "Over / Under", stake: 1, tp: 5, sl: 20, losses: 0, martingale: true, multiplier: 2, symbol: "1HZ100V", prediction: "Trades Over 1 and Under 8 in turns of 2 or 3 trades per side. After a loss it recovers on Even, Odd, Even, Odd until one wins.", xml: "bots/ITC Over Under Destroyer.xml" },
     itc_even_destroyer: { name: "ITC Even Odd Destroyer", market: "Volatility 100 (1s) Index", contract: "Even / Odd", stake: 1, tp: 5, sl: 20, losses: 0, martingale: true, multiplier: 2, symbol: "1HZ100V", prediction: "Trades 3 Even, then 3 Odd, in turns. Martingale doubles the stake after each loss.", xml: "bots/ITC Even Odd Destroyer.xml" },
     itc_echo: { name: "ITC Apex Strike", market: "Volatility 100 (1s) Index", contract: "Over / Under", stake: 1, tp: 5, sl: 20, losses: 0, martingale: true, multiplier: 2, symbol: "1HZ100V", prediction: "Press Run and it trades straight away. Over or Under with your digit, 1 tick per trade; the exit tick wins and the next trade starts on a fresh tick.", xml: "bots/ITC Apex Strike.xml" },
@@ -42,7 +42,7 @@
     my_normal: { name: "ITC Normal Bot", market: "Volatility 100 (1s) Index", contract: "Rise / Fall", stake: 1, tp: 5, sl: 20, losses: 0, martingale: true, multiplier: 2, symbol: "1HZ100V", prediction: "A simple bot with take profit, stop loss and martingale. Works with any market and any contract type: pick them in the first blocks.", xml: "bots/ITC Normal Bot.xml" },
     my_over1: { name: "ITC Rocket Rebound", market: "Volatility 100 (1s) Index", contract: "Over / Under", stake: 1, tp: 5, sl: 20, losses: 0, martingale: true, multiplier: 2.5, symbol: "1HZ100V", prediction: "Trades Over 1. The moment it loses, it switches to recovery Over 3, then goes back to Over 1 after a win. No conditions.", xml: "bots/ITC Rocket Rebound.xml" },
     my_under8: { name: "ITC Meteor Drop", market: "Volatility 100 (1s) Index", contract: "Over / Under", stake: 1, tp: 5, sl: 20, losses: 0, martingale: true, multiplier: 3, symbol: "1HZ100V", prediction: "Trades Under 8. The moment it loses, it switches to recovery Under 7, then goes back to Under 8 after a win. No conditions.", xml: "bots/ITC Meteor Drop.xml" },
-    my_evenodd: { name: "ITC Pulse Shift", market: "Volatility 100 (1s) Index", contract: "Even / Odd", stake: 1, tp: 5, sl: 20, losses: 0, martingale: true, multiplier: 2.1, symbol: "1HZ100V", prediction: "Trades Even or Odd, your choice. Press run and it trades straight away. No conditions.", xml: "bots/ITC Pulse Shift.xml" },
+    my_evenodd: { name: "ITC Even Odd Bot", market: "Volatility 100 (1s) Index", contract: "Even / Odd", stake: 1, tp: 5, sl: 20, losses: 0, martingale: true, multiplier: 2.1, symbol: "1HZ100V", prediction: "Trades Even or Odd, your choice. Press run and it trades straight away. No conditions.", xml: "bots/ITC Pulse Shift.xml" },
     my_entry: { name: "ITC Crosshair", market: "Volatility 100 (1s) Index", contract: "Over / Under", stake: 1, tp: 5, sl: 20, losses: 0, martingale: true, multiplier: 2.5, symbol: "1HZ100V", prediction: "Set your own entry digit. The bot waits for that digit, then trades Over or Under. Choose the side and the digit in the first blocks.", xml: "bots/ITC Crosshair.xml" }
   };
 
@@ -426,6 +426,7 @@
     $('#multiplierInput').value = bot.multiplier ?? '';
     $('#analysisBotSelect').value = id;
     try { updateExtras(); } catch (_) {}
+    try { window.dispatchEvent(new CustomEvent('itc:bot-picked', { detail: { id, name: bot.name, market: bot.market, contract: bot.contract } })); } catch (_) {}
   }
 
   function loadImportedBot(id, navigateToBuilder = true, preserveSharedMarket = false) {
@@ -467,6 +468,7 @@
     let visualImported = false;
     try { visualImported = Boolean(window.ITC_BLOCKLY?.importXml(window.ITC_BOT_XML?.[id])); } catch (error) { console.error('Blockly XML import failed', error); }
     { const n = $('#dbotBotName'); if (n) n.textContent = bot.name; }
+    try { window.dispatchEvent(new CustomEvent('itc:bot-picked', { detail: { id, name: bot.name, market: bot.market, contract: bot.contract } })); } catch (_) {}
     addLog(`Loaded ${bot.name} · source symbol ${bot.symbol} · original XML ${visualImported ? 'imported into visual Blockly workspace' : 'retained in bundled source'}`, 'LOADED');
     if (navigateToBuilder) {
       navigate('botbuilder'); setBB('itc'); setBuilderMode();
@@ -1039,12 +1041,12 @@
   // edit a box and the bot trades that value. Run always reads the boxes after a final sync, so nothing is ignored.
   const touchedBox = { stake: false, tp: false, sl: false, losses: false, mult: false, mart: false, entry: false, bulkN: false, bulkOn: false }, lastBlock = {}, predEdit = {};
   // What you changed for the market, market type (contract type) and side, from the boxes OR the canvas blocks: the last change wins and is what the bot trades.
-  const ov = { kind: null, side: null, sym: null }; let ovMute = false; let touchedDigit = false;
+  const ov = { kind: null, side: null, sym: null, user: false, at: 0 }; let ovMute = false; let touchedDigit = false;
   const PARAM_BOX = { stake: '#stakeInput', tp: '#takeProfitInput', sl: '#stopLossInput', losses: '#maxRunsInput', mult: '#multiplierInput', entry: '#xEntry', bulkN: '#xBulkN' };
   Object.keys(PARAM_BOX).forEach(k => { const el = $(PARAM_BOX[k]); if (!el) return; ['input', 'change'].forEach(ev => el.addEventListener(ev, () => { touchedBox[k] = true; })); });
   { const mt = $('#martingaleToggle'); if (mt) mt.addEventListener('change', () => { touchedBox.mart = true; }); }
   { const bk = $('#xBulk'); if (bk) bk.addEventListener('change', () => { touchedBox.bulkOn = true; }); }
-  function resetParamSync() { try { baseSpec = null; } catch (_) {} touchedDigit = false; Object.keys(touchedBox).forEach(k => { touchedBox[k] = false; }); Object.keys(lastBlock).forEach(k => { delete lastBlock[k]; }); Object.keys(predEdit).forEach(k => { delete predEdit[k]; }); ov.kind = null; ov.side = null; ov.sym = null; }
+  function resetParamSync() { try { baseSpec = null; } catch (_) {} touchedDigit = false; Object.keys(touchedBox).forEach(k => { touchedBox[k] = false; }); Object.keys(lastBlock).forEach(k => { delete lastBlock[k]; }); Object.keys(predEdit).forEach(k => { delete predEdit[k]; }); ov.kind = null; ov.side = null; ov.sym = null; ov.user = false; ov.at = Date.now(); }
   const symbolToMarket = sym => { try { const m = window.ITC_MARKET_DATA.getMarkets().find(x => x.symbol === sym); return m && m.name; } catch (_) { return null; } };
   const marketToSymbol = name => { try { const m = window.ITC_MARKET_DATA.getMarkets().find(x => x.name === name); return m && m.symbol; } catch (_) { return null; } };
   function syncFromBlocks(baselineOnly) {
@@ -1129,8 +1131,8 @@
   function onCanvasField(ev, ws) {
     if (ovMute || ev.element !== 'field') return;
     const b = ws.getBlockById(ev.blockId); if (!b) return; const nv = ev.newValue;
-    if (b.type === 'trade_definition_tradetype' && ev.name === 'TRADETYPE_LIST' && TT_KIND[nv]) { ov.kind = TT_KIND[nv]; ov.side = null; showKindInBox(ov.kind); }
-    else if (((b.type === 'trade_definition_contracttype' && ev.name === 'TYPE_LIST') || (b.type === 'purchase' && ev.name === 'PURCHASE_LIST')) && CODE_INFO[nv]) { ov.side = CODE_INFO[nv][0]; ov.kind = CODE_INFO[nv][1]; showKindInBox(ov.kind, ov.side); }
+    if (b.type === 'trade_definition_tradetype' && ev.name === 'TRADETYPE_LIST' && TT_KIND[nv]) { ov.kind = TT_KIND[nv]; ov.side = null; if (Date.now() - ov.at > 2500) ov.user = true; showKindInBox(ov.kind); }
+    else if (((b.type === 'trade_definition_contracttype' && ev.name === 'TYPE_LIST') || (b.type === 'purchase' && ev.name === 'PURCHASE_LIST')) && CODE_INFO[nv]) { ov.side = CODE_INFO[nv][0]; ov.kind = CODE_INFO[nv][1]; if (Date.now() - ov.at > 2500) ov.user = true; showKindInBox(ov.kind, ov.side); }
     else if (b.type === 'trade_definition_market' && ev.name === 'SYMBOL_LIST' && nv) {
       ov.sym = nv;   // trade exactly the market picked on the block, even if the Market box does not list it
       try {
@@ -1143,7 +1145,7 @@
   window.addEventListener('itc:market-change', e => { const s = e.detail && e.detail.symbol; if (s) ov.sym = s; });
   { const cs = $('#contractSelect'); if (cs) cs.addEventListener('change', () => {
       const kind = LABEL_KIND[cs.value]; if (!kind) return;
-      ov.kind = kind; ov.side = null;
+      ov.kind = kind; ov.side = null; if (Date.now() - ov.at > 1500) ov.user = true;
       try {
         fillSides();
         const R = window.ITC_RUNNER, id = R && (R.forced || loadedImportedBot), spec = R && (R.specs[id] || R.custom[id]), xs = $('#xSide');
@@ -1151,13 +1153,16 @@
         pushKindToBlocks(kind, xs && xs.value);
       } catch (_) {}
     }); }
-  { const xs = $('#xSide'); if (xs) xs.addEventListener('change', () => { const kind = LABEL_KIND[$('#contractSelect').value] || ov.kind; ov.side = xs.value; if (kind) ov.kind = kind; pushKindToBlocks(kind, xs.value); }); }
+  { const xs = $('#xSide'); if (xs) xs.addEventListener('change', () => { const kind = LABEL_KIND[$('#contractSelect').value] || ov.kind; ov.side = xs.value; if (kind) ov.kind = kind; if (Date.now() - ov.at > 1500) ov.user = true; pushKindToBlocks(kind, xs.value); }); }
   { const xd = $('#xDigit'); if (xd) { const t = () => { touchedDigit = true; }; xd.addEventListener('change', t); xd.addEventListener('input', t); } }
   let touchedDur = false;
   { const xd = $('#xDuration'); if (xd) xd.addEventListener('change', () => {
       touchedDur = true;
       try { const ws = window.ITC_BLOCKLY?.getWorkspace(), op = ws && ws.getAllBlocks(false).find(b => b.type === 'trade_definition_tradeoptions'); if (op) setBlockNumber(ws, op, 'DURATION', Number(xd.value)); } catch (_) {}
     }); }
+  // Tells the Dashboard that the loaded bot was changed by the person (market, contract type, side, digit, stake, blocks...), so it can offer to save it.
+  const editedPing = () => { try { if (loadedImportedBot && Date.now() - ov.at > 2500) window.dispatchEvent(new CustomEvent('itc:bot-edited', { detail: { id: loadedImportedBot } })); } catch (_) {} };
+  ['#stakeInput', '#takeProfitInput', '#stopLossInput', '#maxRunsInput', '#multiplierInput', '#marketSelect', '#contractSelect', '#xSide', '#xDigit', '#xEntry', '#xDuration', '#martingaleToggle'].forEach(sel => { const el = $(sel); if (el) el.addEventListener('change', editedPing); });
   let paramWs = null, paramTimer = null;
   function hookParamSync() {
     const ws = window.ITC_BLOCKLY && window.ITC_BLOCKLY.getWorkspace && window.ITC_BLOCKLY.getWorkspace();
@@ -1166,6 +1171,7 @@
     ws.addChangeListener(ev => {
       if (!ev || ev.isUiEvent || (ev.type !== 'change' && ev.type !== 'var_rename')) return;
       try { onCanvasField(ev, ws); } catch (_) {}
+      editedPing();
       clearTimeout(paramTimer); paramTimer = setTimeout(() => { try { syncFromBlocks(false); } catch (_) {} }, 120);
     });
   }
@@ -1173,7 +1179,7 @@
   let baseSpec = null;   // what the canvas showed the moment the library bot finished loading; anything different at Run time is YOUR edit
   const sideOfSpec = c => (c && c.contract === 'runs' ? (c.hedge ? 'BOTH' : c.side) : c && c.side);
   const liveCanvasSpec = () => { try { const c = window.ITC_CANVAS_SPEC && window.ITC_CANVAS_SPEC(); return c && !c.error ? c : null; } catch (_) { return null; } };
-  const onBotLoadedParams = () => setTimeout(() => { try { touchedDigit = false; hookParamSync(); syncFromBlocks(true); ov.kind = null; ov.side = null; ov.sym = null; baseSpec = liveCanvasSpec(); } catch (_) {} }, 150);
+  const onBotLoadedParams = () => setTimeout(() => { try { touchedDigit = false; hookParamSync(); syncFromBlocks(true); ov.kind = null; ov.side = null; ov.sym = null; ov.user = false; ov.at = Date.now(); baseSpec = liveCanvasSpec(); } catch (_) {} }, 150);
   document.addEventListener('itc:bot-loaded', onBotLoadedParams); window.addEventListener('itc:bot-loaded', onBotLoadedParams);
   function stopBot() { if (window.ITC_RUNNER && window.ITC_RUNNER.running()) window.ITC_RUNNER.stop(); }
   function symbolFromMarket(name) { try { const m = window.ITC_MARKET_DATA.getMarkets().find(x => x.name === name); return m && m.symbol; } catch (_) { return null; } }
@@ -1216,7 +1222,7 @@
         const side = ov.side || dd.side || (xs && xs.value && (k || xs.value !== sp.side) ? xs.value : null);
         const digitChanged = touchedDigit || Boolean(ov.kind) || (Number.isFinite(dv) && sp.barrier !== undefined && !sp.randomBarrier && dv !== sp.barrier);
         const digit = digitChanged && Number.isFinite(dv) ? dv : (dd.digit !== undefined ? dd.digit : undefined);
-        return { kind: k, side, digit };
+        return { kind: k, side, digit, userKind: ov.user, userDigit: touchedDigit };
       })(), duration: touchedDur ? Number($('#xDuration').value) : undefined,
       contract: $('#contractSelect').value, side: ui.includes('side') ? $('#xSide').value : undefined, digit: ui.includes('digit') ? Number($('#xDigit').value) : undefined,
       entryDigit: ui.includes('entry') ? Number($('#xEntry').value) : undefined, bulk: ui.includes('bulk') && $('#xBulk').checked, bulkN: Number($('#xBulkN').value) || 3,

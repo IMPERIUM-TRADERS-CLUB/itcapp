@@ -275,6 +275,7 @@
     const testNote = account ? 'Open this bot in the builder on your selected Demo account? Review the stake and stop-loss settings before starting.' : 'No Deriv account is connected. Open the bot in the builder for practice/simulation, and do not connect a Real account before testing.';
     if (!window.confirm(testNote)) return;
     if (window.ITC_RUNNER) { window.ITC_RUNNER.custom.__forge = current; window.ITC_RUNNER.forced = '__forge'; }
+    try { window.dispatchEvent(new CustomEvent('itc:bot-picked', { detail: { id: '__forge', name: current.name, market: '', contract: LABEL[current.contract] } })); } catch (_) {}
     window.ITC_APP.openBuilder(); setTimeout(() => window.ITC_APP.startBot(), 600);
   });
   $('forgeOpen').addEventListener('click', () => { if (window.ITC_APP) window.ITC_APP.openBuilder(); });
@@ -284,7 +285,8 @@
     const ws = window.ITC_BLOCKLY && window.ITC_BLOCKLY.getWorkspace(); if (!ws || !window.Blockly) return;
     const name = (window.prompt('Name your bot', ($('dbotBotName') && $('dbotBotName').textContent) || 'My bot') || '').trim().slice(0, 40); if (!name) return;
     const xml = window.Blockly.Xml.domToText(window.Blockly.Xml.workspaceToDom(ws));
-    if (window.ITC_BOTS && window.ITC_BOTS.addCustom({ name, description: 'Saved from the Bot Builder.', xml, icon: '🧩' })) toast('Saved to My Bots. It stays in this browser.');
+    const savedId = window.ITC_BOTS && window.ITC_BOTS.addCustom({ name, description: 'Saved from the Bot Builder.', xml, icon: '🧩' });
+    if (savedId) { toast('Saved to My Bots. It stays in this browser.'); try { window.dispatchEvent(new CustomEvent('itc:bot-saved', { detail: { id: savedId, name } })); } catch (_) {} }
   });
   // Speak to the Forge
   const Rec = window.SpeechRecognition || window.webkitSpeechRecognition, mic = $('forgeMic');

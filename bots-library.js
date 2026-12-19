@@ -252,6 +252,7 @@
 
   // Used by the AI Bot Maker and the Save button: keeps a bot inside this browser only.
   window.ITC_BOTS = {
+    remove(id) { custom = custom.filter(b => b.id !== id); delete store()[id]; if (window.ITC_APP) delete window.ITC_APP.bots[id]; writeCustom(); render(); },
     clearCustom() { custom.forEach(c => { delete store()[c.id]; if (window.ITC_APP) delete window.ITC_APP.bots[c.id]; }); custom = []; writeCustom(); render(); },
     addCustom(bot) {
       if (custom.length >= 20) { toast('You can keep up to 20 bots. Remove one first.'); return false; }
