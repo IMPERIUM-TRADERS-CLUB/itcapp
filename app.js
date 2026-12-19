@@ -34,10 +34,10 @@
     itc_diff: { name: "ITC Ghost Cycle", market: "Volatility 100 (1s) Index", contract: "Matches / Differs", stake: 1, tp: 5, sl: 20, losses: 0, martingale: false, multiplier: 1, symbol: "1HZ100V", prediction: "Trades Differs. Each contract picks a new random digit 0\u20139 and wins if the last digit is anything else.", xml: "bots/ITC Ghost Cycle.xml" },
     itc_destroyer: { name: "ITC Over Under Destroyer", market: "Volatility 100 (1s) Index", contract: "Over / Under", stake: 1, tp: 5, sl: 20, losses: 0, martingale: true, multiplier: 2, symbol: "1HZ100V", prediction: "Trades Over 1 and Under 8 in turns of 2 or 3 trades per side. After a loss it recovers on Even, Odd, Even, Odd until one wins.", xml: "bots/ITC Over Under Destroyer.xml" },
     itc_even_destroyer: { name: "ITC Even Odd Destroyer", market: "Volatility 100 (1s) Index", contract: "Even / Odd", stake: 1, tp: 5, sl: 20, losses: 0, martingale: true, multiplier: 2, symbol: "1HZ100V", prediction: "Trades 3 Even, then 3 Odd, in turns. Martingale doubles the stake after each loss.", xml: "bots/ITC Even Odd Destroyer.xml" },
-    itc_echo: { name: "ITC Echo Strike", market: "Volatility 100 (1s) Index", contract: "Over / Under", stake: 1, tp: 5, sl: 20, losses: 0, martingale: true, multiplier: 2, symbol: "1HZ100V", prediction: "Press Run and it trades straight away. Over or Under with your digit, 1 tick per trade; the exit tick wins and the next trade starts on a fresh tick.", xml: "bots/ITC Echo Strike.xml" },
-    itc_under: { name: "ITC Under Shield", market: "Volatility 100 (1s) Index", contract: "Over / Under", stake: 1, tp: 5, sl: 20, losses: 0, martingale: true, multiplier: 2.8, symbol: "1HZ100V", prediction: "Trades Under with a random 7, 8 or 9. After a loss it switches to recovery Under 7 until it wins.", xml: "bots/ITC Under Shield.xml" },
-    itc_over: { name: "ITC Over Shield", market: "Volatility 100 (1s) Index", contract: "Over / Under", stake: 1, tp: 5, sl: 20, losses: 0, martingale: true, multiplier: 2.1, symbol: "1HZ100V", prediction: "Trades Over with a random 0, 1 or 2. After a loss it switches to recovery Over 2 until it wins.", xml: "bots/ITC Over Shield.xml" },
-    itc_over_recovery: { name: "ITC Over Recovery Sniper", market: "Volatility 100 (1s) Index", contract: "Over / Under", stake: 1, tp: 5, sl: 20, losses: 0, martingale: true, multiplier: 2.1, symbol: "1HZ100V", prediction: "Trades Over 2. After a loss it waits until the last 3 digits are all above 4, then trades recovery Over 4, and checks again after every recovery loss.", xml: "bots/ITC Over Recovery Sniper.xml" },
+    itc_echo: { name: "ITC Apex Strike", market: "Volatility 100 (1s) Index", contract: "Over / Under", stake: 1, tp: 5, sl: 20, losses: 0, martingale: true, multiplier: 2, symbol: "1HZ100V", prediction: "Press Run and it trades straight away. Over or Under with your digit, 1 tick per trade; the exit tick wins and the next trade starts on a fresh tick.", xml: "bots/ITC Apex Strike.xml" },
+    itc_under: { name: "ITC Under 987 Switcher", market: "Volatility 100 (1s) Index", contract: "Over / Under", stake: 1, tp: 5, sl: 20, losses: 0, martingale: true, multiplier: 2.8, symbol: "1HZ100V", prediction: "Trades Under with a random 7, 8 or 9. After a loss it switches to recovery Under 7 until it wins.", xml: "bots/ITC Under Shield.xml" },
+    itc_over: { name: "ITC Over 012 Switcher", market: "Volatility 100 (1s) Index", contract: "Over / Under", stake: 1, tp: 5, sl: 20, losses: 0, martingale: true, multiplier: 2.1, symbol: "1HZ100V", prediction: "Trades Over with a random 0, 1 or 2. After a loss it switches to recovery Over 2 until it wins.", xml: "bots/ITC Over Shield.xml" },
+    itc_over_recovery: { name: "ITC Over Recovery Sniper", market: "Volatility 100 (1s) Index", contract: "Over / Under", stake: 1, tp: 5, sl: 20, losses: 0, martingale: true, multiplier: 2.1, symbol: "1HZ100V", prediction: "Trades Over 2. After a loss it waits until the last 3 digits are all above 3, then trades recovery Over 3, and checks again after every recovery loss.", xml: "bots/ITC Over Recovery Sniper.xml" },
     signal_autobot: { name: "ITC Signal Hawk", market: "Volatility 100 (1s) Index", contract: "Even / Odd", stake: 1, tp: 5, sl: 20, losses: 0, martingale: true, multiplier: 2.1, symbol: "1HZ100V", prediction: "Fast 1-tick bot. Waits for 3 odd digits then an even digit and trades Even (set Side to Odd for the reverse). Has take profit, stop loss and martingale.", xml: "bots/ITC Signal Hawk.xml" },
     my_normal: { name: "ITC Normal Bot", market: "Volatility 100 (1s) Index", contract: "Rise / Fall", stake: 1, tp: 5, sl: 20, losses: 0, martingale: true, multiplier: 2, symbol: "1HZ100V", prediction: "A simple bot with take profit, stop loss and martingale. Works with any market and any contract type: pick them in the first blocks.", xml: "bots/ITC Normal Bot.xml" },
     my_over1: { name: "ITC Rocket Rebound", market: "Volatility 100 (1s) Index", contract: "Over / Under", stake: 1, tp: 5, sl: 20, losses: 0, martingale: true, multiplier: 2.5, symbol: "1HZ100V", prediction: "Trades Over 1. The moment it loses, it switches to recovery Over 3, then goes back to Over 1 after a win. No conditions.", xml: "bots/ITC Rocket Rebound.xml" },
@@ -954,7 +954,7 @@
   const FORCE_SIDE = ['Rise / Fall', 'Only Ups / Only Downs'];
   function fillDuration() {
     const sel = $('#xDuration'), cs = $('#contractSelect'); if (!sel || !cs) return;
-    const lo = cs.value === 'Only Ups / Only Downs' ? 2 : 1, prev = Number(sel.value) || 5;
+    const lo = cs.value === 'Only Ups / Only Downs' ? 2 : 1, prev = Number(sel.value) || (cs.value === 'Only Ups / Only Downs' ? 2 : 5);
     sel.innerHTML = Array.from({ length: 6 - lo }, (_, i) => `<option value="${lo + i}">${lo + i}</option>`).join('');
     sel.value = String(Math.max(lo, Math.min(5, prev)));
   }
@@ -1106,7 +1106,7 @@
   const KIND_LABEL = { overunder: 'Over / Under', evenodd: 'Even / Odd', risefall: 'Rise / Fall', runs: 'Only Ups / Only Downs', matchesdiffers: 'Matches / Differs' };
   const LABEL_KIND = { 'Over / Under': 'overunder', 'Even / Odd': 'evenodd', 'Rise / Fall': 'risefall', 'Only Ups / Only Downs': 'runs', 'Matches / Differs': 'matchesdiffers' };
   const TT_KIND = { overunder: 'overunder', evenodd: 'evenodd', matchesdiffers: 'matchesdiffers', risefall: 'risefall', callput: 'risefall', runs: 'runs' };
-  const CODE_INFO = { RUNHIGH: ['RUNHIGH', 'runs'], RUNLOW: ['RUNLOW', 'runs'], DIGITOVER: ['OVER', 'overunder'], DIGITUNDER: ['UNDER', 'overunder'], DIGITEVEN: ['EVEN', 'evenodd'], DIGITODD: ['ODD', 'evenodd'], DIGITMATCH: ['MATCH', 'matchesdiffers'], DIGITDIFF: ['DIFFER', 'matchesdiffers'], CALL: ['RISE', 'risefall'], PUT: ['FALL', 'risefall'] };
+  const CODE_INFO = { both: ['BOTH', 'runs'], RUNHIGH: ['RUNHIGH', 'runs'], RUNLOW: ['RUNLOW', 'runs'], DIGITOVER: ['OVER', 'overunder'], DIGITUNDER: ['UNDER', 'overunder'], DIGITEVEN: ['EVEN', 'evenodd'], DIGITODD: ['ODD', 'evenodd'], DIGITMATCH: ['MATCH', 'matchesdiffers'], DIGITDIFF: ['DIFFER', 'matchesdiffers'], CALL: ['RISE', 'risefall'], PUT: ['FALL', 'risefall'] };
   function showKindInBox(kind, side) {   // canvas -> boxes
     const cs = $('#contractSelect'); if (!cs) return;
     try {
@@ -1121,7 +1121,7 @@
       const blocks = ws.getAllBlocks(false), tt = blocks.find(b => b.type === 'trade_definition_tradetype');
       if (tt && (kind === 'risefall' || kind === 'runs')) setField(tt, 'TRADETYPECAT_LIST', 'callput');
       if (tt && kind) setField(tt, 'TRADETYPE_LIST', kind);
-      if (kind === 'runs' && side === 'BOTH') { blocks.forEach(b => { if (b.type === 'trade_definition_contracttype') setField(b, 'TYPE_LIST', 'both'); else if (b.type === 'purchase') setField(b, 'PURCHASE_LIST', 'RUNHIGH'); }); return; }
+      if (kind === 'runs' && side === 'BOTH') { blocks.forEach(b => { if (b.type === 'trade_definition_contracttype') setField(b, 'TYPE_LIST', 'both'); else if (b.type === 'purchase') setField(b, 'PURCHASE_LIST', 'both'); }); return; }
       const code = Object.keys(CODE_INFO).find(c => CODE_INFO[c][0] === side && CODE_INFO[c][1] === kind);
       if (code) blocks.forEach(b => { if (b.type === 'trade_definition_contracttype') setField(b, 'TYPE_LIST', code); else if (b.type === 'purchase') setField(b, 'PURCHASE_LIST', code); });
     } catch (_) {}

@@ -28,7 +28,7 @@
     if (!kind) return { error: 'This trade type is not supported yet. Use Rise/Fall, Even/Odd, Over/Under or Matches/Differs.' };
     if (kind === 'runs') {   // Only Ups / Only Downs: both at once when the contract type is Both or both Purchase blocks are present
       const codes = blocks.filter(b => b.type === 'purchase').map(b => b.getFieldValue('PURCHASE_LIST')), typeV = ct && ct.getFieldValue('TYPE_LIST');
-      const hedge = typeV === 'both' || (codes.includes('RUNHIGH') && codes.includes('RUNLOW')), only = codes.find(c => c === 'RUNHIGH' || c === 'RUNLOW') || (typeV === 'RUNLOW' ? 'RUNLOW' : 'RUNHIGH');
+      const hedge = typeV === 'both' || codes.includes('both') || (codes.includes('RUNHIGH') && codes.includes('RUNLOW')), only = codes.find(c => c === 'RUNHIGH' || c === 'RUNLOW') || (typeV === 'RUNLOW' ? 'RUNLOW' : 'RUNHIGH');
       const st0 = num(op, 'AMOUNT', blocks), du0 = num(op, 'DURATION', blocks), tp0 = namedVar(blocks, 'target profit'), sl0 = namedVar(blocks, 'stop loss');
       const sp0 = { contract: 'runs', hedge, side: hedge ? 'RUNHIGH' : only, symbol: mk.getFieldValue('SYMBOL_LIST') || '1HZ100V', duration: Number.isFinite(du0) ? Math.max(2, Math.min(5, Math.floor(du0))) : 5, stake: Number.isFinite(st0) && st0 >= 0.35 ? st0 : 1, stakeFromBlock: Number.isFinite(st0) && st0 >= 0.35 };
       if (Number.isFinite(tp0) && tp0 >= 0) sp0.tp = tp0; if (Number.isFinite(sl0) && sl0 >= 0) sp0.sl = sl0; return sp0;

@@ -782,7 +782,7 @@ body.has-dock .circle-ai-launcher{bottom:86px!important;right:12px!important}
   #page-botbuilder .dbot-sep:nth-of-type(2){order:8}
   #page-botbuilder #dbotZoomIn{order:9}#page-botbuilder #dbotZoomOut{order:10}
   html body #page-botbuilder .dbot-tools #dbotMenu{order:11;margin-top:6px;border-top:1px solid #d6dadb!important;font-size:0!important}
-  #page-botbuilder #dbotMenu::before{content:"▤";font-size:21px}
+  html body #page-botbuilder .dbot #dbotMenu::before{content:"▤";font-size:21px}
   #page-botbuilder #dbotParams{order:12;font-size:20px!important;width:var(--rail)!important;padding:0!important}
   #page-botbuilder #dbotSpeed{order:13;font-size:18px!important}
   #page-botbuilder #dbotSpeed span{display:none!important}
@@ -1865,9 +1865,41 @@ body:not(.on-bulk) .bot-dock .dock-run b{font-size:16px!important;font-weight:70
 /* Smart Scanner: the three observation cards under the scan results are hidden from visitors */
 .scan-notes-hidden{display:none!important}
 
-/* Bot Builder on a PC or laptop: the block menu is hidden until the Blocks button is tapped, like on a phone */
+/* Bot Builder on a PC or laptop: tools stand in a vertical rail on the left, the bot area and the Summary / Transactions / Journal panel sit on the right, Run stays on top.
+   The block menu (variables, numbers, conditions) stays hidden until the Blocks button is tapped. The two info lines (bot name line and settings line) are not shown. */
 @media(min-width:761px){
-  html body #page-botbuilder .dbot-tools #dbotMenu{display:inline-flex!important;align-items:center;gap:6px;width:auto!important;min-width:0!important;height:40px!important;padding:0 14px!important;border:1px solid #2f3438!important;border-radius:8px!important;background:#0e1113!important;color:#f1d99a!important;font-size:13px!important;font-weight:700!important;cursor:pointer;opacity:1!important}
-  html body #page-botbuilder .dbot-tools #dbotMenu *{color:inherit!important;opacity:1!important}
-  html body #page-botbuilder .dbot:not(.toolbox-collapsed) .dbot-tools #dbotMenu{border-color:#d9a51b!important;background:#2a2108!important}
+  #page-botbuilder .dbot{display:grid!important;grid-template-columns:56px auto minmax(120px,1fr) auto;grid-template-rows:auto minmax(0,1fr)}
+  #page-botbuilder .dbot-bar{display:contents!important}
+  #page-botbuilder .dbot-namebar,#page-botbuilder #ciCard{display:none!important}
+  html body #page-botbuilder .dbot .dbot-tools{grid-column:1;grid-row:1/3;display:flex!important;flex-direction:column;align-items:center;gap:2px;margin:0!important;padding:6px 0!important;border:0!important;border-right:1px solid #d9dde0!important;border-radius:0!important;background:#f4f5f6!important;color:#1f2326!important;overflow-y:auto;overflow-x:hidden;min-height:0;width:56px}
+  html body #page-botbuilder .dbot .dbot-tools .dbot-tool{background:transparent!important;border:0!important;color:#1f2326!important;opacity:1!important;width:40px!important;min-width:40px!important;height:38px!important;padding:0!important;flex:0 0 auto}
+  html body #page-botbuilder .dbot .dbot-tools .dbot-sep{width:26px!important;height:1px!important;margin:3px 0!important;background:#d3d8dc!important;flex:0 0 auto}
+  #page-botbuilder .dbot-tools .dbot-speed{display:none!important}
+  #page-botbuilder .dbot-start{grid-column:2;grid-row:1;align-self:center;margin:8px 8px 8px 12px!important}
+  #page-botbuilder .dbot-search{grid-column:3;grid-row:1;align-self:center;margin:8px!important;min-width:0}
+  #page-botbuilder .dbot-runzone{grid-column:4;grid-row:1;align-self:center;margin:8px 12px 8px 8px!important}
+  #page-botbuilder .dbot-stage{grid-column:2/5;grid-row:2;min-height:0;min-width:0}
+  html body #page-botbuilder .dbot .dbot-tools #dbotMenu{display:inline-flex!important;align-items:center;justify-content:center;font-size:0!important;color:#2b2f33!important}
+  #page-botbuilder #dbotMenu::before{content:"\25A4";font-size:21px;color:#2b2f33}
+  html body #page-botbuilder .dbot:not(.toolbox-collapsed) #dbotMenu{background:#e9eef2!important;border-radius:8px!important;box-shadow:inset 0 0 0 1px #2b2f33}
 }
+@media(min-width:761px){html body #page-botbuilder .dbot .dbot-tools .dbot-ico{stroke:currentColor!important;fill:none!important;opacity:1!important}}
+
+/* PC / laptop (mouse, no swiping): all top tabs fit on one row, no sideways scrolling */
+@media(min-width:761px) and (hover:hover) and (pointer:fine){
+  html body .workspace-switcher{overflow-x:hidden!important;flex-wrap:nowrap!important;padding:0 4px!important}
+  html body .workspace-switcher .workspace-switch{flex:1 1 0!important;min-width:0!important;padding:6px 2px 5px!important;gap:3px!important;font-size:clamp(9px,.95vw,11.5px)!important;line-height:1.12!important;text-align:center;white-space:normal!important;overflow:hidden}
+  html body .workspace-switcher .workspace-switch svg{width:clamp(15px,1.5vw,19px)!important;height:clamp(15px,1.5vw,19px)!important;flex:0 0 auto}
+  html body .workspace-switcher .switcher-tools{position:static!important;flex:0 0 auto!important;margin-left:2px!important;box-shadow:none!important;padding-left:4px!important}
+}
+
+/* Aria welcome: words appear line by line, in step with her voice; the bubble grows as she speaks */
+.am .aw{display:none}
+.am .aw.on{display:inline;animation:awIn .28s ease both}
+@keyframes awIn{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}
+.am .aw-s{border-radius:6px;padding:1px 3px;margin:0 -3px;transition:background .25s}
+.am .aw-s.cur{background:rgba(230,193,90,.22)}
+
+/* Share my win button in the result pop-up */
+.itc-pop-share{width:100%;padding:12px;margin:0 0 8px;border:1px solid #d4a82b;border-radius:12px;background:transparent;color:#f1d99a;font-weight:700;font-size:15px;cursor:pointer}
+.itc-pop-share:active{background:rgba(212,168,43,.15)}

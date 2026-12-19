@@ -5,7 +5,7 @@
    "id": "itc_runs",
    "name": "ITC Twin Strike",
    "icon": "↕️",
-   "description": "Trades both Only Ups and Only Downs with a 5-tick duration. The XML sets a $1 stake, $5 target profit and $20 stop loss. No martingale or consecutive-loss limit is defined in this bot.",
+   "description": "Buys Only Ups and Only Downs at the same time on every round, 2 ticks each. The XML sets a $1 stake, $5 target profit and $20 stop loss. No martingale or consecutive-loss limit is defined in this bot.",
    "contract": "Only Ups / Only Downs",
    "martingale": false,
    "multiplier": null,
@@ -15,7 +15,8 @@
    "tp": 5,
    "sl": 20,
    "losses": null,
-   "file": "ITC Ups and Downs Hedge.xml"
+   "file": "ITC Ups and Downs Hedge.xml",
+   "duration": 2
   },
   {
    "id": "itc_diff",
@@ -36,7 +37,7 @@
   },
   {
    "id": "itc_under",
-   "name": "ITC Under Shield",
+   "name": "ITC Under 987 Switcher",
    "description": "Trades Under with a random 7, 8 or 9. After a loss it switches to recovery Under 7 until it wins.",
    "contract": "Over / Under",
    "martingale": true,
@@ -52,7 +53,7 @@
   },
   {
    "id": "itc_over",
-   "name": "ITC Over Shield",
+   "name": "ITC Over 012 Switcher",
    "description": "Trades Over with a random 0, 1 or 2. After a loss it switches to recovery Over 2 until it wins.",
    "contract": "Over / Under",
    "martingale": true,
@@ -69,7 +70,7 @@
   {
    "id": "itc_over_recovery",
    "name": "ITC Over Recovery Sniper",
-   "description": "Trades Over 2. After a loss it waits until the last 3 digits are all above 4, then trades recovery Over 4, and checks again after every recovery loss.",
+   "description": "Trades Over 2. After a loss it waits until the last 3 digits are all above 3, then trades recovery Over 3, and checks again after every recovery loss.",
    "contract": "Over / Under",
    "martingale": true,
    "multiplier": 2,
@@ -168,7 +169,7 @@
   },
   {
    "id": "my_markettype",
-   "name": "ITC Avalanche",
+   "name": "ITC Bulk Trader Bot",
    "icon": "📦",
    "description": "Bulk trading bot. On the canvas, the Bulk Trading block (true = on, false = off) and the Bulk Trades block (number of trades, default 2) sit with Initial Stake, Target Profit and Stop Loss. The Trade parameters panel has the same switch. Pick market, trade type and contract type, set stake, take profit and stop loss, then Run. (The canvas draws one Over trade; ITC places the extra bulk trades for you when you press Run, because Deriv Bot cannot buy several contracts at once.)",
    "contract": "Over / Under",
@@ -259,7 +260,7 @@
    "sl": 20,
    "losses": 0,
    "id": "itc_echo",
-   "name": "ITC Echo Strike",
+   "name": "ITC Apex Strike",
    "icon": "🎯",
    "description": "Press Run and it trades straight away, no condition. Pick Over or Under and your digit (for example Over 2 or Under 7). Every trade is 1 tick: the exit tick is what wins, and the next trade starts on a fresh tick after that exit, so a trade never enters on the previous exit.",
    "file": "ITC Echo Strike.xml"

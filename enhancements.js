@@ -216,8 +216,8 @@
   // Trade parameters stays open; Before purchase, Sell conditions and After purchase start collapsed. Tap a collapsed block to open it.
   // "Run once at start" inside Trade parameters: the five settings people edit come first (Initial Stake, Target Profit,
   // Stop Loss, Prediction, Consecutive Loss Limit); every other variable (Stake, Consecutive Losses, Multiplier...) is
-  // folded away and opens with a tap.
-  const START_ORDER = { 'initial stake': 0, 'target profit': 1, 'take profit': 1, 'stop loss': 2, 'prediction': 3, 'consecutive loss limit': 4 };
+  // folded away and opens with a tap. The Bulk Trading switch, the Bulk Trades count and the Entry Digit stay open too.
+  const START_ORDER = { 'initial stake': 0, 'target profit': 1, 'take profit': 1, 'stop loss': 2, 'bulk trading': 2.1, 'bulk trades': 2.2, 'entry digit': 2.5, 'prediction': 3, 'consecutive loss limit': 4 };
   function tidyStartBlocks() {
     const ws = blocklyWorkspace; if (!ws || !window.Blockly) return;
     ws.getTopBlocks(false).filter(b => b.type === 'trade_definition').forEach(td => {
@@ -308,7 +308,7 @@
     let codes = null;
     if (block && block.workspace) {
       codes = SIDE_BY_TRADE[tradeTypeOf(block.workspace)] || null;
-      if (codes && withSingle) { const c = firstOf(block.workspace, 'trade_definition_contracttype'); const v = c && c.getFieldValue('TYPE_LIST'); if (v && v !== 'both' && codes.includes(v)) codes = [v]; }
+      if (codes && withSingle) { const c = firstOf(block.workspace, 'trade_definition_contracttype'); const v = c && c.getFieldValue('TYPE_LIST'); if (v && v !== 'both' && codes.includes(v)) codes = [v]; else if (v === 'both' && tradeTypeOf(block.workspace) === 'runs') codes = ['both'].concat(codes); }   // Only Ups / Only Downs with contract type Both: the purchase can be Both (buys the two together)
     }
     if (!codes) codes = ALL_SIDES.slice();
     if (cur && !codes.includes(cur)) codes = [cur].concat(codes);
@@ -440,6 +440,11 @@
           blocklyWorkspace.getAllBlocks(false).forEach(b => { const f = b.getField('PURCHASE_LIST'); if (f && f.getValue() !== ev.newValue) { try { f.setValue(ev.newValue); } catch (_) {} } });
           return;
         }
+        // Contract type set to Both on Only Ups / Only Downs: the Purchase block says Both too
+        if (ev.type === Blockly.Events.BLOCK_CHANGE && ev.name === 'TYPE_LIST' && ev.newValue === 'both' && tradeTypeOf(blocklyWorkspace) === 'runs') {
+          blocklyWorkspace.getAllBlocks(false).forEach(b => { const f = b.getField('PURCHASE_LIST'); if (f && f.getValue() !== 'both') { try { f.setValue('both'); } catch (_) {} } });
+          return;
+        }
         // Market group changed (Continuous / Daily Reset / Crash-Boom / Jump): pick the first market that belongs to it
         if (ev.type === Blockly.Events.BLOCK_CHANGE && ev.name === 'SUBMARKET_LIST' && ev.newValue && SYM_BY_SUB[ev.newValue]) {
           const mb = blocklyWorkspace.getBlockById(ev.blockId), sf = mb && mb.getField('SYMBOL_LIST');
@@ -454,7 +459,7 @@
         }
         if (ev.type !== Blockly.Events.BLOCK_CHANGE || ev.name !== 'TRADETYPE_LIST' || !ev.newValue) return;
         const codes = SIDE_BY_TRADE[ev.newValue]; if (!codes) return;
-        blocklyWorkspace.getAllBlocks(false).forEach(b => { ['TYPE_LIST', 'PURCHASE_LIST'].forEach(f => { const fld = b.getField(f); if (fld && !codes.includes(fld.getValue()) && !(f === 'TYPE_LIST' && fld.getValue() === 'both')) { try { fld.setValue(codes[0]); } catch (_) {} } }); });
+        blocklyWorkspace.getAllBlocks(false).forEach(b => { ['TYPE_LIST', 'PURCHASE_LIST'].forEach(f => { const fld = b.getField(f); if (fld && !codes.includes(fld.getValue()) && !(f === 'TYPE_LIST' && fld.getValue() === 'both') && !(fld.getValue() === 'both' && ev.newValue === 'runs')) { try { fld.setValue(codes[0]); } catch (_) {} } }); });
       });
       blocklyWorkspace.addChangeListener(ev => { if (ev.type === Blockly.Events.BLOCK_CREATE || ev.type === Blockly.Events.FINISHED_LOADING || ev.type === Blockly.Events.BLOCK_CHANGE) requestAnimationFrame(paintLightBlocks); });
       blocklyWorkspace.addChangeListener(ev => {

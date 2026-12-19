@@ -4,17 +4,17 @@
   const O = (side, barrier, extra) => ({ contract: 'overunder', side, barrier, ...extra });
   // Strategy specs for the bundled bots (same rules as their descriptions).
   const SPECS = {
-    itc_runs: { contract: 'runs', hedge: true, side: 'RUNHIGH', duration: 5 },
+    itc_runs: { contract: 'runs', hedge: true, side: 'RUNHIGH', duration: 2 },
     itc_diff: { contract: 'matchesdiffers', side: 'DIFFER', randomBarrier: [0, 9] },
     itc_under: O('UNDER', 8, { randomBarrier: [7, 9], recovery: { barrier: 7 } }),
     itc_over: O('OVER', 1, { randomBarrier: [0, 2], recovery: { barrier: 2 } }),
-    itc_over_recovery: O('OVER', 2, { recovery: { barrier: 4 }, recoveryEntry: { kind: 'streak', count: 3, test: 'above', threshold: 4 } }),
+    itc_over_recovery: O('OVER', 2, { recovery: { barrier: 3 }, recoveryEntry: { kind: 'streak', count: 3, test: 'above', threshold: 3 } }),
     signal_autobot: { contract: 'evenodd', side: 'EVEN', entry: { kind: 'streak', count: 3, test: 'odd', then: 'even' } },
     // ITC Over Under Destroyer: Over 1 and Under 8 in blocks of 2 or 3 trades per side; after a loss it alternates Even, Odd, Even... until one wins, then goes back to the blocks.
     itc_destroyer: { contract: 'overunder', side: 'OVER', barrier: 1, locked: true, cycle: { seq: [{ side: 'OVER', barrier: 1 }, { side: 'UNDER', barrier: 8 }], perSide: [2, 3] }, recovery: { alternate: ['EVEN', 'ODD'] } },
     // ITC Even Odd Destroyer: 3 Even, then 3 Odd, then 3 Even... one trade after another (martingale on a loss, no side switch).
     itc_even_destroyer: { contract: 'evenodd', side: 'EVEN', locked: true, cycle: { seq: [{ side: 'EVEN' }, { side: 'ODD' }], perSide: 3 } },
-    // ITC Echo Strike: no entry condition. Press Run and it trades at once. Every trade is a 1-tick contract (entry tick, then the next tick is the exit and decides the win);
+    // ITC Apex Strike: no entry condition. Press Run and it trades at once. Every trade is a 1-tick contract (entry tick, then the next tick is the exit and decides the win);
     // the next trade only starts on a fresh tick AFTER the last exit, so a trade's entry is never the previous trade's exit tick.
     itc_echo: O('OVER', 2, { echo: true, ui: ['side', 'digit'] }),
     my_phoenix: O('OVER', 1, {}),
@@ -180,6 +180,7 @@
         const settled = runSides ? await Promise.allSettled(runSides.map(ct => T.trade({ symbol: sym, contract_type: ct, amount: st.stake, duration: runDur }))) : await Promise.allSettled(Array.from({ length: bulkN }, () => T.trade(params)));
         const placed = settled.filter(x => x.status === 'fulfilled').map(x => x.value);
         if (!placed.length) throw settled[0].reason;
+        if (runSides && runSides.length > 1 && placed.length < runSides.length) { const bad = settled.map((x, i) => x.status === 'rejected' ? (runSides[i] === 'RUNHIGH' ? 'Only Ups' : 'Only Downs') + ': ' + ((x.reason && x.reason.message) || x.reason || 'rejected') : null).filter(Boolean); log('Only ' + placed.length + ' of ' + runSides.length + ' contracts could be bought this round \u00B7 ' + bad.join(' \u00B7 '), 'ERROR'); }
         if (Date.now() - tBuy > 2500) log('Deriv took ' + ((Date.now() - tBuy) / 1000).toFixed(1) + 's to confirm the buy (slow connection or Deriv rate limit)', 'LIVE');
         const results = await Promise.all(placed.map(c => settleSafe(c)));
         const runProfit = results.reduce((s, x) => s + x.profit, 0), won = runProfit > 0;
@@ -242,6 +243,11 @@
     if (document.getElementById('itcBotMsg')) document.getElementById('itcBotMsg').remove();
     const back = document.createElement('div'); back.className = 'itc-pop-back'; back.id = 'itcBotMsg'; back.setAttribute('role', 'dialog');
     back.innerHTML = '<div class="itc-pop itc-msg ' + (win ? 'win' : 'loss') + '"><div class="itc-pop-icon">' + (win ? '🎉' : '💪') + '</div><h3>' + title + '</h3><div class="itc-msg-amt">' + amt + '</div>' + (d.bot ? '<p class="itc-pop-note">' + d.bot.replace(/[<>&]/g, '') + '</p>' : '') + '<p>' + msg + '</p><button type="button" class="itc-pop-ok">' + (win ? 'Awesome' : 'Okay') + '</button></div>';
+    if (win && d.profit > 0 && window.ITC_SHARE) {   // a win can be shared as a picture
+      const ok = back.querySelector('.itc-pop-ok'), sb = document.createElement('button'); sb.type = 'button'; sb.className = 'itc-pop-share'; sb.textContent = '\uD83D\uDCE4 Share my win';
+      sb.addEventListener('click', () => { try { window.ITC_SHARE.card({ title, profit: d.profit, bot: d.bot }); } catch (_) {} });
+      if (ok) ok.parentNode.insertBefore(sb, ok);
+    }
     back.addEventListener('click', e => { if (e.target === back || e.target.classList.contains('itc-pop-ok')) back.remove(); });
     document.body.appendChild(back);
     if (window.ITC_SOUND) setTimeout(() => (win ? window.ITC_SOUND.fanfare() : window.ITC_SOUND.sad()), 500);

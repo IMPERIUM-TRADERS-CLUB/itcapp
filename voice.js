@@ -85,7 +85,7 @@
     if (!voice) pickVoice();
     play(chunks(t), true, false);
   }
-  const stop = () => { Q.length = 0; cur = null; keepRef = null; if (can) try { synth.cancel(); } catch (_) {} };
+  const stop = () => { Q.length = 0; cur = null; keepRef = null; try { window.ITC_ARIA_CLIPS && window.ITC_ARIA_CLIPS.stop(); } catch (_) {} if (can) try { synth.cancel(); } catch (_) {} };
 
   // ---- market names read the way a person says them ----
   function spokenMarket(sym) {
@@ -105,9 +105,11 @@
   const toast = m => { try { window.ITC_APP && window.ITC_APP.showToast && window.ITC_APP.showToast(m); } catch (_) {} };
   function toggle(key, btn, onWords) {
     S[key] = !S[key]; save(); paintBtn(btn, key);
+    { const ev = { key, on: S[key], handled: false }; try { window.dispatchEvent(new CustomEvent('itc:voice', { detail: ev })); } catch (_) {} if (ev.handled) { if (!S[key]) stop(); toast(S[key] ? 'Voice is on' : 'Voice is off'); return; } }   // Aria's welcome plays her recording instead of reading a line
     if (!S[key]) { stop(); toast('Voice is off'); return; }
     // speaking straight inside the tap is what lets phones play the sound (no cancel first: that can swallow the new speech)
     if (!can) { toast('This browser cannot speak. Try Chrome or Safari.'); return; }
+    if (key === 'aria' && window.ITC_ARIA_CLIPS) { toast('Voice is on'); window.ITC_ARIA_CLIPS.say('on').then(ok => { if (!ok) speak(onWords, key); }); return; }
     speak(onWords, key); toast('Voice is on');
     setTimeout(() => { try { if (!synth.getVoices().length) toast('No voice found on this phone. Install a text-to-speech voice in Settings.'); } catch (_) {} }, 1200);
   }
@@ -122,10 +124,12 @@
     new MutationObserver(list => list.forEach(r => r.addedNodes.forEach(n => {
       if (n.nodeType !== 1 || !n.classList.contains('am') || !n.classList.contains('bot') || n.classList.contains('typing') || seen.has(n)) return; seen.add(n);
       if (Date.now() - t0 < 1500) return;   // earlier chat restored on load: stay quiet
+      if (n.dataset && n.dataset.welcome) return;   // the welcome has its own recorded voice
       const panel = $('ariaPanel'); if (!panel || !panel.classList.contains('open')) return;
       const c = n.cloneNode(true); c.querySelectorAll('button,.ago,.agos,.achips,small,form').forEach(x => x.remove());
       c.querySelectorAll('br').forEach(x => x.replaceWith('\n')); c.querySelectorAll('p,li,div,h1,h2,h3,tr').forEach(x => x.append('\n'));   // keep line breaks so every line is read
-      speak(c.textContent, 'aria');
+      { const txt = c.textContent, K = window.ITC_ARIA_CLIPS, ld = K && K.lead(txt);   // a recorded line of her own voice opens the reply, the phone voice reads the rest
+        if (ld) ld.done.then(ok => { if (S.aria) speak(ok ? ld.rest : txt, 'aria'); }); else speak(txt, 'aria'); }
     }))).observe(msgs, { childList: true });
     ['ariaClose', 'ariaClear'].forEach(id => { const b = $(id); if (b) b.addEventListener('click', stop); });
     const form = $('ariaForm'); if (form) form.addEventListener('submit', stop);

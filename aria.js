@@ -168,7 +168,7 @@
   ];
   // extra topics (aria-knowledge.js): {COMMUNITY} turns into the live community links
   if (Array.isArray(window.ITC_ARIA_EXTRA)) window.ITC_ARIA_EXTRA.forEach(e => { const raw = e.a; Object.defineProperty(e, 'a', { get: () => String(typeof raw === 'function' ? raw() : raw).split('{COMMUNITY}').join(community()), enumerable: true }); KB.push(e); });
-  const START = ['best_all', 'best_eo', 'best_ou', 'start', 'login', 'demo', 'pay', 'bots', 'ai', 'proai', 'hunter', 'speedbot', 'accum', 'analysis', 'tvparams', 'whichbot', 'whyloss', 'stakehelp', 'multibot', 'themeq', 'dash', 'savedbots', 'bulkq', 'huntermore', 'aiopts', 'entrydigit', 'quickrun', 'riskfields', 'copydetail', 'password', 'helpcentre', 'updates', 'safe', 'contact'];
+  const START = ['best_all', 'best_eo', 'best_ou', 'learn', 'start', 'login', 'demo', 'pay', 'bots', 'ai', 'proai', 'hunter', 'speedbot', 'accum', 'analysis', 'tvparams', 'whichbot', 'whyloss', 'stakehelp', 'multibot', 'themeq', 'dash', 'savedbots', 'bulkq', 'huntermore', 'aiopts', 'entrydigit', 'quickrun', 'riskfields', 'copydetail', 'password', 'helpcentre', 'updates', 'safe', 'contact'];
   const GREET = /^(hi|hello|hey|hii+|yo|good (morning|afternoon|evening)|howdy|sup|salut|hola)\b/;
   const THANKS = /\b(thanks|thank you|thx|cheers|appreciate)\b/;
   const abepay = () => { const a = document.querySelector('.deposit-button'), u = (a && a.href) || 'https://app.abepayy.com/?ref=LEVON'; return '[Open AbePay](' + u + ')'; };
@@ -278,7 +278,7 @@
 
 
   // ---------- live market picks (same engine and settings as Smart Analysis) ----------
-  const ICONS = { best_all: '📊', best_eo: '🔵', best_ou: '🟢', start: '🚀', login: '🔑', demo: '🎮', pay: '💳', bots: '🤖', ai: '🧠', accum: '📈', hunter: '🎯', safe: '🛡️', contact: '💬', about: '🏛️', proai: '⚡', speedbot: '🚀', analysis: '🎨', tvparams: '📉', whichbot: '🧭', whyloss: '❓', stakehelp: '💰', multibot: '1️⃣', themeq: '🌗', updates: '🔄', conn: '📶', zoomq: '🔍', hunterstrat: '🏹', ariacan: '✨', ticks: '⏱️', recovery: '♻️', martingale: '📐', tpsl: '🎯', charts: '📉', trader: '🖐️', signals: '📡', copy: '👥', risk: '🧮', forge: '🛠️', menu: '🗺️', logout: '🚪', passcode: '🔒', install: '📲', history: '🧾', settings: '⚙️', price: '🏷️', limits: '⏳', tpresult: '🏁', builder: '🧩', dock: '⬇️', markets: '🌐', contracts: '🔢', stake: '💵', fix: '🔧', dash: '🏠', partner: '🤝', startmarket: '📍', speedq: '⚡', savedbots: '💾', speedrec: '♻️', bulkq: '📦', huntermore: '🎛️', aiopts: '🎚️', entrydigit: '🔢', quickrun: '▶️', scancompare: '🔬', riskfields: '🧮', copydetail: '👥', password: '🔑', helpcentre: '📖' };
+  const ICONS = { learn: '🎓', best_all: '📊', best_eo: '🔵', best_ou: '🟢', start: '🚀', login: '🔑', demo: '🎮', pay: '💳', bots: '🤖', ai: '🧠', accum: '📈', hunter: '🎯', safe: '🛡️', contact: '💬', about: '🏛️', proai: '⚡', speedbot: '🚀', analysis: '🎨', tvparams: '📉', whichbot: '🧭', whyloss: '❓', stakehelp: '💰', multibot: '1️⃣', themeq: '🌗', updates: '🔄', conn: '📶', zoomq: '🔍', hunterstrat: '🏹', ariacan: '✨', ticks: '⏱️', recovery: '♻️', martingale: '📐', tpsl: '🎯', charts: '📉', trader: '🖐️', signals: '📡', copy: '👥', risk: '🧮', forge: '🛠️', menu: '🗺️', logout: '🚪', passcode: '🔒', install: '📲', history: '🧾', settings: '⚙️', price: '🏷️', limits: '⏳', tpresult: '🏁', builder: '🧩', dock: '⬇️', markets: '🌐', contracts: '🔢', stake: '💵', fix: '🔧', dash: '🏠', partner: '🤝', startmarket: '📍', speedq: '⚡', savedbots: '💾', speedrec: '♻️', bulkq: '📦', huntermore: '🎛️', aiopts: '🎚️', entrydigit: '🔢', quickrun: '▶️', scancompare: '🔬', riskfields: '🧮', copydetail: '👥', password: '🔑', helpcentre: '📖' };
   function liveReport(kind) {
     const md = window.ITC_MARKET_DATA, E = window.ITC_SIGNAL_ENGINE; if (!md || !E) return '⏳ The live market feed is not ready yet. Give it a few seconds and ask me again.';
     let win = 1000, eoMin = 55, maxPct = 10; try { const c = JSON.parse(localStorage.getItem('itc.autoScan.v2')); if (c) { if (Number(c.window) >= 30) win = Number(c.window); if (Number(c.eoMin)) eoMin = Number(c.eoMin); if (Number(c.maxPct)) maxPct = Number(c.maxPct); } } catch (_) {}
@@ -296,7 +296,7 @@
       });
     }
     if (!ready) return '⏳ I am still collecting ticks from the markets. Give it a minute and ask me again.';
-    const eo = (icon, label, x) => x.pct >= eoMin ? icon + ' **Best ' + label + ':** ' + x.name + ' · **' + x.pct.toFixed(1) + '%** ✅' : icon + ' **Strongest ' + label + ':** ' + x.name + ' · ' + x.pct.toFixed(1) + '% ⚠️ below your ' + eoMin + '% rule';
+    const eo = (icon, label, x) => x.pct >= eoMin ? icon + ' **Best ' + label + ':** ' + x.name + ' · **' + x.pct.toFixed(1) + '%** ✅' : icon + ' **' + label + ':** ' + x.name + ' · **' + x.pct.toFixed(1) + '%**';   // below the person's own rule she just shows the percentage the market has right now
     const ou = (icon, label, x) => x ? icon + ' **Best ' + label + ' ' + x.b + ':** ' + x.name + ' · **' + x.pct.toFixed(1) + '%** wins ✅' : icon + ' **' + label + ':** no market fits the rule right now 😴';
     const out = ['📊 **Smart Analysis · last ' + win + ' ticks · ' + ready + ' markets**'];
     if (kind !== 'ou') { out.push(eo('🔵', 'Even', even)); out.push(eo('🟣', 'Odd', odd)); }
@@ -378,7 +378,7 @@
     msgs.appendChild(d); scroll(); return d;
   }
   function open_(page) {
-    setOpen(false);
+    noBye = true; setOpen(false); noBye = false; if (voiceOn() && window.ITC_ARIA_CLIPS) window.ITC_ARIA_CLIPS.say('page');
     if (page === '__abepay') { const a = document.querySelector('.deposit-button'); window.open((a && a.href) || 'https://app.abepayy.com/?ref=LEVON', '_blank', 'noopener'); return; }
     if (page === '__ai') { const b = document.getElementById('circleAILauncher'); if (b) b.click(); return; }
     const link = document.querySelector('.nav-link[data-page="' + page + '"]') || document.querySelector('[data-page="' + page + '"]'); if (link) link.click();
@@ -429,7 +429,7 @@
     ]);
     return opener + '\n' + offer + '\n' + fun + '\nTap **Show** under the chat to see topics.';
   };
-  const LEADS = ['Sure thing.', 'Good question!', 'Happy to explain.', 'Of course!', 'Glad you asked.', 'Let me help with that.', 'Okay, here\u2019s the idea.'];
+  const LEADS = ['Sure thing.', 'Good question!', 'Happy to explain.', 'Of course!', 'Glad you asked.', 'Let me help with that.', 'Here\u2019s the idea.'];
   const LIST_LEADS = ['Sure, here\u2019s the quick version:', 'Here\u2019s how it goes:', 'Okay, step by step:'];
   const LEAD_BY = { safe: ['I\u2019ll be straight with you.'], fix: ['Don\u2019t worry, this is usually quick to sort out.', 'Let\u2019s work through it together.'], pay: ['Easy one.', 'Sure thing.'], about: ['Happy to tell you about us!'], martingale: ['Good thing to ask about before you use it.'] };
   const OUTRO_GO = ['Want me to take you there?', 'I can open it for you if you like.', 'Tap below and I\u2019ll take you straight there.'];
@@ -564,11 +564,15 @@
     const e = entry || match(qe);
     if (e) {
       lastEntry = e; const parts = e.live ? [fmt(liveReport(e.live))] : compose(e);
-      if (!e.live && e.next && e.next.length && Math.random() < 0.7 && !/\?\s*$/.test(parts[parts.length - 1].replace(/<[^>]+>/g, ''))) {   // keep the chat two-way: she offers the next topic as a question
+      if (!e.live && !/^learn/.test(e.id) && e.next && e.next.length && Math.random() < 0.7 && !/\?\s*$/.test(parts[parts.length - 1].replace(/<[^>]+>/g, ''))) {   // keep the chat two-way: she offers the next topic as a question
         const nx = e.next.map(byId).find(x => x && !x.live);
         if (nx) { parts[parts.length - 1] += fmt(pick(['Curious about \u201C', 'Shall we look at \u201C', 'Would you like to hear about \u201C']) + nx.q.replace(/\?$/, '') + '\u201D next? \uD83D\uDE0A'); offer = { entry: nx }; }
       }
-      if (!e.live && Math.random() < 0.16 && !/loss|lose|risk|martingale|stoploss|tpsl|safe|habit|password|login|pay|deposit|withdraw|abepay|fix|contact|help/i.test(e.id) && parts.length) parts[parts.length - 1] += fmt('\n\n😄 ' + nextJoke());   // a light moment now and then, never on money or problem topics
+      if (!e.live && Math.random() < 0.16 && !/^learn|loss|lose|risk|martingale|stoploss|tpsl|safe|habit|password|login|pay|deposit|withdraw|abepay|fix|contact|help/i.test(e.id) && parts.length) parts[parts.length - 1] += fmt('\n\n😄 ' + nextJoke());   // a light moment now and then, never on money or problem topics
+      if (!e.live && !offer && !picksOffered && !/^learn|^best_|^custom|^y_top|loss|lose|risk|safe|password|login|pay|deposit|withdraw|abepay|fix|contact|help|about|hello|bye/i.test(e.id) && parts.length && byId('best_all')) {   // after a real question she softly asks if they would like to see the strongest markets
+        picksOffered = true; offer = { entry: byId('best_all') };
+        parts[parts.length - 1] += fmt('\n\n\uD83D\uDCE1 ' + pick(['By the way, would you like me to check which markets look strongest right now?', 'Would you like me to look at which markets are strongest at the moment?', 'Shall I check the live markets for you and show the strongest ones?']));
+      }
       await say(parts, e.go, e.next || START); return;
     }
     if (GREET.test(n)) { await say1(hello() + ' I\u2019m ' + NAME + ', your ITC assistant. Ask me anything about the website, as softly or as plainly as you like, or tap a question below. \uD83C\uDF37', null, START, true); return; }
@@ -576,9 +580,95 @@
     { const c = suggest(n); if (c.length) { await say1(pick(['I want to be sure I understand you, dear. \uD83C\uDF38 Did you mean one of these?', 'I\u2019m not quite sure yet, but let\u2019s find it together. \uD83C\uDF3C Is it one of these?']) + '\nOr tell me a bit more in your own words.', null, c.map(x => x.id), true); return; } }
     await say1(pick(['I\u2019m sorry, I didn\u2019t quite catch that. Could you say it another way for me? \uD83C\uDF37', 'Forgive me, I\u2019m not sure I understood. Would you try different words? \uD83C\uDF3C', 'I\u2019d love to get this right for you. Could you tell me a little differently? \uD83C\uDF38']) + '\nI can help with logging in, bots, Market Hunter, the SCAN AI, passcode, settings and risk. For anything else, the team on ' + community() + ' will be glad to help.', null, START, true);
   }
+  // ---- Aria's welcome: the words appear line after line, in step with her recorded voice ----
+  // The text always shows. The recorded voice plays only while Aria's speaker is ON (turn it on or off at any time and it joins in or stops).
+  // It is played with the Web Audio engine, not an <audio> tag, so the phone does not show a music / media notification for it.
+  const WELCOME = [
+    ['Hi, and welcome to ITC, the Imperium Traders Club!', 'I\u2019m Aria, your trading assistant.'],
+    ['Here you can scan the markets with our AI tools, find the best market to trade, and watch every digit move live on the Analysis Tool.'],
+    ['You can build your own bots on the Bot Builder, or use our ready-made bots.', 'You can set up Auto Trades, get alerts when a strong setup appears, and even copy other traders.'],
+    ['I\u2019m here to answer your questions, open pages for you, and help you plan your stakes and your risk.', 'Trade smart, stay disciplined, and never risk more than you can afford to lose.'],
+    ['So, what would you like to do first?']
+  ];
+  const WSEG = [[0, 4.0], [4.46, 6.36], [6.79, 14.7], [15.25, 19.06], [19.52, 25.19], [25.73, 31.33], [31.82, 36.3], [36.78, 38.84]];   // when each sentence is spoken in the recording
+  const WEND = 38.9;
+  let noBye = false, byeSaid = false, closedAt = 0;
+  let wel = null, actx = null, abytes = null, abuf = null, asrc = null;
+  const voiceOn = () => Boolean(window.ITC_VOICE && window.ITC_VOICE.isOn('aria'));
+  const ctxGet = () => { try { if (!actx) { const C = window.AudioContext || window.webkitAudioContext; if (C) actx = new C(); } if (actx && actx.state === 'suspended') actx.resume(); } catch (_) {} return actx; };
+  const prefetch = () => { if (!abytes) abytes = fetch('sounds/aria-welcome.mp3').then(r => r.arrayBuffer()).catch(() => null); return abytes; };
+  const decode = () => abuf ? Promise.resolve(abuf) : prefetch().then(b => new Promise((res, rej) => { const c = ctxGet(); if (!b || !c) return rej(); c.decodeAudioData(b.slice(0), x => res(abuf = x), rej); }));
+  function stopVoice() { if (asrc) { try { asrc.onended = null; asrc.stop(); } catch (_) {} asrc = null; } }
+  const wpos = () => (performance.now() - wel.base) / 1000;
+  function playVoice() {   // starts the recording at the point the words have reached
+    if (!wel || wel.done || asrc || !voiceOn()) return;
+    ctxGet();
+    decode().then(buf => {
+      if (!wel || wel.done || asrc || !voiceOn()) return;
+      const p = wpos(); if (p >= buf.duration - 0.1) return;
+      const src = actx.createBufferSource(); src.buffer = buf; src.connect(actx.destination);
+      src.onended = () => { if (asrc === src) asrc = null; }; src.start(0, p); asrc = src;
+    }).catch(() => {});
+  }
+  function stopWelcome() { stopVoice(); }
+  function welcomeHtml() {
+    return WELCOME.map(line => '<p>' + line.map(sent => '<span class="aw-s">' + sent.split(' ').map(w => '<span class="aw">' + esc(w) + '</span>').join(' ') + '</span>').join(' ') + '</p>').join('');
+  }
+  // auto-follow: the chat slowly scrolls down with the new words; if the person swipes, it follows their hand instead (and follows again once they are back at the bottom)
+  let follow = true, lastSet = -1;
+  msgs.addEventListener('scroll', () => { if (Math.abs(msgs.scrollTop - lastSet) < 2) return; follow = msgs.scrollHeight - msgs.clientHeight - msgs.scrollTop < 40; }, { passive: true });
+  function followDown() {
+    if (!follow) return;
+    const d = msgs.scrollHeight - msgs.clientHeight - msgs.scrollTop;
+    if (d > 1) { msgs.scrollTop = msgs.scrollTop + Math.max(1, d * 0.14); lastSet = msgs.scrollTop; }
+  }
+  function startWelcome(bubble, onDone) {
+    if (wel) { cancelAnimationFrame(wel.raf); stopVoice(); }
+    const sents = [...bubble.querySelectorAll('.aw-s')], words = [];
+    sents.forEach((el, i) => {
+      const ws = [...el.querySelectorAll('.aw')], seg = WSEG[i] || WSEG[WSEG.length - 1];
+      const wt = ws.map(w => w.textContent.length + (/[,]$/.test(w.textContent) ? 3 : 0) + (/[.!?]$/.test(w.textContent) ? 5 : 0)), tot = wt.reduce((a, b) => a + b, 0);
+      let cum = 0; ws.forEach((w, k) => { words.push({ el: w, p: w.closest('p'), t: seg[0] + (seg[1] - seg[0]) * cum / tot }); cum += wt[k]; });
+      el._s = seg[0]; el._e = seg[1];
+    });
+    bubble.querySelectorAll('p').forEach(p => { p.style.display = 'none'; });   // a line only exists once its first word is spoken: the reply grows as she speaks, it is not a blank page waiting to be filled
+    const show = w => { if (!w.el.classList.contains('on')) { w.el.classList.add('on'); if (w.p && w.p.style.display === 'none') w.p.style.display = ''; } };
+    follow = true;
+    const st = wel = { base: performance.now(), done: false, raf: 0 };
+    const tick = () => {
+      if (wel !== st) return; const p = wpos();
+      words.forEach(w => { if (w.t <= p) show(w); });
+      sents.forEach(el => el.classList.toggle('cur', p >= el._s - 0.05 && p <= el._e + 0.35));
+      followDown();
+      if (p > WEND) { words.forEach(show); sents.forEach(el => el.classList.remove('cur')); st.done = true; stopVoice(); followDown(); if (onDone) onDone(); return; }
+      st.raf = requestAnimationFrame(tick);
+    };
+    prefetch(); if (window.ITC_ARIA_CLIPS) window.ITC_ARIA_CLIPS.prefetch(); tick();
+    if (voiceOn()) playVoice();
+  }
+  window.addEventListener('itc:voice', e => {   // the speaker button was tapped while the welcome is still running
+    const d = e.detail; if (!d || d.key !== 'aria' || !wel || wel.done) return;
+    d.handled = true; if (d.on) playVoice(); else stopVoice();
+  });
+  const WELCOME_TEXT = 'Hello! \uD83D\uDC4B Welcome to **Imperium Traders Club**. I\u2019m **Aria**, and I know this place inside out.\n'
+    + '\uD83D\uDD0D Find the best market to trade\n'
+    + '\uD83E\uDD16 Build your own bots or use ready-made ones\n'
+    + '\u26A1 Auto Trades, strong-setup alerts and copy trading\n'
+    + '\uD83D\uDCCA Watch every digit move live\n'
+    + 'Ask me anything, or pick a topic below. And remember: trade smart, and never risk more than you can afford to lose. \uD83D\uDC9B';
+  let picksOffered = false;   // she offers the live market picks once per visit, and only after the person has asked her something
   function setOpen(on) {
-    panel.classList.toggle('open', on); launcher.setAttribute('aria-expanded', String(on)); if (!on) { const lb = document.getElementById('ariaLight'); if (lb) lb.classList.remove('open'); }
-    if (on && !welcomed) { welcomed = true; add('bot', fmt(welcomeText())); chipsOpen = false; showChips(START); }
+    panel.classList.toggle('open', on); launcher.setAttribute('aria-expanded', String(on)); if (!on) { const lb = document.getElementById('ariaLight'); if (lb) lb.classList.remove('open'); stopWelcome(); if (!noBye && welcomed && (!wel || wel.done) && !byeSaid && voiceOn() && window.ITC_ARIA_CLIPS) { byeSaid = true; setTimeout(() => window.ITC_ARIA_CLIPS.say('bye'), 80); } if (welcomed) closedAt = Date.now(); }
+    if (on && !welcomed) {
+      welcomed = true;
+      if (voiceOn()) { ctxGet(); const b = add('bot', welcomeHtml()); b.dataset.welcome = '1'; startWelcome(b, () => { chipsOpen = false; showChips(START); }); }   // speaker ON: she speaks and the words appear in step with her voice
+      else {   // speaker OFF: the whole welcome is there to read at your own pace, nothing moves or scrolls
+        const b = add('bot', fmt(WELCOME_TEXT)); b.dataset.welcome = '1'; chipsOpen = false; showChips(START);
+        requestAnimationFrame(() => { msgs.scrollTop = Math.max(0, b.getBoundingClientRect().top - msgs.getBoundingClientRect().top + msgs.scrollTop - 8); });   // start reading from the first line
+      }
+    }
+    else if (on && wel && !wel.done && voiceOn()) playVoice();
+    else if (on && welcomed && (!wel || wel.done) && voiceOn() && closedAt && Date.now() - closedAt > 300000 && window.ITC_ARIA_CLIPS) { closedAt = 0; window.ITC_ARIA_CLIPS.say('back'); }   // opened again after a while
     if (on) { scroll(); }
   }
   const light = $('ariaLight'), lightImg = light.querySelector('img'), avBox = panel.querySelector('.ah .av');

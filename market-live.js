@@ -136,6 +136,7 @@
       const ws = new WebSocket(PUBLIC_WS_URL);
       state.socket = ws;
       ws.onopen = () => {
+        state.lastMsgAt = Date.now(); state.openedAt = Date.now();
         setStatus(true);
         // Subscribe to public tick streams for the market watch list.
         send({ticks: Object.values(markets).map(m => m.symbol), subscribe: 1, req_id: 10});
@@ -145,6 +146,7 @@
         state.pingTimer = setInterval(() => send({ping:1}), 30000);
       };
       ws.onmessage = event => {
+        state.lastMsgAt = Date.now();
         let msg;
         try { msg = JSON.parse(event.data); } catch { return; }
         if (msg.error) {
@@ -181,6 +183,20 @@
     if (state.socket?.readyState !== WebSocket.OPEN) return;
     send({ticks_history:sym, count:MAX_TICKS, end:"latest", style:"ticks", req_id: 100 + Object.values(markets).findIndex(m=>m.symbol===sym)});
   }
+
+  // Watchdog: a feed that goes quiet (phone woke up, network switched, socket stuck) reconnects by itself, and a selected market with no history asks for it again.
+  state.lastMsgAt = Date.now(); state.openedAt = 0;
+  function feedWatchdog(force) {
+    const ws = state.socket, now = Date.now();
+    if (!ws || ws.readyState === WebSocket.CLOSED || ws.readyState === WebSocket.CLOSING) { if (!state.reconnectTimer || force) connect(); return; }
+    if (ws.readyState === WebSocket.CONNECTING) { if (now - (state.connectingSince || (state.connectingSince = now)) > 15000) { state.connectingSince = 0; connect(); } return; }
+    state.connectingSince = 0;
+    if (now - state.lastMsgAt > (force ? 6000 : 15000)) { connect(); return; }   // open but silent: the 1-second markets send something every second
+    const sym = symbol(); if (sym && !state.chartHistoryLoaded[sym] && now - state.openedAt > 4000) requestHistory(sym);
+  }
+  setInterval(() => feedWatchdog(false), 5000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) feedWatchdog(true); });
+  window.addEventListener('online', () => feedWatchdog(true));
 
   function getDigit(quote, pip) {
     const decimals = Math.max(0, Number(pip || 2));
