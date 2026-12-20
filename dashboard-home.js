@@ -1,48 +1,68 @@
-// ITC Dashboard after login: greeting, the selected account (shown by account-display.js), the bots loaded so far as slim rows,
-// a small Import button, and the partnership message. Before login the Dashboard is unchanged (this panel is hidden by CSS).
+// ITC Dashboard after login (v216): logo, a typing greeting, the four mottos, a short website message, the person's bots as a table
+// (name · last modified · status · menu) with the four import tiles above it, then the partnership message. Before login nothing changes.
 (() => {
   'use strict';
-  const KEY = 'itc.dash.bots.v1', MAX = 8;
+  const KEY = 'itc.dash.bots.v1', MAX = 8, DEFAULT = { id: 'my_phoenix', name: 'ITC Phoenix' };
   const $ = id => document.getElementById(id);
   const load = () => { try { const a = JSON.parse(localStorage.getItem(KEY)); return Array.isArray(a) ? a : []; } catch (_) { return []; } };
   const nick = () => { try { return String((JSON.parse(localStorage.getItem('itc.profile.v1')) || {}).nick || '').trim(); } catch (_) { return ''; } };
-  let rows = load().map(r => ({ id: r.id, name: r.name, at: r.at, own: Boolean(r.own) })), currentId = null;   // 'edited' is never stored: unsaved edits live on the canvas only
+  let rows = load().map(r => ({ id: r.id, name: r.name, at: r.at, own: Boolean(r.own) })), currentId = null;   // 'edited' (unsaved) is never stored: unsaved edits live on the canvas only
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(rows.map(r => ({ id: r.id, name: r.name, at: r.at, own: r.own })))); } catch (_) {} };
   const isSite = id => { try { return (window.ITC_BOT_LIST || []).some(b => b.id === id); } catch (_) { return false; } };
+  const authorized = () => document.body.classList.contains('itc-account-authorized');
+  const reduced = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  function greeting() {
+  // ---- typing greeting: types "Good evening, Trader J" (or "Good evening, <account number>" with no name), holds, deletes, types again ----
+  let target = '', shown = 0, dir = 1, timer = null;
+  function greetingText() {
     const h = new Date().getHours(), g = h >= 4 && h < 12 ? 'Good morning' : h >= 12 && h < 17 ? 'Good afternoon' : 'Good evening', n = nick();
-    return n ? g + ', ' + (/^trader/i.test(n) ? n : 'Trader ' + n) : g;
+    let who = n ? (/^trader/i.test(n) ? n : 'Trader ' + n) : '';
+    if (!who) { const a = String(($('heroAccId') || {}).textContent || '').trim(); who = a && a !== '—' ? a : ''; }
+    return who ? g + ', ' + who : g;
   }
-  function paintGreeting() { const el = $('dashGreet'); if (el) el.textContent = greeting(); }
-
-  function when(t) {
-    const d = new Date(t), now = new Date();
-    return d.toDateString() === now.toDateString() ? d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : d.toLocaleDateString([], { day: 'numeric', month: 'short' });
+  function draw() { const el = $('dashGreetText'); if (el) el.textContent = target.slice(0, shown); }
+  function step() {
+    clearTimeout(timer);
+    if (!authorized()) { timer = setTimeout(step, 1200); return; }
+    if (dir > 0) {
+      if (shown < target.length) { shown++; draw(); timer = setTimeout(step, 75); }
+      else { dir = -1; timer = setTimeout(step, 2400); }
+    } else if (shown > 0) { shown--; draw(); timer = setTimeout(step, 38); }
+    else { dir = 1; target = greetingText(); timer = setTimeout(step, 550); }
   }
-  const svg = p => '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>';
-  const SAVE = svg('<path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3"/><circle cx="12" cy="15" r="2.4"/>'), TRASH = svg('<path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/><path d="M10 11v6M14 11v6"/>');
+  function refreshGreeting() {   // name, account or time of day changed
+    const t = greetingText(), el = $('dashGreet'); if (el) el.setAttribute('aria-label', t);
+    if (reduced()) { target = t; shown = t.length; draw(); return; }
+    if (t !== target) { target = t; shown = Math.min(shown, t.length); if (shown === t.length) draw(); }
+  }
 
+  // ---- the bots table ----
+  const ago = t => { const s = Math.max(0, Math.round((Date.now() - t) / 1000)); return s < 5 ? 'just now' : s < 60 ? s + 's ago' : s < 3600 ? Math.floor(s / 60) + 'm ago' : s < 86400 ? Math.floor(s / 3600) + 'h ago' : Math.floor(s / 86400) + 'd ago'; };
+  const svg = (p, w) => '<svg viewBox="0 0 24 24" width="' + (w || 18) + '" height="' + (w || 18) + '" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>';
+  const IC = {
+    unsaved: svg('<path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 14.5h7M9 18h5"/>'),
+    local: svg('<rect x="3" y="4" width="18" height="12" rx="1.5" fill="currentColor" stroke="none"/><path d="M9 20h6M12 16v4"/>'),
+    library: svg('<path d="M9 3h6v4a2 2 0 1 0 0 4v3h-4a2 2 0 1 1-4 0H3V8h4a2 2 0 1 0 2-5z" transform="translate(2 3) scale(.85)"/>')
+  };
+  function statusOf(r) { return r.edited ? ['unsaved', 'Unsaved'] : r.own ? ['local', 'Local'] : ['library', 'Library']; }
   function paint() {
     const box = $('dashBotList'); if (!box) return;
     box.replaceChildren();
     if (!rows.length) { const p = document.createElement('p'); p.className = 'dash-empty'; p.textContent = 'No bot loaded yet. Load one in the Bot Builder and it will show here.'; box.appendChild(p); return; }
     rows.forEach((r, i) => {
-      const row = document.createElement('div'); row.className = 'dash-row' + (r.id === currentId ? ' is-current' : ''); row.dataset.i = String(i);
-      const nm = document.createElement('button'); nm.type = 'button'; nm.className = 'dash-row-name'; nm.dataset.act = 'open';
-      const t = document.createElement('span'); t.className = 'dash-row-title'; t.textContent = r.name || 'Bot'; nm.appendChild(t);
-      if (r.edited) { const g = document.createElement('em'); g.className = 'dash-tag edit'; g.textContent = 'Edited'; nm.appendChild(g); }
-      else if (r.own) { const g = document.createElement('em'); g.className = 'dash-tag mine'; g.textContent = 'Mine'; nm.appendChild(g); }
-      const tm = document.createElement('span'); tm.className = 'dash-row-time'; tm.textContent = when(r.at);
-      row.append(nm, tm);
-      if (r.edited && r.id === currentId) { const b = document.createElement('button'); b.type = 'button'; b.className = 'dash-ico save'; b.dataset.act = 'save'; b.title = 'Save this bot to My Bots'; b.setAttribute('aria-label', 'Save this bot'); b.innerHTML = SAVE; row.appendChild(b); }
-      const d = document.createElement('button'); d.type = 'button'; d.className = 'dash-ico del'; d.dataset.act = 'del'; d.title = r.own ? 'Delete this bot' : 'Remove from this list'; d.setAttribute('aria-label', d.title); d.innerHTML = TRASH; row.appendChild(d);
+      const [k, label] = statusOf(r), row = document.createElement('div'); row.className = 'dash-trow' + (r.id === currentId ? ' is-current' : ''); row.dataset.i = String(i);
+      row.innerHTML = '<button type="button" class="dash-cell dash-name" data-act="open"></button><span class="dash-cell dash-mod"></span><span class="dash-cell dash-stat s-' + k + '">' + IC[k] + '<span>' + label + '</span></span>'
+        + '<button type="button" class="dash-kebab" data-act="menu" aria-label="Bot options">' + svg('<circle cx="12" cy="5" r="1.7" fill="currentColor"/><circle cx="12" cy="12" r="1.7" fill="currentColor"/><circle cx="12" cy="19" r="1.7" fill="currentColor"/>', 20) + '</button>'
+        + '<div class="dash-menu" hidden>' + (r.edited && r.id === currentId ? '<button type="button" data-act="save">Save to My Bots</button>' : '') + '<button type="button" data-act="open">Open in Bot Builder</button><button type="button" class="danger" data-act="del">' + (r.own ? 'Delete bot' : 'Remove from list') + '</button></div>';
+      row.querySelector('.dash-name').textContent = r.name || 'Bot'; row.querySelector('.dash-mod').textContent = ago(r.at);
       box.appendChild(row);
     });
   }
+  function paintTimes() { document.querySelectorAll('#dashBotList .dash-trow').forEach(row => { const r = rows[Number(row.dataset.i)], m = row.querySelector('.dash-mod'); if (r && m) m.textContent = ago(r.at); }); }
+
   function onPicked(e) {
     const d = e && e.detail; if (!d || !d.id) return;
-    rows.forEach(r => { r.edited = false; });   // switching bots replaces the canvas, so earlier unsaved edits are gone
+    rows.forEach(r => { r.edited = false; });   // loading another bot replaces the canvas, so earlier unsaved edits are gone
     currentId = d.id;
     const i = rows.findIndex(x => x.id === d.id);
     if (i >= 0) { rows[i].at = Date.now(); rows[i].name = d.name || rows[i].name; } else rows.push({ id: d.id, name: d.name, at: Date.now(), own: !isSite(d.id) && d.id !== '__forge' });
@@ -50,24 +70,36 @@
     save(); paint();
   }
   function onEdited(e) {
-    const id = (e && e.detail && e.detail.id) || currentId, r = rows.find(x => x.id === id); if (!r || r.edited) return;
-    r.edited = true; paint();
+    const id = (e && e.detail && e.detail.id) || currentId, r = rows.find(x => x.id === id); if (!r) return;
+    r.at = Date.now();
+    if (!r.edited) { r.edited = true; paint(); } else paintTimes();
   }
-  function onSaved(e) {   // the edited bot was saved to My Bots: it becomes one of the person's own bots
+  function onSaved(e) {   // the edited bot was saved to My Bots: it becomes one of the person's own (Local) bots
     const d = e && e.detail; if (!d || !d.id) return;
     rows.forEach(r => { r.edited = false; });
     if (!rows.some(x => x.id === d.id)) rows.push({ id: d.id, name: d.name, at: Date.now(), own: true });
     while (rows.length > MAX) rows.shift();
     save(); paint();
   }
+  const closeMenus = () => document.querySelectorAll('#dashBotList .dash-menu').forEach(m => { m.hidden = true; });
+  const openBuilder = () => { try { window.ITC_APP && window.ITC_APP.openBuilder(); } catch (_) {} };
   function act(e) {
-    const imp = e.target.closest('#dashImport'); if (imp) { const f = $('personalBotUpload'); if (f) f.click(); return; }
-    const b = e.target.closest('[data-act]'), row = e.target.closest('.dash-row'); if (!b || !row) return;
+    const tile = e.target.closest('[data-go]');
+    if (tile) {
+      const go = tile.dataset.go;
+      if (go === 'local' || go === 'drive') { const f = $('personalBotUpload'); if (f) f.click(); }   // the phone's file picker also lists Google Drive and other cloud storage
+      else if (go === 'builder') openBuilder();
+      else if (go === 'quick') { if (window.ITC_QUICK) window.ITC_QUICK.open(); else { openBuilder(); setTimeout(() => { const q = $('builderQuickStrategy'); if (q) q.click(); }, 250); } }
+      return;
+    }
+    const b = e.target.closest('[data-act]'), row = e.target.closest('.dash-trow'); if (!b || !row) return;
     const r = rows[Number(row.dataset.i)]; if (!r) return;
-    if (b.dataset.act === 'open') { try { window.ITC_APP && window.ITC_APP.openBuilder(); } catch (_) {} }
-    else if (b.dataset.act === 'save') { try { window.ITC_APP && window.ITC_APP.openBuilder(); setTimeout(() => { const s = $('blocklyDownload'); if (s) s.click(); }, 250); } catch (_) {} }
+    if (b.dataset.act === 'menu') { const m = row.querySelector('.dash-menu'), was = !m.hidden; closeMenus(); m.hidden = was; return; }
+    closeMenus();
+    if (b.dataset.act === 'open') openBuilder();
+    else if (b.dataset.act === 'save') { openBuilder(); setTimeout(() => { const s = $('blocklyDownload'); if (s) s.click(); }, 250); }
     else if (b.dataset.act === 'del') {
-      if (r.own) {   // the person's own bot (imported / saved / built): deleting removes it from My Bots. Bots that come with the website are never deleted, only taken off this list.
+      if (r.own) {   // the person's own bot (imported / saved / built) is deleted from My Bots. A bot that comes with the website is never deleted, only taken off this list.
         if (window.confirm && !window.confirm('Delete "' + (r.name || 'this bot') + '" from My Bots? This cannot be undone.')) return;
         try { window.ITC_BOTS && window.ITC_BOTS.remove && window.ITC_BOTS.remove(r.id); } catch (_) {}
       }
@@ -75,10 +107,16 @@
     }
   }
   function init() {
-    paintGreeting(); paint(); setInterval(paintGreeting, 60000);
-    window.addEventListener('itc:profile', paintGreeting); window.addEventListener('focus', paintGreeting);
+    if (!rows.length) { rows.push({ id: DEFAULT.id, name: DEFAULT.name, at: Date.now(), own: false }); currentId = DEFAULT.id; save(); }   // Phoenix is the default bot
+    else if (rows.some(r => r.id === DEFAULT.id)) currentId = DEFAULT.id;
+    paint(); refreshGreeting();
+    if (reduced()) { /* static greeting */ } else { target = greetingText(); shown = 0; step(); }
+    setInterval(paintTimes, 15000); setInterval(refreshGreeting, 60000);
+    window.addEventListener('itc:profile', refreshGreeting); window.addEventListener('focus', refreshGreeting);
     window.addEventListener('itc:bot-picked', onPicked); window.addEventListener('itc:bot-edited', onEdited); window.addEventListener('itc:bot-saved', onSaved);
+    const acc = $('heroAccId'); if (acc && window.MutationObserver) new MutationObserver(refreshGreeting).observe(acc, { childList: true, characterData: true, subtree: true });
     const box = $('dashBots'); if (box) box.addEventListener('click', act);
+    document.addEventListener('click', e => { if (!e.target.closest('.dash-kebab, .dash-menu')) closeMenus(); });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

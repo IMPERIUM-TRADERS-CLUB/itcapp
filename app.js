@@ -625,7 +625,7 @@
   $('.dbot-run-tabs').addEventListener('click', e => { const b = e.target.closest('[data-run-tab]'); if (b) showRunPane(b.dataset.runTab); });
   $('#dbotRunClose').addEventListener('click', () => { $('#dbotRunPanel').classList.add('hidden'); $('#dbot').classList.remove('panel-open'); $('#dbotRunOpen').setAttribute('aria-expanded', 'false'); $('#dbotRunClose').setAttribute('aria-expanded', 'false'); setTimeout(() => window.ITC_BLOCKLY?.resize?.(), 60); });
   $('#dbotRunOpen').addEventListener('click', () => openRunPanel('summary'));
-  $('#builderQuickStrategy').addEventListener('click', () => $('#openBotPicker').click());
+  $('#builderQuickStrategy').addEventListener('click', () => { if (window.ITC_QUICK) window.ITC_QUICK.open(); else $('#openBotPicker').click(); });
   $('#dbotOpen').addEventListener('click', () => { if (window.ITC_AI) window.ITC_AI.open(); else showToast('The bot builder AI is loading. Try again in a moment.'); });
   const setBotStatus = (running, text) => { $('#dbotStatus').textContent = text; $('#dbot').classList.toggle('is-running', running); };
   $('#resetBot').addEventListener('click', () => { setBotStatus(false, 'Bot is not running'); $('#dbotHint').textContent = 'Build a strategy with blocks or choose Quick strategy, then press Run.'; });
@@ -1251,6 +1251,24 @@
     if (res.error) return { error: res.error };
     realRun = true; paintRunUi(true); return { ok: true };
   }
+  // Quick strategy: runs the chosen staking plan (Martingale, D'Alembert, ...) straight from the bot runner on the market and contract picked in the panel.
+  function startQuick(o) {
+    const R = window.ITC_RUNNER; if (!R) return { error: 'The bot runner is still loading. Try again in a moment.' };
+    if (R.running()) return { error: 'A bot is already running. Stop it first.' };
+    const spec = { contract: o.contract, side: o.side, plan: o.plan, locked: true };
+    if (Number.isFinite(o.barrier)) spec.barrier = o.barrier;
+    if (Number.isFinite(o.duration)) spec.duration = o.duration;
+    R.custom.__quick = spec;
+    const res = R.start({
+      botId: '__quick', name: o.name || 'Quick strategy', symbol: o.symbol, stake: Number(o.stake), maxLosses: 0,
+      tp: Number(o.tp || 0), sl: Number(o.sl || 0), martingale: false,
+      log: (m, s) => addLog(m, s),
+      done: () => { realRun = false; paintRunUi(false); }
+    });
+    if (res.error) return { error: res.error };
+    try { addLog('Quick strategy: ' + (o.plan && o.plan.label || '') + ' · stake plan follows each win or loss', 'LIVE'); } catch (_) {}
+    realRun = true; paintRunUi(true); return { ok: true };
+  }
   const toggleBot = () => { if ($('#page-bulktrader').classList.contains('active')) { showToast('On the Bulk Trader, tap the Even/Odd (or other) button to place trades.'); return; } if (realRun) stopBot(); else startBot(); };
   // One controller for every Run button: Builder, Digit Circles (Analysis Tool) and the Charts / Signals dock.
   // Any of them starts the same live bot immediately, and any of them stops it; all labels stay in sync.
@@ -1338,7 +1356,7 @@
 
   function setBB(mode) { document.dispatchEvent(new CustomEvent('itc:builder-mode', { detail: mode })); }
 
-  window.ITC_APP = { addLog, sendToScannerBot, navigate, bots: importedBots, loadBot: id => loadImportedBot(id, true), startBot, startSignal, stopBot, showToast, openBuilder: () => { navigate('botbuilder'); setBB('itc'); setBuilderMode(); } };
+  window.ITC_APP = { addLog, sendToScannerBot, navigate, bots: importedBots, loadBot: id => loadImportedBot(id, true), startBot, startSignal, startQuick, stopBot, showToast, openBuilder: () => { navigate('botbuilder'); setBB('itc'); setBuilderMode(); } };
 })();
 
 

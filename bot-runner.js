@@ -90,6 +90,24 @@
     return true;
   }
 
+  // ---- Quick strategy staking plans: how the next stake is worked out after a win or a loss ----
+  const r2 = x => Math.max(0.35, Math.round(x * 100) / 100);
+  function planStep(st, plan, won, profit, stakeUsed) {
+    const b = st.base, size = Math.max(1, Number(plan.size) || 2), unit = Math.max(0.01, Number(plan.unit) || 1);
+    switch (plan.kind) {
+      case 'martingale': st.stake = won ? b : r2(st.stake * size); break;                       // double (x size) after a loss, back to the first stake after a win
+      case 'rmartingale': st.stake = won ? r2(st.stake * size) : b; break;                      // the opposite: grow after a win, back to the first stake after a loss
+      case 'dalembert': st.stake = won ? r2(Math.max(b, st.stake - unit)) : r2(st.stake + unit); break;       // unit = the dollar amount you typed
+      case 'rdalembert': st.stake = won ? r2(st.stake + unit) : r2(Math.max(b, st.stake - unit)); break;
+      case 'oscar': {   // aim for a profit of one unit per cycle: same stake after a loss, one unit more after a win (never more than needed), reset when the cycle target is reached
+        const target = unit; st.cyc = (st.cyc || 0) + profit;
+        if (st.cyc >= target - 1e-9) { st.cyc = 0; st.stake = b; }
+        else if (won) { const rate = stakeUsed > 0 ? profit / stakeUsed : 0, need = target - st.cyc, cap = rate > 0 ? need / rate : st.stake + target; st.stake = r2(Math.max(b, Math.min(st.stake + target, cap))); }
+        break;
+      }
+      case 's1326': { const seq = [1, 3, 2, 6]; st.step = won ? ((st.step || 0) + 1) % 4 : 0; st.stake = r2(b * seq[st.step]); break; }   // 1 -> 3 -> 2 -> 6 on a winning streak, back to 1 after a loss or after the 4th win
+    }
+  }
   function start(o) {
     const T = window.ITC_TRADE, A = window.ITC_DERIV_ACCOUNT;
     if (run) return { error: 'A bot is already running.' };
@@ -132,7 +150,7 @@
       c.settled.then(v => end(resolve, v), e => end(reject, e));
       const t0 = Date.now(); let asking = false;
       const iv = setInterval(async () => {
-        if (done || st.stopped || Date.now() - t0 < 12000 || asking) return; asking = true;
+        if (done || st.stopped || Date.now() - t0 < 6000 || asking) return; asking = true;
         try {
           const r = await A.request({ proposal_open_contract: 1, contract_id: c.id }), q = r && r.proposal_open_contract;
           if (q && (q.is_sold || q.is_expired || q.status === 'won' || q.status === 'lost')) end(resolve, { ...c, sell: Number(q.sell_price) || 0, profit: Number(q.profit), won: Number(q.profit) > 0 });
@@ -192,7 +210,8 @@
         log((won ? 'WIN ' : 'LOSS ') + runProfit.toFixed(2) + ' · ' + mname(sym) + ' · ' + (runSides ? (runSides.length > 1 ? 'Only Ups + Only Downs · ' + runDur + ' ticks' : (runSides[0] === 'RUNHIGH' ? 'Only Ups' : 'Only Downs')) : side + (sp.contract === 'evenodd' || sp.contract === 'risefall' || side === 'EVEN' || side === 'ODD' ? '' : ' ' + barrier)) + (bulkN > 1 ? ' · bulk ' + placed.length + '/' + bulkN : '') + ' · stake ' + st.stake.toFixed(2) + ' · total ' + st.profit.toFixed(2) + ' · run ' + st.n, won ? 'WON' : 'LOST');
         if (st.pickedRec && sp.recovery && Array.isArray(sp.recovery.alternate)) st.recIdx = won ? 0 : (st.recIdx || 0) + 1;   // Even, Odd, Even... until a win
         else if (sp.cycle) { st.cycN = (st.cycN || 0) + 1; if (st.cycN >= st.blockLen) { st.cycSide = st.cycSide === 0 ? 1 : 0; st.cycN = 0; st.blockLen = blockLen(sp.cycle); const nx = sp.cycle.seq[st.cycSide === 0 ? 0 : 1]; log('Block done \u00B7 switching to ' + nx.side + (nx.barrier !== undefined ? ' ' + nx.barrier : '') + ' for the next ' + st.blockLen + ' trades', 'LIVE'); } if (!won) st.recIdx = 0; }
-        if (won) { st.stake = st.base; st.recovering = false; st.lossRun = 0; } else { st.lossRun++; st.stake = Math.round(st.stake * st.mult * 100) / 100; st.recovering = Boolean(sp.recovery) || st.recovering; }
+        if (sp.plan) { const used = st.stake; planStep(st, sp.plan, won, runProfit, used); st.lossRun = won ? 0 : st.lossRun + 1; }
+        else if (won) { st.stake = st.base; st.recovering = false; st.lossRun = 0; } else { st.lossRun++; st.stake = Math.round(st.stake * st.mult * 100) / 100; st.recovering = Boolean(sp.recovery) || st.recovering; }
         o.onResult && o.onResult(results[0], st);
         if (st.tp && st.profit >= st.tp) return finish('Take profit reached'), true;
         if (st.sl && st.profit <= -st.sl) return finish('Stop loss reached'), true;

@@ -188,7 +188,7 @@
         status('Retrying… ' + msg, 'err'); await sleep(1200); continue;
       }
       errors = 0;
-      const res = await Promise.all(placed.map(c => Promise.race([c.settled, sleep(25000).then(() => ({ profit: 0, timeout: true }))])));
+      const res = await Promise.all(placed.map(c => Promise.race([c.settled, sleep(15000).then(() => ({ profit: 0, timeout: true }))])));
       if (r.stop) return;
       const profit = R2(res.reduce((a, x) => a + (Number(x.profit) || 0), 0)); S.net = R2(S.net + profit);
       count++; if (profit > 0) { S.wins++; stake = base; inRec = false; recPat = null; recStep = 0; lossRun = 0; } else if (profit < 0) { S.losses++; lossRun++; if (mart) { stake = R2(stake * mult); if (rec) recStep++; inRec = true; } }
@@ -199,6 +199,7 @@
       await sleep(20);
     }
   }
+  window.addEventListener('itc:trade-wait', e => { if (S.run && e.detail && e.detail.message) status(e.detail.message, 'err'); });
   g('proScan').addEventListener('click', () => run());
   g('proAIStop').addEventListener('click', () => finish('Stopped by you. Net ' + S.net.toFixed(2)));
   window.addEventListener('itc:trade-halt', e => { if (S.run) finish('Stopped: ' + ((e.detail && e.detail.message) || 'trading halted.'), 'halt'); });

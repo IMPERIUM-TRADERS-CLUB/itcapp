@@ -25,7 +25,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>Imperium Traders Club</title>
-  <link rel="stylesheet" href="style.css?v=9.38">
+  <link rel="stylesheet" href="style.css?v=9.39">
   <link rel="stylesheet" href="itc-theme.css?v=138">
   <link rel="stylesheet" href="competition.css?v=5">
   <link rel="stylesheet" href="alerts.css?v=7">
@@ -61,6 +61,41 @@ document.addEventListener('gesturechange',function(e){if(!ok(e.target))e.prevent
 document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length>1&&!ok(e.target))e.preventDefault();},{passive:false});
 })();
 </script>
+<style id="dashCss">
+/* v216 Dashboard after login. Kept in the page itself so it always arrives together with the markup. Before login nothing changes. */
+.dash-auth{display:none}
+body.itc-account-authorized .dash-pre{display:none!important}
+body.itc-account-authorized .overview-hero{border:0!important;box-shadow:none!important;border-radius:0!important}
+body.itc-account-authorized .dash-greet{display:block;margin:12px 0 4px;min-height:1.5em;font-size:clamp(19px,5.4vw,28px);font-weight:700;color:#f5d58c;letter-spacing:.01em;line-height:1.3}
+.dash-caret{display:inline-block;width:2px;height:1em;margin-left:3px;vertical-align:-.12em;background:#f5d58c;animation:dashBlink 1s steps(1) infinite}
+@keyframes dashBlink{50%{opacity:0}}
+@media(prefers-reduced-motion:reduce){.dash-caret{animation:none}}
+body.itc-account-authorized .dash-bots{display:block;width:min(560px,100%);margin:26px auto 0;text-align:left}
+body.itc-account-authorized .dash-partner{display:block;width:min(560px,100%);margin:28px auto 6px;text-align:center}
+.dash-tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.dash-tile{display:flex;flex-direction:column;align-items:center;gap:8px;background:none;border:0;padding:0;color:#e6e6e6;font:inherit;cursor:pointer}
+.dash-tile-ic{display:flex;align-items:center;justify-content:center;width:100%;aspect-ratio:1/1;max-width:84px;border-radius:14px;background:#eef0f2}
+.dash-tile-lb{font-size:12px;line-height:1.25;text-align:center}
+.dash-bots-title{margin:24px 0 6px;font-size:17px;font-weight:800;color:#fff}
+.dash-thead,.dash-trow{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(64px,.8fr) minmax(86px,.9fr) 30px;align-items:center;column-gap:8px}
+.dash-thead{padding:10px 0;border-bottom:1px solid #2a2f33;font-size:13px;font-weight:800;color:#fff}
+.dash-trow{position:relative;min-height:56px;border-bottom:1px solid #2a2f33;font-size:13px;color:#d8d8d8}
+.dash-trow.is-current .dash-name{color:#fff}
+.dash-cell{min-width:0}
+.dash-name{background:none;border:0;padding:0;text-align:left;font:inherit;color:#d8d8d8;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dash-mod{color:#bdbdbd}
+.dash-stat{display:flex;align-items:center;gap:6px;color:#d8d8d8}
+.dash-stat.s-local{color:#8fd0c4}.dash-stat.s-unsaved{color:#f5d58c}.dash-stat.s-library{color:#bdbdbd}
+.dash-kebab{display:flex;align-items:center;justify-content:center;width:30px;height:34px;background:none;border:0;color:#d8d8d8;cursor:pointer}
+.dash-menu{position:absolute;right:0;top:46px;z-index:30;min-width:178px;padding:6px;border-radius:10px;background:#1c2227;box-shadow:0 8px 24px rgba(0,0,0,.55)}
+.dash-menu[hidden]{display:none}
+.dash-menu button{display:block;width:100%;padding:10px 12px;background:none;border:0;border-radius:8px;color:#e6e6e6;font:inherit;font-size:13px;text-align:left;cursor:pointer}
+.dash-menu button.danger{color:#ff8a80}
+.dash-empty{margin:0;padding:16px 0;color:#bdbdbd;font-size:13px;text-align:center}
+.dash-partner p{margin:0 auto 14px;max-width:440px;color:#d9d3c4;font-size:13px;line-height:1.55}
+.dash-partner-btn{display:inline-flex;align-items:center;gap:8px;padding:10px 20px;border-radius:999px;color:#1a1304;font-size:13px;font-weight:800;text-decoration:none;background:linear-gradient(135deg,#ffe08a,#d9a93f)}
+.dash-partner small{display:block;margin:16px auto 0;max-width:420px;color:#8f8670;font-size:10.5px;line-height:1.5}
+</style>
 </head>
 <body>
 <div id="itcSplash" role="status" aria-live="polite"><img class="sp-logo" src="imperium-logo.jpg" alt="Imperium Traders Club"><div class="sp-name">IMPERIUM</div><div class="sp-sub">TRADERS CLUB</div><div class="sp-quote"><span class="ln hl">The blueprint is</span><span class="ln">believing in yourself.</span><span class="ln hl">The cheat code is</span><span class="ln">discipline and consistency.</span></div><div class="sp-bar"><i></i></div><div class="sp-msg">The website is loading…</div></div>
@@ -179,20 +214,26 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
           <div class="overview-glow" aria-hidden="true"></div>
           <div class="overview-content">
             <img class="overview-logo" src="imperium-logo.jpg" alt="Imperium Traders Club gold crest logo">
-            <p class="overview-welcome">WELCOME TO</p>
+            <p class="overview-welcome dash-pre">WELCOME TO</p>
             <h1 class="dash-pre">Imperium Traders Club</h1>
-            <h1 class="dash-auth dash-title">Imperium Traders</h1>
-            <p class="dash-auth dash-greet" id="dashGreet">Good evening</p>
-            <p class="overview-tagline dash-pre">Learn <span>•</span> Analyse <span>•</span> Trade <span>•</span> Grow</p>
-            <p class="overview-copy dash-pre">A clear workspace to monitor live public ticks, study digit behaviour, inspect bot logic and plan risk before you decide what to do next.</p>
+            <p class="dash-auth dash-greet" id="dashGreet" aria-live="off"><span id="dashGreetText"></span><span class="dash-caret" aria-hidden="true"></span></p>
+            <p class="overview-tagline">Learn <span>•</span> Analyse <span>•</span> Trade <span>•</span> Grow</p>
+            <p class="overview-copy">A clear workspace to monitor live public ticks, study digit behaviour, inspect bot logic and plan risk before you decide what to do next.</p>
             <div class="overview-cta">
               <a class="overview-button overview-button-primary" href="https://t.deriv.link?t=42HX8SUXWJ6G" target="_blank" rel="noopener noreferrer">Join Deriv / Log In <span aria-hidden="true">↗</span></a>
               <a class="overview-button overview-button-secondary" href="https://t.deriv.link?t=8KN8YTVSRFM3" target="_blank" rel="noopener noreferrer">Become a Deriv Partner <span aria-hidden="true">↗</span></a>
             </div>
-            <div class="overview-account" id="heroAccount" aria-live="polite"><span class="mode-badge" id="heroBadge">D</span><div class="overview-account-text"><small id="heroAccType">DEMO ACCOUNT</small><strong id="heroAccId">—</strong></div></div>
-            <div class="dash-auth dash-bots" id="dashBots"><div class="dash-bots-head"><h2>Your bots</h2><button type="button" id="dashImport" class="dash-import">Import</button></div><div id="dashBotList" class="dash-bot-list"></div></div>
-            <div class="dash-auth dash-partner"><p>Your trading circle could be your next opportunity. Bring friends and followers to Deriv as a partner and grow with Imperium Traders.</p><a class="dash-partner-btn" href="https://t.deriv.link?t=8KN8YTVSRFM3" target="_blank" rel="noopener noreferrer">Become a Deriv Partner <span aria-hidden="true">↗</span></a></div>
-            <p class="overview-disclaimer">Trading involves risk. Partner eligibility and referral rewards are subject to Deriv’s terms.</p>
+            <div class="overview-account dash-pre" id="heroAccount" aria-live="polite"><span class="mode-badge" id="heroBadge">D</span><div class="overview-account-text"><small id="heroAccType">DEMO ACCOUNT</small><strong id="heroAccId">—</strong></div></div>
+            <div class="dash-auth dash-bots" id="dashBots">
+              <div class="dash-tiles"><button type="button" class="dash-tile" data-go="local"><span class="dash-tile-ic"><svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true"><rect x="14" y="4" width="20" height="40" rx="4" fill="#0b4a6b" stroke="#a8d3cc" stroke-width="3"/><rect x="21" y="8" width="6" height="2" rx="1" fill="#a8d3cc"/></svg></span><span class="dash-tile-lb">Local</span></button>
+<button type="button" class="dash-tile" data-go="drive"><span class="dash-tile-ic"><svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true"><polygon fill="#0f9d58" points="17,4 25,18 9,46 1,32"/><polygon fill="#fbbc04" points="17,4 31,4 47,32 33,32"/><polygon fill="#4285f4" points="9,46 39,46 47,32 17,32"/><polygon fill="#ea4335" points="39,46 47,32 40,32 33,40"/></svg></span><span class="dash-tile-lb">Google Drive</span></button>
+<button type="button" class="dash-tile" data-go="builder"><span class="dash-tile-ic"><svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true"><path d="M17 4h12v8a4 4 0 1 1 0 8v6H17v-6a4 4 0 1 0 0-8z" fill="#a8d3cc"/><path d="M17 26h12v6a4 4 0 1 1 0 8v4H17V34a4 4 0 1 0 0-8z" fill="#0b4a6b" transform="translate(0 -2)"/></svg></span><span class="dash-tile-lb">Bot Builder</span></button>
+<button type="button" class="dash-tile" data-go="quick"><span class="dash-tile-ic"><svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true"><path d="M6 6h18v6a4 4 0 1 1 0 8v4H6z" fill="#a8d3cc"/><path d="M24 6h18v18H30v-4a4 4 0 1 0-6 0z" fill="#0b4a6b"/><path d="M6 24h12v4a4 4 0 1 1 0 6v8H6z" fill="#0b4a6b" transform="translate(0 -2)"/><path d="M24 26h18v16H24v-8a4 4 0 1 0 0-6z" fill="#a8d3cc"/></svg></span><span class="dash-tile-lb">Quick strategy</span></button></div>
+              <h2 class="dash-bots-title">Your bots:</h2>
+              <div class="dash-thead"><span>Bot name</span><span>Last modified</span><span>Status</span><span></span></div>
+              <div id="dashBotList" class="dash-bot-list"></div>
+            </div>
+            <div class="dash-auth dash-partner"><p>Your trading circle could be your next opportunity. Bring friends and followers to Deriv as a partner and grow with Imperium Traders.</p><a class="dash-partner-btn" href="https://t.deriv.link?t=8KN8YTVSRFM3" target="_blank" rel="noopener noreferrer">Become a Deriv Partner <span aria-hidden="true">↗</span></a><small>Trading involves risk. Partner eligibility and referral rewards are subject to Deriv’s terms.</small></div>
           </div>
         </div>
 
@@ -675,11 +716,11 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
   <script src="charts-live.js?v=8.9"></script>
   <script src="https://unpkg.com/blockly@12.3.1/blockly.min.js"></script>
   <script src="bots-data.js?v=125"></script>
-  <script src="app.js?v=135"></script>
+  <script src="app.js?v=136"></script>
   <script src="deriv-account.js?v=86"></script>
   <script src="account-display.js?v=7.9"></script>
-  <script src="real-trading.js?v=9.45"></script>
-  <script src="bot-runner.js?v=133"></script>
+  <script src="real-trading.js?v=9.46"></script>
+  <script src="bot-runner.js?v=135"></script>
   <script src="copy-trading.js?v=7.8"></script>
   <script src="competition.js?v=6"></script>
   <script src="market-hunter.js?v=9.68"></script>
@@ -688,7 +729,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
   <script src="scan-radar.js?v=1"></script>
   <script src="circle-ai.js?v=9.65"></script>
   <script src="pro-ai-strategy.js?v=3"></script>
-  <script src="pro-ai.js?v=2.3"></script>
+  <script src="pro-ai.js?v=2.4"></script>
   <script src="auto-trades.js?v=5"></script>
   <script src="aria-knowledge.js?v=137"></script>
   <script src="aria-knowledge-2.js?v=3"></script>
@@ -701,7 +742,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
   <script src="aria-clips.js?v=2"></script>
   <script src="aria.js?v=134"></script>
   <script src="ui-polish.js?v=2"></script>
-  <script src="install-app.js?v=135"></script>
+  <script src="install-app.js?v=136"></script>
   <script src="signal-alerts.js"></script>
   <script src="speedbot.js?v=9.10"></script>
   <script src="quick-strategy.js?v=9.23"></script>
@@ -711,7 +752,8 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
   <script src="alerts.js?v=6"></script>
   <script src="social-links.js?v=4"></script>
   <script src="profile.js?v=5"></script>
-  <script src="dashboard-home.js?v=2"></script>
+  <script src="dashboard-home.js?v=4"></script>
+  <script src="itc-quick-plans.js?v=2"></script>
   <script src="canvas-spec.js?v=9.30"></script>
   <script src="signal-engine.js"></script>
   <script src="admin-gate.js"></script>
