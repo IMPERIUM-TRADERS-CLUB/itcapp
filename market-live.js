@@ -308,7 +308,17 @@
     const rankLabel = c => c===top?'MOST FREQUENT':(second!==undefined&&c===second?'2ND MOST':(c===bottom&&bottom!==top?'LEAST FREQUENT':(secondBottom!==undefined&&c===secondBottom?'2ND LEAST':'')));
     const cur = digits.length ? digits[digits.length - 1] : -1;
     if (panel) {
+      const kids = panel.children;
+      if (panel.dataset.built === '1' && kids.length === 10) {
+        counts.forEach((count, d) => {
+          const el = kids[d], cls = 'live-digit ' + rankClass(count) + (d === cur ? ' now' : ''), ttl = total ? rankLabel(count) : 'WAITING', pct = (total ? count / total * 100 : 0).toFixed(1) + '%';
+          if (el.className !== cls) el.className = cls; if (el.title !== ttl) el.title = ttl;
+          const em = el.querySelector('em'), dc = el.querySelector('.dg-count'); if (em && em.textContent !== pct) em.textContent = pct; if (dc && dc.textContent !== String(count)) dc.textContent = String(count);
+        });
+      } else {
+      panel.dataset.built = '1';
       panel.innerHTML = counts.map((count,d) => { const pct=total?count/total*100:0; return `<div class="live-digit ${rankClass(count)}${d===cur?' now':''}" data-d="${d}" title="${total?rankLabel(count):'WAITING'}"><strong class="digit-circle"><b>${d}</b><em>${pct.toFixed(1)}%</em></strong><span class="dg-count">${count}</span></div>`; }).join("");
+      }
       try { renderDigitStage(panel, digits, ticks, info, cur, rankClass); } catch (e) { console.warn("digit stage:", e); }
     }
     if (panel && !document.getElementById('digitLegend')) { const lg = document.createElement('div'); lg.id = 'digitLegend'; lg.className = 'digit-legend'; lg.innerHTML = '<span class="lg green">Most</span><span class="lg blue">2nd most</span><span class="lg orange">2nd least</span><span class="lg red">Least</span>'; panel.insertAdjacentElement('afterend', lg); }
@@ -344,10 +354,7 @@
     let tone = '', chips = '';
     if (cur >= 0) {
       const even = cur % 2 === 0;
-      if (mode === 'evenodd') tone = even ? 'g' : 'r';
-      else if (mode === 'overunder') tone = cur > th ? 'g' : 'r';
-      else if (mode === 'matchesdiffers') tone = cur === th ? 'g' : 'r';
-      else tone = (rankClass(counts[cur]) || '').replace('rank-', '') || 'n';
+      tone = (rankClass(counts[cur]) || '').replace('rank-', '') || 'n';   // coloured only when this digit is the most, 2nd most, 2nd least or least frequent; any other digit is plain white with a black number
       chips = `<span class="${even ? 'g' : 'r'}">${even ? 'EVEN' : 'ODD'}</span>` +
         (mode === 'overunder' ? `<span class="${cur > th ? 'g' : 'r'}">${cur > th ? 'OVER' : (cur < th ? 'UNDER' : 'EQUAL')} ${th}</span>` : '') +
         (mode === 'matchesdiffers' ? `<span class="${cur === th ? 'g' : 'r'}">${cur === th ? 'MATCH' : 'DIFFER'} ${th}</span>` : '');

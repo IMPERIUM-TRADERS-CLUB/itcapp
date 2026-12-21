@@ -171,6 +171,9 @@
       else {   // normal trade: Over 2 stays Over 2, Under 7 stays Under 7
         const setup = SETUP[mk.key];
         params.contract_type = setup.ct; params.barrier = setup.barrier; label = setup.label + ' on ' + mk.market;
+        // Entry rule: Over N only starts on a digit ABOVE N, Under N only starts on a digit BELOW N (so Over 2 never starts on 0, 1 or 2; Under 7 never starts on 7, 8 or 9).
+        if (setup.ct === 'DIGITOVER' && d <= setup.barrier) { status('Waiting for a digit above ' + setup.barrier + ' to start (last digit ' + d + ') · ' + setup.label + ' on ' + mk.market, ''); continue; }
+        if (setup.ct === 'DIGITUNDER' && d >= setup.barrier) { status('Waiting for a digit below ' + setup.barrier + ' to start (last digit ' + d + ') · ' + setup.label + ' on ' + mk.market, ''); continue; }
       }
       const n = 1;   // one contract at a time
       const s = Math.floor(stake * 100) / 100;   // full martingale stake, never shrunk to fit the stop loss

@@ -572,6 +572,7 @@ body.has-dock .circle-ai-launcher{bottom:86px!important;right:12px!important}
 .big-digit[data-tone=r],.big-digit[data-tone=bottom]{background:linear-gradient(160deg,#e03131,#9b1c1c)}
 .big-digit[data-tone=second]{background:linear-gradient(160deg,#2f6df0,#1c43a8)}
 .big-digit[data-tone=second-bottom]{background:linear-gradient(160deg,#f08c1a,#b05a05)}
+.big-digit[data-tone=n]{background:#fff;color:#111}
 .big-digit.pop{animation:bigPop .32s ease-out}@keyframes bigPop{0%{transform:scale(.8)}60%{transform:scale(1.07)}100%{transform:none}}
 .hero-info{flex:1;min-width:0;display:grid;gap:10px}
 .hero-price{font:800 clamp(22px,4.8vw,34px)/1 ui-monospace,Menlo,Consolas,monospace;color:#fff}.hero-price small{font-size:.5em;margin-left:6px}.hero-price .up{color:#35e883}.hero-price .down{color:#ff6b6b}
@@ -727,7 +728,7 @@ body.has-dock .circle-ai-launcher{bottom:86px!important;right:12px!important}
 #page-botbuilder .dbot-run-tabs button{color:#6e6e6e!important}
 #page-botbuilder .dbot-run-tabs button.active{background:#fff!important;color:#0e0e0e!important;border-bottom-color:#ff444f!important}
 #page-botbuilder .dbot-run-close,
-#page-botbuilder .dbot-run-handle{color:#6e6e6e!important;border-color:#d6dadb!important;background:#fff!important}
+#page-botbuilder .dbot-run-handle{color:#6e6e6e!important;border-color:#d6dadb!important;background:#f3f3f3!important}
 #page-botbuilder .dbot-hint{background:#f2f3f4!important;color:#0e0e0e!important;border-radius:4px!important}
 #page-botbuilder .dbot-drawer{background:#fff!important;color:#0e0e0e!important;border-color:#d6dadb!important;border-radius:4px!important;box-shadow:0 8px 24px #0002!important}
 #page-botbuilder .dbot-run-controls{display:flex;align-items:center;justify-content:space-between;min-height:42px;padding:0 8px;background:#fff;border-bottom:1px solid #d6dadb}
@@ -801,7 +802,7 @@ body.has-dock .circle-ai-launcher{bottom:86px!important;right:12px!important}
     position:absolute!important;z-index:1200;left:0;right:0;bottom:0;width:100%;height:var(--runh);
     display:grid!important;grid-template-columns:86px minmax(0,1fr);gap:8px;
     align-items:center;margin:0!important;padding:8px 10px!important;
-    border-top:1px solid #e6e9e9;background:#fff!important;
+    border-top:0;background:#f3f3f3!important;
   }
   #page-botbuilder .dbot-runbtn{
     width:100%;min-width:0;height:42px!important;padding:0 8px!important;border:0!important;border-radius:4px!important;
@@ -833,7 +834,7 @@ body.has-dock .circle-ai-launcher{bottom:86px!important;right:12px!important}
   #page-botbuilder .dbot-run-handle{
     position:absolute!important;z-index:1190;left:0;right:0;top:auto;bottom:var(--runh);
     width:100%;height:var(--handle);transform:none;display:grid;place-items:center;
-    border:0!important;border-top:1px solid #e6e9e9!important;border-radius:0!important;background:#fff!important;font-size:0!important;
+    border:0!important;border-top:1px solid #e6e9e9!important;border-radius:0!important;background:#f3f3f3!important;font-size:0!important;
   }
   #page-botbuilder .dbot-run-handle::before,#page-botbuilder .dbot-run-close::before{
     content:"";display:block;width:11px;height:11px;border-left:2.5px solid #30363b;border-top:2.5px solid #30363b;transform:rotate(45deg) translate(3px,3px);
@@ -863,6 +864,8 @@ body.has-dock .circle-ai-launcher{bottom:86px!important;right:12px!important}
   #page-botbuilder .dbot-run-tabs button{flex:1;padding:8px 2px;border:0;border-bottom:2.5px solid transparent;background:#fff;color:#40464b!important;font-size:14px;font-weight:500}
   #page-botbuilder .dbot-run-tabs button.active{color:#202428!important;font-weight:700;border-bottom-color:#ff444f!important}
   #page-botbuilder .dbot-run-body{flex:1;min-height:0;overflow:auto;padding:0!important;background:#fff!important}
+  /* summary: same look as the Analysis Tool board: the grey stats box sits inset on the light board instead of running full width to the bottom */
+  #page-botbuilder .dbot-run-body[data-run-pane="summary"]{padding:10px 14px 14px!important}
   #page-botbuilder .dbot-run-body.hidden{display:none!important}
   #page-botbuilder .dbot-run-body[data-run-pane="summary"]{display:flex;flex-direction:column}
   #page-botbuilder .dbot-hint{
@@ -871,7 +874,7 @@ body.has-dock .circle-ai-launcher{bottom:86px!important;right:12px!important}
   }
   #page-botbuilder .dbot-sumfoot{flex:none;background:#f2f3f4;padding:10px 12px 14px}
   #page-botbuilder .dbot-whats{display:block;margin:0 0 14px auto;padding:0;border:0;background:none;color:#30363b;font-size:11.5px;text-decoration:underline dotted;cursor:pointer}
-  #page-botbuilder .dbot-whats-text{margin:-6px 0 14px;font-size:11.5px;line-height:1.45;color:#4b5054;text-align:right}
+  #page-botbuilder .dbot-whats-text{margin:-6px 0 14px;font-size:11.5px;line-height:1.55;color:#4b5054;text-align:left}
   #page-botbuilder .dbot-stats{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:22px 6px!important;margin:0!important;padding:0 0 4px!important;background:transparent}
   #page-botbuilder .dbot-stats>div{padding:0!important;border:0!important;background:transparent!important;text-align:center}
   #page-botbuilder .dbot-stats small{font-size:12px!important;font-weight:700!important;color:#30363b!important;margin-bottom:8px}
@@ -1846,7 +1849,7 @@ body:not(.itc-admin) #soundArrow,body:not(.itc-admin) #soundOptions{display:none
 }
 
 /* ===== v170: the Run bar on the Analysis Tool and Trading View is the Bot Builder's run bar: same size, same colours, no gold line, no Pause button ===== */
-body .bot-dock{background:#000!important;border-top:1px solid #191616!important;box-shadow:none!important;padding:8px 10px!important;gap:6px!important;min-height:58px;box-sizing:border-box;align-items:center}
+body .bot-dock{background:#0c0c0c!important;border-top:0!important;box-shadow:none!important;padding:8px 10px!important;gap:6px!important;min-height:58px;box-sizing:border-box;align-items:center}
 body:not(.on-bulk) .bot-dock .dock-run{width:78px;min-width:78px!important;height:42px;padding:0 8px!important;gap:6px;border-radius:4px;background:#4bb4b3!important;font-size:16px;font-weight:700}
 body:not(.on-bulk) .bot-dock .dock-run:hover,body:not(.on-bulk) .bot-dock .dock-run:active{background:#43a7a6!important}
 body:not(.on-bulk) .bot-dock .dock-run.is-running{background:#ff444f!important}

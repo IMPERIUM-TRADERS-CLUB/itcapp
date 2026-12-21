@@ -1369,19 +1369,24 @@
   document.body.appendChild(board);
   const body = board.querySelector('.run-board-body'), btn = document.getElementById('dockBoard');
   let tab = 'summary', want = false, onPage = false, timer = null, lastHtml = '', lastTab = '';
+  // "What's this?" on the board: the board shows a copy of the panel (ids removed), so the button is wired here and remembers whether it is open
+  let whatsOpen = false;
+  function applyWhats() { const w = body.querySelector('.dbot-whats'), t = body.querySelector('.dbot-whats-text'); if (!t) return; t.hidden = !whatsOpen; if (w) w.setAttribute('aria-expanded', String(whatsOpen)); }
+  body.addEventListener('click', e => { if (!e.target.closest('.dbot-whats')) return; whatsOpen = !whatsOpen; applyWhats(); if (whatsOpen) { const t = body.querySelector('.dbot-whats-text'); if (t && t.scrollIntoView) t.scrollIntoView({ block: 'nearest' }); } });
   function paint() {
     const pane = src.querySelector('[data-run-pane="' + tab + '"]'); if (!pane) return;
     const c = pane.cloneNode(true); c.classList.remove('hidden'); c.querySelectorAll('[id]').forEach(n => n.removeAttribute('id')); c.querySelectorAll('.dbot-journal-head').forEach(n => n.remove());   // the Summary keeps its six numbers, exactly like the Bot Builder
     const html = c.innerHTML; if (html === lastHtml && tab === lastTab) return;   // nothing new: leave the list (and your scroll position) alone
     const keep = tab === lastTab ? body.scrollTop : 0;
-    body.replaceChildren(c); body.scrollTop = keep; lastHtml = html; lastTab = tab;
+    body.replaceChildren(c); body.scrollTop = keep; lastHtml = html; lastTab = tab; applyWhats();
   }
   function apply() {
     const show = want && onPage; board.classList.toggle('hidden', !show); if (btn) btn.setAttribute('aria-expanded', String(show));
     const main = document.querySelector('.main-area'); if (main) board.style.left = main.getBoundingClientRect().left + 'px';
     // open FULL: from just under the top bars down to the top of the Run bar
     const topH = (document.querySelector('.topbar')?.offsetHeight || 0) + (document.querySelector('.workspace-switcher')?.offsetHeight || 0), dockEl = document.getElementById('botDock');
-    board.style.top = topH + 'px'; board.style.bottom = ((dockEl && !dockEl.classList.contains('hidden')) ? dockEl.offsetHeight : 0) + 'px';
+    const wsEl = document.querySelector('.workspace-switcher'), tabsBottom = wsEl ? Math.max(0, Math.round(wsEl.getBoundingClientRect().bottom)) : topH;   // touches the tabs even when the page behind is scrolled
+    board.style.top = tabsBottom + 'px'; board.style.bottom = ((dockEl && !dockEl.classList.contains('hidden')) ? dockEl.offsetHeight : 0) + 'px';
     const dk = document.getElementById('botDock'), dockOn = Boolean(dk && !dk.classList.contains('hidden'));
     handle.classList.toggle('hidden', !(onPage && dockOn && !show)); handle.setAttribute('aria-expanded', String(show));
     handle.style.left = (main ? main.getBoundingClientRect().left : 0) + 'px'; handle.style.bottom = (dockOn ? dk.offsetHeight : 0) + 'px';
@@ -1395,6 +1400,7 @@
   board.querySelector('.run-board-reset').addEventListener('click', () => { const r = src.querySelector('.dbot-run-reset'); if (r) r.click(); lastHtml = ''; paint(); });
   try { new MutationObserver(apply).observe(dock, { attributes: true, attributeFilter: ['class'], subtree: true }); } catch (_) {}
   window.addEventListener('resize', apply);
+  let sRaf = 0; window.addEventListener('scroll', () => { if (board.classList.contains('hidden') || sRaf) return; sRaf = requestAnimationFrame(() => { sRaf = 0; const w = document.querySelector('.workspace-switcher'); if (w) board.style.top = Math.max(0, Math.round(w.getBoundingClientRect().bottom)) + 'px'; }); }, { passive: true });
   window.ITC_RUNBOARD = { open(t) { if (t) { tab = t; board.querySelectorAll('.run-board-tabs button').forEach(x => x.classList.toggle('active', x.dataset.t === tab)); } want = true; apply(); }, close() { want = false; apply(); }, sync(show) { onPage = Boolean(show); apply(); } };
 })();
 

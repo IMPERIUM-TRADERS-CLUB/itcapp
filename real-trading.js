@@ -65,14 +65,32 @@
     for (let i = 0; ; i++) {
       if (!skip) await pace(manual);
       try { return await fn(); }
-      catch (e) { if (e && e.halt) throw e; if (LOW_RE.test(String(e && e.message || e))) throw halt('Not enough balance for this trade (' + String(e && e.message || e) + '). Bot stopped. Fund the account, then start it again yourself.', 'balance'); if (i < 8 && /rate ?limit/i.test(String(e && e.message || e))) { const w = 400 * (i + 1); try { window.ITC_APP && window.ITC_APP.addLog && window.ITC_APP.addLog('Deriv rate limit: retrying in ' + (w / 1000).toFixed(1) + 's', 'LIVE'); } catch (_) {} await sleep(w); continue; } throw e; }
+      catch (e) { if (e && e.halt) throw e; if (LOW_RE.test(String(e && e.message || e))) throw halt('Not enough balance for this trade (' + String(e && e.message || e) + '). Bot stopped. Fund the account, then start it again yourself.', 'balance'); if (i < 8 && /rate ?limit/i.test(String(e && e.message || e))) { const w = 400 * (i + 1); try { window.ITC_APP && window.ITC_APP.addLog && window.ITC_APP.addLog('Deriv rate limit: retrying in ' + (w / 1000).toFixed(1) + 's', 'LIVE'); window.dispatchEvent(new CustomEvent('itc:trade-wait', { detail: { message: 'Deriv rate limit: waiting ' + (w / 1000).toFixed(1) + 's before the next trade' } })); } catch (_) {} await sleep(w); continue; } throw e; }
     }
   }
   // Sells an open contract at the market price (used by Accumulators).
   async function sell(id) { const A = window.ITC_DERIV_ACCOUNT; return limited(() => A.request({ sell: Number(id), price: 0 }), true); }
   // Buys one contract and resolves with the final result when it settles.
   let directOk = true;
+  // Deriv refuses any single contract whose payout is above its limit (5000 on most accounts). Instead of stopping the bot, buy the biggest stake Deriv allows.
+  const PAYOUT_RE = /maximum payout of (\d+(?:\.\d+)?)\D+current payout is (\d+(?:\.\d+)?)/i;
   async function trade(p, manual) {
+    try { return await tradeOnce(p, manual); }
+    catch (e) {
+      const m = PAYOUT_RE.exec(String(e && e.message || e));
+      if (m && !p._capped && !(e && e.halt)) {
+        const cap = Number(m[1]), cur = Number(m[2]), amt = Math.floor(Number(p.amount) * cap / cur * 100) / 100;
+        if (cap > 0 && cur > cap && amt >= 0.35 && amt < Number(p.amount)) {
+          const msg = 'Stake lowered from ' + Number(p.amount).toFixed(2) + ' to ' + amt.toFixed(2) + ' because Deriv allows a maximum payout of ' + cap.toFixed(2) + ' per contract. Trading on.';
+          try { window.ITC_APP && window.ITC_APP.addLog && window.ITC_APP.addLog(msg, 'LIVE'); } catch (_) {}
+          try { window.dispatchEvent(new CustomEvent('itc:trade-wait', { detail: { message: msg } })); } catch (_) {}
+          return tradeOnce({ ...p, amount: amt, _capped: true }, manual);
+        }
+      }
+      throw e;
+    }
+  }
+  async function tradeOnce(p, manual) {
     if (!ready()) throw new Error('Log in with Deriv to trade.');
     const A = window.ITC_DERIV_ACCOUNT, a = acct(), cur = a.currency || 'USD';
     const chk = accountCheck(); if (!chk.ok) throw halt(chk.message, chk.reason);
@@ -82,7 +100,7 @@
     if (directOk && !p._proposal) {   // fastest path: buy straight away without asking for a price first
       const prm = { ...proposalReq(p, cur) }; delete prm.proposal;
       try { bought = await limited(() => A.request({ buy: 1, price: Number(p.amount), parameters: prm }), manual, p._noPace); if (!bought || !bought.buy) bought = null; }
-      catch (e) { if (e && e.halt) throw e; const m = String(e && e.message || e); if (/rate ?limit|balance|insufficient/i.test(m)) throw e; if (/validation|invalid|parameter|schema|unexpected|required|unrecognis/i.test(m)) directOk = false; bought = null; }
+      catch (e) { if (e && e.halt) throw e; const m = String(e && e.message || e); if (/rate ?limit|balance|insufficient|maximum payout|minimum stake/i.test(m)) throw e; if (/validation|invalid|parameter|schema|unexpected|required|unrecognis/i.test(m)) directOk = false; bought = null; }
     }
     if (!bought) {
       const prop = p._proposal ? { proposal: p._proposal } : await limited(() => A.request(proposalReq(p, cur)), manual, p._noPace);   // a hedge pair brings the price it already asked for
@@ -109,11 +127,13 @@
       }
       if (!has(spots.exit) && (c.is_sold || c.is_expired) && has(c.current_spot_display_value)) spots.exit = c.current_spot_display_value;
     };
-    const settled = new Promise(res => A.subscribe({ proposal_open_contract: 1, contract_id: info.id, subscribe: 1 }, m => {
+    let resolveSettled, finished = false;
+    const settled = new Promise(rs => { resolveSettled = rs; });
+    const onMsg = m => {
       const c = m.proposal_open_contract; if (c) pickSpots(c); if (c && p.onUpdate) { try { p.onUpdate(c); } catch (_) {} }
       if (!c || !(c.is_sold || c.is_expired || c.status === 'won' || c.status === 'lost')) return false;
       const out = { ...info, sell: Number(c.sell_price) || 0, profit: Number(c.profit), won: Number(c.profit) > 0, entryTick: has(spots.entry) ? spots.entry : undefined, exitTick: has(spots.exit) ? spots.exit : undefined };
-      window.dispatchEvent(new CustomEvent('itc:trade-result', { detail: out })); res(out);
+      finished = true; window.dispatchEvent(new CustomEvent('itc:trade-result', { detail: out })); resolveSettled(out);
       if (!has(spots.entry) || !has(spots.exit)) {   // fill the gaps afterwards, without slowing the bot down
         const fetchTicks = n => A.request({ proposal_open_contract: 1, contract_id: info.id }).then(r => {
           pickSpots(r && r.proposal_open_contract);
@@ -124,7 +144,16 @@
         setTimeout(() => fetchTicks(0), 400);
       }
       return true;
-    }));
+    };
+    A.subscribe({ proposal_open_contract: 1, contract_id: info.id, subscribe: 1 }, onMsg);
+    // Watchdog: if Deriv's 'finished' message is late, ask for the contract directly every 1.5 s instead of leaving the bot waiting.
+    (async () => {
+      await sleep(3500 + 1200 * Math.max(0, (Number(p.duration) || 1) - 1));
+      for (let n = 0; !finished && n < 40; n++) {
+        try { const q = await A.request({ proposal_open_contract: 1, contract_id: info.id }, 6000); if (q && q.proposal_open_contract) onMsg({ proposal_open_contract: q.proposal_open_contract }); } catch (_) {}
+        if (finished) break; await sleep(1500);
+      }
+    })();
     info.settled = settled; return info;
   }
   // Two contracts that must start on the SAME tick (Dual Sync): they share one pacing slot and both buy requests leave in the same instant.

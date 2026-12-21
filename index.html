@@ -26,13 +26,13 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>Imperium Traders Club</title>
   <link rel="stylesheet" href="style.css?v=9.39">
-  <link rel="stylesheet" href="itc-theme.css?v=138">
+  <link rel="stylesheet" href="itc-theme.css?v=142">
   <link rel="stylesheet" href="competition.css?v=5">
   <link rel="stylesheet" href="alerts.css?v=7">
   <link rel="stylesheet" href="auto-trades.css?v=1">
   <script>try{if(localStorage.getItem("itc_pass_hash"))document.documentElement.classList.add("itc-locked")}catch(e){}</script>
   <link rel="stylesheet" href="security.css?v=1">
-  <link rel="stylesheet" href="theme.css?v=12">
+  <link rel="stylesheet" href="theme.css?v=20">
 <link rel="preload" as="image" href="imperium-logo.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Playfair+Display:ital,wght@1,500&display=swap">
 <style id="itcSplashCss">
@@ -95,6 +95,9 @@ body.itc-account-authorized .dash-partner{display:block;width:min(560px,100%);ma
 .dash-partner p{margin:0 auto 14px;max-width:440px;color:#d9d3c4;font-size:13px;line-height:1.55}
 .dash-partner-btn{display:inline-flex;align-items:center;gap:8px;padding:10px 20px;border-radius:999px;color:#1a1304;font-size:13px;font-weight:800;text-decoration:none;background:linear-gradient(135deg,#ffe08a,#d9a93f)}
 .dash-partner small{display:block;margin:16px auto 0;max-width:420px;color:#8f8670;font-size:10.5px;line-height:1.5}
+body.itc-account-authorized .dash-greet,body.itc-account-authorized .dash-greet *{text-shadow:none!important}
+html[data-theme="light"] body.itc-account-authorized .dash-greet,html[data-theme="light"] body.itc-account-authorized #dashGreetText{color:#8c6408!important}
+html[data-theme="light"] .dash-caret{background:#8c6408}
 </style>
 </head>
 <body>
@@ -279,7 +282,7 @@ body.itc-account-authorized .dash-partner{display:block;width:min(560px,100%);ma
               <div class="dbot-run-head"><div class="dbot-run-tabs" role="tablist"><button class="active" data-run-tab="summary" role="tab">Summary</button><button data-run-tab="transactions" role="tab">Transactions</button><button data-run-tab="journal" role="tab">Journal</button></div></div>
               <div class="dbot-run-body" data-run-pane="summary">
                 <div class="dbot-hint" id="dbotHint">When you’re ready to trade, hit Run. You’ll be able to track your bot’s performance here.</div>
-                <div class="dbot-sumfoot"><button class="dbot-whats" id="dbotWhats" type="button" aria-expanded="false">What’s this?</button><p class="dbot-whats-text" id="dbotWhatsText" hidden>Summary tracks your stake, payout, wins and losses for the bot runs in this session. Reset clears it.</p><div class="dbot-stats">
+                <div class="dbot-sumfoot"><button class="dbot-whats" id="dbotWhats" type="button" aria-expanded="false">What’s this?</button><p class="dbot-whats-text" id="dbotWhatsText" hidden><b>Total stake:</b> all the money you put into trades in this session.<br><b>Total payout:</b> the money returned to you by the trades that won.<br><b>No. of runs:</b> how many trades the bot has placed.<br><b>Contracts lost:</b> how many of those trades lost.<br><b>Contracts won:</b> how many won.<br><b>Total profit/loss:</b> your payout minus your stake, so a minus means you are down.<br><b>Take profit and stop loss</b> are limits you set: the bot stops by itself when your total profit reaches the take profit, or your total loss reaches the stop loss.<br>Reset clears all of these numbers.</p><div class="dbot-stats">
                   <div><small>Total stake</small><strong><span id="sumStake">0.00</span> USD</strong></div>
                   <div><small>Total payout</small><strong>0.00 USD</strong></div>
                   <div><small>No. of runs</small><strong id="sumRuns">0</strong></div>
@@ -712,15 +715,15 @@ body.itc-account-authorized .dash-partner{display:block;width:min(560px,100%);ma
   <div class="picker-backdrop hidden" id="botPickerBackdrop"><div class="picker panel" role="dialog" aria-modal="true" aria-labelledby="botPickerTitle"><div class="picker-head"><h2 id="botPickerTitle">Choose a strategy</h2><button class="modal-close" id="botPickerClose" aria-label="Close">×</button></div><p class="muted-text">Choose a ready-made strategy to load onto the canvas, or start building with blocks.</p><div class="picker-list" id="botPickerList"></div><button type="button" class="button secondary picker-upload" id="pickerForge">🤖 Build a bot with the Forge</button></div></div>
   <div class="modal-backdrop hidden" id="modalBackdrop"><div class="modal panel" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><button class="modal-close" id="modalClose" aria-label="Close dialog">×</button><div class="eyebrow"><span class="eyebrow-line"></span> IMPERIUM TRADERS CLUB</div><h2 id="modalTitle">Workspace notice</h2><p id="modalBody">Trades placed here are real contracts on your selected Deriv account (Demo or Real).</p><button class="button primary" id="modalOk">Understood</button></div></div>
   <script src="config.js?v=9.13"></script>
-  <script src="market-live.js?v=117b"></script>
+  <script src="market-live.js?v=118b"></script>
   <script src="charts-live.js?v=8.9"></script>
   <script src="https://unpkg.com/blockly@12.3.1/blockly.min.js"></script>
   <script src="bots-data.js?v=125"></script>
-  <script src="app.js?v=136"></script>
+  <script src="app.js?v=138"></script>
   <script src="deriv-account.js?v=86"></script>
   <script src="account-display.js?v=7.9"></script>
   <script src="real-trading.js?v=9.46"></script>
-  <script src="bot-runner.js?v=135"></script>
+  <script src="bot-runner.js?v=136"></script>
   <script src="copy-trading.js?v=7.8"></script>
   <script src="competition.js?v=6"></script>
   <script src="market-hunter.js?v=9.68"></script>
@@ -729,7 +732,7 @@ body.itc-account-authorized .dash-partner{display:block;width:min(560px,100%);ma
   <script src="scan-radar.js?v=1"></script>
   <script src="circle-ai.js?v=9.65"></script>
   <script src="pro-ai-strategy.js?v=3"></script>
-  <script src="pro-ai.js?v=2.4"></script>
+  <script src="pro-ai.js?v=2.5"></script>
   <script src="auto-trades.js?v=5"></script>
   <script src="aria-knowledge.js?v=137"></script>
   <script src="aria-knowledge-2.js?v=3"></script>
@@ -742,7 +745,7 @@ body.itc-account-authorized .dash-partner{display:block;width:min(560px,100%);ma
   <script src="aria-clips.js?v=2"></script>
   <script src="aria.js?v=134"></script>
   <script src="ui-polish.js?v=2"></script>
-  <script src="install-app.js?v=136"></script>
+  <script src="install-app.js?v=138"></script>
   <script src="signal-alerts.js"></script>
   <script src="speedbot.js?v=9.10"></script>
   <script src="quick-strategy.js?v=9.23"></script>

@@ -114,6 +114,8 @@
     if (!T || !T.ready()) return { error: 'Log in with Deriv to run a bot.' };
     const base = SPECS[o.botId] || custom[o.botId]; if (base && base.locked) { o = { ...o, side: undefined, digit: undefined, prediction: undefined, predictionRange: undefined, recoveryPrediction: undefined, contract: undefined, override: undefined }; }
     // Even Odd Bot, Twin Strike and Differs Smart Cycle keep their own market type (and Differs Smart Cycle its random digit 0-9) on the first click; they only change when YOU change the contract type or the digit.
+    // Without a change from you, none of the side / digit / prediction / contract boxes or canvas values can alter these bots.
+    if (base && base.kindLock && !(o.override && (o.override.userKind || o.override.userDigit))) { o = { ...o, side: undefined, digit: undefined, prediction: undefined, predictionRange: undefined, recoveryPrediction: undefined, contract: undefined }; }
     if (base && base.kindLock && o.override && !o.override.userKind) { const ovr = o.override; o = { ...o, override: { sym: ovr.sym, kind: ovr.kind === base.contract ? ovr.kind : undefined, side: SIDE_KIND[ovr.side] === base.contract ? ovr.side : undefined, digit: ovr.userDigit ? ovr.digit : undefined } }; }
     const spec = base ? { ...base } : null;
     if (!spec) return { error: 'This bot is imported XML. It can be viewed but not executed. Use a library bot or build one with the AI bot maker.' };
