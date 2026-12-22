@@ -5,7 +5,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
   <meta name="theme-color" content="#050607">
-  <script>try{if(localStorage.getItem("itc_theme")==="light")document.documentElement.dataset.theme="light"}catch(e){}</script>
+  <script>try{var s=localStorage.getItem("itc_theme"),l=s==="light"||(s!=="dark"&&window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches);if(l)document.documentElement.dataset.theme="light"}catch(e){}</script>
   <meta name="description" content="Imperium Traders Club (ITC): market observation, bots, risk planning and signal alerts.">
   <link rel="icon" type="image/png" sizes="48x48" href="icons/itc-48.png">
   <link rel="shortcut icon" href="icons/itc-48.png">
@@ -32,7 +32,7 @@
   <link rel="stylesheet" href="auto-trades.css?v=1">
   <script>try{if(localStorage.getItem("itc_pass_hash"))document.documentElement.classList.add("itc-locked")}catch(e){}</script>
   <link rel="stylesheet" href="security.css?v=1">
-  <link rel="stylesheet" href="theme.css?v=20">
+  <link rel="stylesheet" href="theme.css?v=22">
 <link rel="preload" as="image" href="imperium-logo.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Playfair+Display:ital,wght@1,500&display=swap">
 <style id="itcSplashCss">
@@ -732,7 +732,7 @@ html[data-theme="light"] .dash-caret{background:#8c6408}
   <script src="scan-radar.js?v=1"></script>
   <script src="circle-ai.js?v=9.65"></script>
   <script src="pro-ai-strategy.js?v=3"></script>
-  <script src="pro-ai.js?v=2.5"></script>
+  <script src="pro-ai.js?v=2.7"></script>
   <script src="auto-trades.js?v=5"></script>
   <script src="aria-knowledge.js?v=137"></script>
   <script src="aria-knowledge-2.js?v=3"></script>
@@ -768,10 +768,10 @@ html[data-theme="light"] .dash-caret{background:#8c6408}
   <script src="deriv-trader.js"></script>
   <script src="settings-page.js"></script>
   <script src="security.js?v=1"></script>
-  <script src="theme.js?v=3"></script>
+  <script src="theme.js?v=4"></script>
   <script src="theme-colors.js?v=1"></script>
   <script src="live-feed.js?v=9.0"></script>
-  <script src="trader-ui.js?v=9.37"></script>
+  <script src="trader-ui.js?v=9.38"></script>
   <script src="tv-params.js?v=31"></script>
   <script src="scalper-brain.js?v=126"></script>
   <script src="sniper.js?v=127"></script>

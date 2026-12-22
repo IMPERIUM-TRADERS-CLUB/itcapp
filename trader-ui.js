@@ -241,16 +241,16 @@
     }
     return { cur, runs: runs.reverse().slice(0, 12) };
   }
-  function drawPlane(c, x, y, ang, t) {   // JetX-style fighter jet: silver body, red delta wings, afterburner and vapour trail
+  function drawPlane(c, x, y, ang, t, light) {   // JetX-style fighter jet: silver body, red delta wings, afterburner and vapour trail
     c.save(); c.translate(x, y); c.rotate(ang); c.scale(1.25, 1.25); c.translate(-25, 0);   // the nose (arrow head) sits exactly on the tip of the tick line
-    const fl = 9 + Math.sin(t / 45) * 4, tr = c.createLinearGradient(-22, 0, -95, 0); tr.addColorStop(0, 'rgba(255,255,255,.55)'); tr.addColorStop(1, 'rgba(255,255,255,0)');
+    const fl = 9 + Math.sin(t / 45) * 4, tr = c.createLinearGradient(-22, 0, -95, 0); const tc = light ? '90,100,120' : '255,255,255'; tr.addColorStop(0, 'rgba(' + tc + ',.5)'); tr.addColorStop(1, 'rgba(' + tc + ',0)');
     c.fillStyle = tr; c.beginPath(); c.moveTo(-20, -2.2); c.lineTo(-95, -5); c.lineTo(-95, 5); c.lineTo(-20, 2.2); c.closePath(); c.fill();   // vapour trail
     c.fillStyle = 'rgba(255,150,40,.95)'; c.beginPath(); c.moveTo(-19, -2.4); c.lineTo(-19 - fl * 1.3, 0); c.lineTo(-19, 2.4); c.closePath(); c.fill();   // afterburner
     c.fillStyle = '#9fd4ff'; c.beginPath(); c.moveTo(-19, -1.2); c.lineTo(-19 - fl * 0.7, 0); c.lineTo(-19, 1.2); c.closePath(); c.fill();
     c.shadowColor = 'rgba(255,59,92,.8)'; c.shadowBlur = 10;
     c.fillStyle = '#a3142d'; c.beginPath(); c.moveTo(4, -2); c.lineTo(-10, -10); c.lineTo(-14, -10); c.lineTo(-9, -2); c.closePath(); c.fill();   // far wing
     c.fillStyle = '#c9182f'; c.beginPath(); c.moveTo(-11, -3); c.lineTo(-18, -12); c.lineTo(-21, -12); c.lineTo(-19, -3); c.closePath(); c.fill();   // tail fin
-    c.fillStyle = '#e8edf3'; c.beginPath(); c.moveTo(25, 0); c.quadraticCurveTo(14, -4.5, -14, -3.6); c.lineTo(-20, -2.4); c.lineTo(-20, 2.4); c.lineTo(-14, 3.6); c.quadraticCurveTo(14, 4.5, 25, 0); c.closePath(); c.fill();   // fuselage
+    c.fillStyle = '#e8edf3'; c.beginPath(); c.moveTo(25, 0); c.quadraticCurveTo(14, -4.5, -14, -3.6); c.lineTo(-20, -2.4); c.lineTo(-20, 2.4); c.lineTo(-14, 3.6); c.quadraticCurveTo(14, 4.5, 25, 0); c.closePath(); c.fill(); if (light) { c.shadowBlur = 0; c.strokeStyle = 'rgba(30,40,60,.7)'; c.lineWidth = 0.9; c.stroke(); }   // fuselage (with a thin outline on the white theme)
     c.shadowBlur = 0; c.fillStyle = '#e5233d'; c.fillRect(-12, -0.7, 20, 1.4);   // stripe
     c.fillStyle = '#ff3b5c'; c.beginPath(); c.moveTo(6, 2); c.lineTo(-15, 14); c.lineTo(-19, 14); c.lineTo(-13, 2); c.closePath(); c.fill();   // near wing
     c.fillStyle = '#2a8cff'; c.beginPath(); c.ellipse(10, -1.6, 5, 2, 0, 0, Math.PI * 2); c.fill();   // cockpit
@@ -340,7 +340,7 @@
       const now = performance.now(), dt = Math.min(64, now - (PL.t || now)); PL.t = now, k = 1 - Math.pow(0.001, dt / 1000);
       PL.x = PL.tx; PL.y = PL.ty; if (!Number.isFinite(PL.a)) PL.a = 0; PL.a += (PL.ta - PL.a) * k;   // the jet sits exactly on the tip of the tick line
       const boom = now - PL.boomAt, hit = boom < 1400;
-      if (Number.isFinite(PL.x) && Number.isFinite(PL.y) && s.length > 2) drawPlane(ctx, PL.x, PL.y, PL.a, now);
+      if (Number.isFinite(PL.x) && Number.isFinite(PL.y) && s.length > 2) { const light = document.documentElement.dataset.theme === 'light'; ctx.save(); if (light) ctx.filter = 'invert(1) hue-rotate(180deg)'; drawPlane(ctx, PL.x, PL.y, PL.a, now, light); ctx.restore(); }   // on the white theme the page flips the chart's colours, so the jet is flipped once more to keep its real colours
       if (hit) {   // the plane flew out of the barrier: burst + label
         const q = boom / 1400, r = 10 + q * 34; ctx.save(); ctx.globalAlpha = 1 - q; ctx.strokeStyle = '#ffb02e'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(PL.boomX, PL.boomY, r, 0, 7); ctx.stroke();
         ctx.strokeStyle = '#ff2d2d'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(PL.boomX, PL.boomY, r * 0.6, 0, 7); ctx.stroke(); ctx.restore();
@@ -422,7 +422,18 @@
 
   // ---- shared: risk disclaimer + lifecycle ----
   const RISK = 'Trading derivatives involves a high level of risk and you can lose your whole stake. Synthetic indices are random and past patterns do not predict the next result. Trades placed here use your selected Deriv account (demo or real) and need your confirmation.';
-  document.querySelectorAll('[data-risk]').forEach(b => b.addEventListener('click', () => toast(RISK)));
+  function showRisk() {   // the caution button opens a proper pop-up (a short toast was easy to miss)
+    let m = document.getElementById('itcRiskModal');
+    if (!m) {
+      m = document.createElement('div'); m.id = 'itcRiskModal';
+      m.style.cssText = 'position:fixed;inset:0;z-index:9500;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.6)';
+      m.innerHTML = '<div role="dialog" aria-modal="true" aria-label="Risk disclaimer" style="max-width:420px;width:100%;background:#14181c;color:#e8e8e8;border:1px solid #6a5a2a;border-radius:16px;padding:20px 18px"><h3 style="margin:0 0 10px;font-size:17px;color:#f5d58c">⚠ Risk disclaimer</h3><p id="itcRiskText" style="margin:0;font-size:14px;line-height:1.55"></p><button type="button" id="itcRiskOk" style="margin-top:16px;width:100%;padding:12px;border:0;border-radius:10px;background:linear-gradient(135deg,#ffe08a,#d9a93f);color:#1a1304;font-weight:800;font-size:14px;font-family:inherit;cursor:pointer">I understand</button></div>';
+      document.body.appendChild(m);
+      m.addEventListener('click', e => { if (e.target === m || e.target.id === 'itcRiskOk') m.style.display = 'none'; });
+    }
+    m.querySelector('#itcRiskText').textContent = RISK; m.style.display = 'flex';
+  }
+  document.querySelectorAll('[data-risk]').forEach(b => b.addEventListener('click', showRisk));
   // Fit each page to the visible screen so nothing needs scrolling.
   function fit() {
     const p = active(); if (!p) return;
