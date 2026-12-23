@@ -40,7 +40,7 @@
     + '<div id="proCntRow" hidden><label for="proCntN">Trades to place</label><input id="proCntN" class="regular-input" type="number" min="1" max="100" step="1" inputmode="numeric"></div>'
     + '<div hidden><input id="proMult" type="number"></div>'
         + '<div class="circle-ai-inline-toggle"><div><strong>Martingale</strong><small>Recovery after a loss: Even / Odd patterns (EOO, OEE, OOO, EEE, OEOE) picked from the last 15 ticks, stake ×2</small></div><label class="switch"><input id="proMart" type="checkbox"><span></span></label></div>'
-        + '<div class="circle-ai-inline-toggle"><div><strong>Recover on the same trade</strong><small>On: after a loss it stays on Over 2 / Under 7 (wins about 7 in 10) and sets the next stake to win the loss back. Off: the Even / Odd patterns above.</small></div><label class="switch"><input id="proRecSame" type="checkbox"><span></span></label></div>'
+        + '<div class="circle-ai-inline-toggle"><div><strong>Recover on the same trade</strong><small>On: after a loss it stays on Over 2 / Under 7 and doubles the stake (×2). One win may not recover all earlier losses. Off: the Even / Odd patterns above.</small></div><label class="switch"><input id="proRecSame" type="checkbox"><span></span></label></div>'
     + '<div class="circle-ai-section-label">02 / SCAN & RUN</div>'
     + '<div class="pro-runs" style="grid-template-columns:1fr"><button type="button" id="proScan">Scan &amp; Run</button></div>'
     + '<button type="button" id="proAIStop" style="display:none">■ Stop</button>'
@@ -83,7 +83,8 @@
     const pref = R.marketPref ? R.marketPref() : '1s-first', out = [];
     for (const mk of md.getMarkets(1000)) {
       if (S.cool.get(mk.name) > Date.now()) continue;   // Jump indices are scanned like the others
-      const one = Boolean(R.is1s(mk.name) || /^Jump \d+ Index$/.test(mk.name || ''));   // Jump indices tick every second, like the 1s volatilities if (pref === '1s-only' && !one) continue;
+      const one = Boolean(R.is1s(mk.name) || /^Jump \d+ Index$/.test(mk.name || ''));   // Jump indices tick every second, like the 1s volatilities
+      if (pref === '1s-only' && !one) continue;
       const digits = (mk.ticks || []).slice(-1000).map(t => t.digit).filter(d => Number.isInteger(d) && d >= 0 && d <= 9); if (digits.length < 300) continue;
       out.push({ mk, one, digits, pref, R });
     }
@@ -140,7 +141,7 @@
     { const lk = window.ITC_LOCK && window.ITC_LOCK.acquire('Pro AI'); if (lk && !lk.ok) { status(lk.by + ' is running. Stop it first: only one bot can trade at a time.', 'err'); return; } }
     store.set('itc_pro_stake', base); store.set('itc_pro_tp', tp); store.set('itc_pro_sl', sl); store.set('itc_pro_mart', mart); store.set('itc_pro_recsame', recSame); store.set('itc_pro_cnt_on', cntOn); store.set('itc_pro_cnt', limit);
     const r = { stop: false }; S.run = r; Object.assign(S, { net: 0, wins: 0, losses: 0 }); paint(); lockUi(true);
-    let stake = base, inRec = false, recPat = null, recStep = 0, mk = null, seen = 0, errors = 0, count = 0, lossRun = 0, recNote = '', recLoss = 0, payRatio = 0.35;
+    let stake = base, inRec = false, recPat = null, recStep = 0, mk = null, seen = 0, errors = 0, count = 0, lossRun = 0, recNote = '', recLoss = 0;
     // Changing market in recovery is the LAST option: only when recovery here looks hard (low confidence, or a long losing run) and another market is 75%+ sure to recover.
     const trySwitch = force => {
       const remaining = R2(sl + S.net), cur = PS.recoveryConfidence(digitsOf(mk.symbol), stake, remaining, mult);
@@ -172,15 +173,15 @@
       }
       else {   // normal trade: Over 2 stays Over 2, Under 7 stays Under 7
         const setup = SETUP[mk.key];
-        params.contract_type = setup.ct; params.barrier = setup.barrier; label = setup.label + ' on ' + mk.market + (recSameNow ? ' (recovery: winning back ' + recLoss.toFixed(2) + ')' : '');
+        params.contract_type = setup.ct; params.barrier = setup.barrier; label = setup.label + ' on ' + mk.market + (recSameNow ? ' (recovery: lost so far ' + recLoss.toFixed(2) + ')' : '');
         // Entry rule: Over N only starts on a digit ABOVE N, Under N only starts on a digit BELOW N (so Over 2 never starts on 0, 1 or 2; Under 7 never starts on 7, 8 or 9).
-        if (!recSameNow && setup.ct === 'DIGITOVER' && d <= setup.barrier) { status('Waiting for a digit above ' + setup.barrier + ' to start (last digit ' + d + ') · ' + setup.label + ' on ' + mk.market, ''); continue; }
-        if (!recSameNow && setup.ct === 'DIGITUNDER' && d >= setup.barrier) { status('Waiting for a digit below ' + setup.barrier + ' to start (last digit ' + d + ') · ' + setup.label + ' on ' + mk.market, ''); continue; }
+        if (setup.ct === 'DIGITOVER' && d <= setup.barrier) { status('Waiting for a digit above ' + setup.barrier + ' to start (last digit ' + d + ') · ' + setup.label + ' on ' + mk.market, ''); continue; }
+        if (setup.ct === 'DIGITUNDER' && d >= setup.barrier) { status('Waiting for a digit below ' + setup.barrier + ' to start (last digit ' + d + ') · ' + setup.label + ' on ' + mk.market, ''); continue; }
       }
       const n = 1;   // one contract at a time
       const s = Math.floor(stake * 100) / 100;   // full martingale stake, never shrunk to fit the stop loss
       if (s < 0.35) { finish('Stop loss reached. Net ' + S.net.toFixed(2), 'loss'); return; }
-      if (!rec && !recSameNow) {   // one last look at the newest tick: never start Over N on a digit of N or below, or Under N on a digit of N or above
+      if (!rec) {   // one last look at the newest tick: never start Over N on a digit of N or below, or Under N on a digit of N or above
         const f = latest(mk.symbol), sp = SETUP[mk.key];
         if (f && sp && ((sp.ct === 'DIGITOVER' && f.digit <= sp.barrier) || (sp.ct === 'DIGITUNDER' && f.digit >= sp.barrier))) { seen = f.epoch; continue; }
       }
@@ -200,8 +201,8 @@
       const res = await Promise.all(placed.map(c => Promise.race([c.settled, sleep(15000).then(() => ({ profit: 0, timeout: true }))])));
       if (r.stop) return;
       const profit = R2(res.reduce((a, x) => a + (Number(x.profit) || 0), 0)); S.net = R2(S.net + profit);
-      count++; { const pl = placed[0]; if (pl && pl.payout > 0 && pl.price > 0 && pl.payout > pl.price) payRatio = (pl.payout - pl.price) / pl.price; }   // what one unit of stake wins on this contract
-      if (profit > 0) { S.wins++; stake = base; inRec = false; recPat = null; recStep = 0; lossRun = 0; recLoss = 0; } else if (profit < 0) { S.losses++; lossRun++; recLoss = R2(recLoss + Math.abs(profit)); if (mart) { stake = recSame ? R2(recLoss / payRatio + base) : R2(stake * mult); if (rec) recStep++; inRec = true; } }   // same-trade recovery: the next stake wins back everything lost in this run plus one normal win
+      count++;
+      if (profit > 0) { S.wins++; stake = base; inRec = false; recPat = null; recStep = 0; lossRun = 0; recLoss = 0; } else if (profit < 0) { S.losses++; lossRun++; recLoss = R2(recLoss + Math.abs(profit)); if (mart) { stake = R2(stake * mult); if (rec) recStep++; inRec = true; } }   // every recovery doubles the stake
       paint(); seen = 0;   // next trade straight away
       if (S.net >= tp) { finish('Take profit reached. Net +' + S.net.toFixed(2), 'win'); return; }
       if (S.net <= -sl) { finish('Stop loss reached. Net ' + S.net.toFixed(2), 'loss'); return; }

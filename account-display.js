@@ -29,6 +29,7 @@
   async function render() {
     if (!balanceValue || !note) return;
     widget?.classList.toggle('real-mode', state.mode === 'real');
+    const modeName = $('headerModeName'); if (modeName) modeName.textContent = state.mode === 'real' ? 'Real' : 'Demo';
     const badge = $('headerModeBadge');
     if (badge) {
       const real = state.mode === 'real';
@@ -172,4 +173,13 @@
   });
   // Header Login is wired only by deriv-account.js to prevent duplicate OAuth redirects.
   render();
+  // Large balances shrink to fit their space, so they never run into the buttons beside them.
+  function fitBalance() {
+    if (!balanceValue) return;
+    balanceValue.style.removeProperty('font-size');
+    let size = 15;
+    while (balanceValue.scrollWidth > balanceValue.clientWidth && size > 9) balanceValue.style.setProperty('font-size', (size -= 0.5) + 'px', 'important');
+  }
+  if (balanceValue) new MutationObserver(fitBalance).observe(balanceValue, { childList: true, characterData: true, subtree: true });
+  if (window.ResizeObserver && balanceValue) new ResizeObserver(() => requestAnimationFrame(fitBalance)).observe(widget);
 })();

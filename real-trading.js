@@ -130,6 +130,7 @@
     let resolveSettled, finished = false;
     const settled = new Promise(rs => { resolveSettled = rs; });
     const onMsg = m => {
+      if (finished) return true;   // report each result once, so counts never double and the feed is released
       const c = m.proposal_open_contract; if (c) pickSpots(c); if (c && p.onUpdate) { try { p.onUpdate(c); } catch (_) {} }
       if (!c || !(c.is_sold || c.is_expired || c.status === 'won' || c.status === 'lost')) return false;
       const out = { ...info, sell: Number(c.sell_price) || 0, profit: Number(c.profit), won: Number(c.profit) > 0, entryTick: has(spots.entry) ? spots.entry : undefined, exitTick: has(spots.exit) ? spots.exit : undefined };

@@ -52,12 +52,7 @@
   const RED = '#ff444f', TEAL = '#1aa6b7', BARC = '#85acb0';
   const cs = d => '<svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true">' + d + '</svg>';
   const CT = {
-    DIGITOVER: cs('<path d="M6 28L22 11" stroke="' + RED + '" stroke-width="3.6" stroke-linecap="round"/><path d="M13 4h14v14z" fill="' + RED + '"/><rect x="3" y="21.5" width="26" height="3.6" rx="1" fill="' + BARC + '"/>'),
-    DIGITUNDER: cs('<path d="M6 4L22 21" stroke="' + RED + '" stroke-width="3.6" stroke-linecap="round"/><path d="M13 28h14V14z" fill="' + RED + '"/><rect x="3" y="6.9" width="26" height="3.6" rx="1" fill="' + BARC + '"/>'),
-    DIGITEVEN: cs('<circle cx="10" cy="10" r="4.4" fill="' + TEAL + '"/><circle cx="22" cy="10" r="4.4" fill="' + TEAL + '"/><circle cx="10" cy="22" r="4.4" fill="' + TEAL + '"/><circle cx="22" cy="22" r="4.4" fill="' + TEAL + '"/>'),
-    DIGITODD: cs('<circle cx="8" cy="24" r="4.4" fill="' + RED + '"/><circle cx="16" cy="16" r="4.4" fill="' + RED + '"/><circle cx="24" cy="8" r="4.4" fill="' + RED + '"/>'),
-    DIGITMATCH: cs('<rect x="4" y="9" width="24" height="4" rx="1.5" fill="' + TEAL + '"/><rect x="4" y="19" width="24" height="4" rx="1.5" fill="' + TEAL + '"/>'),
-    DIGITDIFF: cs('<rect x="4" y="9" width="24" height="4" rx="1.5" fill="' + TEAL + '"/><rect x="4" y="19" width="24" height="4" rx="1.5" fill="' + TEAL + '"/><path d="M24 4L8 28" stroke="' + RED + '" stroke-width="3.4" stroke-linecap="round"/>')
+    // (old hand-drawn symbols removed: every symbol now comes from the traced Deriv picture in trade-icons.js)
   };
   const mkNum = s => { s = String(s || ''); let m;
     if ((m = s.match(/^R_(\d+)$/))) return m[1]; if ((m = s.match(/^1HZ(\d+)V$/))) return m[1]; if ((m = s.match(/^JD(\d+)$/))) return 'J' + m[1];

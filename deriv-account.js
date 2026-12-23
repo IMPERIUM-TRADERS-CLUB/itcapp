@@ -462,7 +462,7 @@
     demo.balance = amount; publishBalance(amount, currency, demo.id, 'demo');
   }
   window.ITC_DERIV_ACCOUNT = {
-    notice: showLoginError, request: tradeRequest, subscribe, ensureOpen, switchTo, otpUrl, resetDemo,
+    notice: showLoginError, request: tradeRequest, subscribe, ensureOpen, reconnect: async () => { const t = getAccessToken(); if (t) await connectWithOAuth(t); }, switchTo, otpUrl, resetDemo,
     connect,
     disconnect,
     beginOAuth,

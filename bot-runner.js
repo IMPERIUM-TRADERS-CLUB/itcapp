@@ -141,6 +141,7 @@
     const log = (m, s) => o.log && o.log(m, s || 'LIVE');
     const finish = why => {
       if (st.stopped) return; st.stopped = true; run = null; window.removeEventListener('itc:trade-halt', st.haltFn); if (window.ITC_LOCK) window.ITC_LOCK.release('Bot Runner');
+      clearInterval(st.watch); window.removeEventListener('itc:trade-wait', st.waitFn);
       if (st.subId) try { A.request({ forget: st.subId }); } catch (_) {}
       log(why + ' · ' + st.n + ' runs · P/L ' + st.profit.toFixed(2), 'STOPPED'); o.done && o.done(why);
       const kind = /^Take profit/.test(why) ? 'win' : /^Stop loss/.test(why) ? 'loss' : (/^Consecutive losses/.test(why) ? 'loss' : '');
@@ -175,7 +176,7 @@
     async function onTick(msg) {
       if (st.stopped) return true;
       const t = msg.tick; if (!t) return false;
-      st.subId = st.subId || (msg.subscription && msg.subscription.id); st.ticks = (st.ticks || 0) + 1;
+      st.subId = st.subId || (msg.subscription && msg.subscription.id); st.ticks = (st.ticks || 0) + 1; st.lastTick = Date.now(); st.retries = 0;
       st.digits.push(Number(Number(t.quote).toFixed(t.pip_size).slice(-1))); st.digits = st.digits.slice(-20);
       return attempt();
     }
@@ -186,13 +187,15 @@
       // Fast: the next trade goes in the moment the last one has settled (no waiting for another tick). Slow: one tick is let pass first.
       // (Only SpeedBot and the Bulk Trader bot place several trades at once.)
       if (st.busy) return false;
+      // One buy per price tick at most; wait while the connection is coming back, or for a few seconds after Deriv says "rate limit".
+      if (st.lastBuyTick === st.ticks || Date.now() < (st.holdUntil || 0) || !T.ready()) return false;
       if (st.slowSkip > 0 && (st.spec.echo || (window.ITC_SPEED && window.ITC_SPEED() === 'slow'))) { st.slowSkip--; return false; }
       const sp = st.spec, e = st.recovering ? (sp.recoveryEntry || null) : (sp.entry || null);
       if (e && e.kind === 'digit' && !st.recovering && !e.each) {
         // Entry digit is a one-time trigger: the moment it appears the bot starts trading and keeps trading.
         if (!st.entered) { if (st.digits[st.digits.length - 1] !== e.digit) return false; st.entered = true; log('Entry digit ' + e.digit + ' appeared. Trading now.', 'LIVE'); }
       } else if (!entryOk(e, st.digits)) return false;
-      st.busy = true; st.open = (st.open || 0) + 1;
+      st.busy = true; st.open = (st.open || 0) + 1; st.lastBuyTick = st.ticks;
       const { side, barrier } = pick();
       try {
         // Only Ups / Only Downs: both contracts (5 ticks) are bought together right after a tick; the round ends when both have finished.
@@ -230,11 +233,31 @@
     window.addEventListener('itc:trade-halt', st.haltFn);
     { const chk = T.accountCheck && T.accountCheck(); if (chk && !chk.ok) { window.removeEventListener('itc:trade-halt', st.haltFn); if (window.ITC_LOCK) window.ITC_LOCK.release('Bot Runner'); return { error: chk.message }; } }
     run = { stop: () => finish('Stopped by you'), paused: () => Boolean(st.paused), togglePause: () => { st.paused = !st.paused; log(st.paused ? 'Paused \u00B7 no new trades until you resume' : 'Resumed \u00B7 trading again', 'LIVE'); return st.paused; } };
-    try {
+    // The price feed is tied to one Deriv connection. If that connection drops or goes silent, ask for the feed again (it used to stay "Bot running" with no trades).
+    const listen = () => {
+      const gen = st.gen = (st.gen || 0) + 1; st.subId = null;
       A.subscribe({ ticks: sym, subscribe: 1 }, m => {
+        if (gen !== st.gen) return true;
+        if (m && m.error && gen > 1) { log('Price feed not back yet: ' + (m.error.message || 'error'), 'ERROR'); return true; }
         if (m && m.error) { log('Deriv refused the tick feed for ' + sym + ': ' + (m.error.message || 'error'), 'ERROR'); try { window.ITC_APP && window.ITC_APP.showToast && window.ITC_APP.showToast('No price feed for ' + mname(sym) + ': ' + (m.error.message || 'error')); } catch (_) {} finish('Stopped: no price feed'); return true; }
         onTick(m); return st.stopped;
       });
+    };
+    const revive = async () => {
+      if (st.stopped || st.paused || st.busy || st.reviving || Date.now() - st.lastTick < 6000) return;
+      st.reviving = true; st.retries = (st.retries || 0) + 1; st.lastTick = Date.now();
+      try {
+        if (st.retries > 10) { finish('Stopped: no prices from Deriv. Check your connection, then press Run again'); return; }
+        log('No new price for 6 seconds. Reconnecting the price feed\u2026', 'LIVE');
+        const old = st.subId; if (old) A.request({ forget: old }).catch(() => {});
+        if (st.retries > 2 && A.reconnect) await A.reconnect(); else if (A.ensureOpen) await A.ensureOpen();
+        if (!st.stopped) listen();
+      } catch (_) { /* offline: the next check tries again */ } finally { st.reviving = false; }
+    };
+    try {
+      st.lastTick = Date.now(); listen(); st.watch = setInterval(revive, 2000);
+      st.waitFn = e => { if (/rate limit/i.test((e.detail && e.detail.message) || '')) st.holdUntil = Date.now() + 5000; };
+      window.addEventListener('itc:trade-wait', st.waitFn);
       setTimeout(() => { if (!st.stopped && !st.ticks) log('Waiting for prices on ' + mname(sym) + ' (' + sym + '). No tick has arrived yet. If this stays, check your connection or pick another market.', 'ERROR'); }, 8000);
     }
     catch (e) { run = null; if (window.ITC_LOCK) window.ITC_LOCK.release('Bot Runner'); return { error: e.message || String(e) }; }
