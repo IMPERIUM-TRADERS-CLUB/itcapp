@@ -9,6 +9,19 @@
   const save = p => { try { localStorage.setItem(KEY, JSON.stringify(p)); return true; } catch (_) { return false; } };
   const cleanNick = s => String(s || '').replace(/\s+/g, '').slice(0, 15);
 
+  // White theme flips the page. A photo must end up flipped an even number of times, whatever wraps it, or it shows as a negative.
+  function fixPhotos() {
+    document.querySelectorAll('.pf-preview, .avatar, .top-avatar').forEach(el => {
+      let flips = 0;
+      for (let a = el.parentElement; a; a = a.parentElement) flips += (getComputedStyle(a).filter.match(/invert\(1\)/g) || []).length;
+      const want = !el.style.backgroundImage ? '' : flips % 2 ? 'invert(1) hue-rotate(180deg)' : 'none';
+      if ((el.dataset.flip || '') === want) return;
+      el.dataset.flip = want;
+      if (want) el.style.setProperty('filter', want, 'important'); else el.style.removeProperty('filter');
+    });
+  }
+  setInterval(fixPhotos, 400);
+
   function paint() {
     const p = load();
     avatars().forEach(a => {
@@ -57,7 +70,7 @@
     document.body.appendChild(back);
     const $ = id => back.querySelector('#' + id), nick = $('pfNick'), err = $('pfErr'), prev = $('pfPreview');
     nick.value = cur.nick || '';
-    const drawPrev = () => { if (photo) { prev.style.backgroundImage = 'url("' + photo + '")'; prev.textContent = ''; } else { prev.style.backgroundImage = ''; prev.textContent = 'IT'; } };
+    const drawPrev = () => { if (photo) { prev.style.backgroundImage = 'url("' + photo + '")'; prev.textContent = ''; } else { prev.style.backgroundImage = ''; prev.textContent = 'IT'; } fixPhotos(); };
     drawPrev();
     nick.addEventListener('input', () => { const v = cleanNick(nick.value); if (v !== nick.value) nick.value = v; });
     const onFile = async e => {

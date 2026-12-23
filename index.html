@@ -32,8 +32,8 @@
   <link rel="stylesheet" href="auto-trades.css?v=1">
   <script>try{if(localStorage.getItem("itc_pass_hash"))document.documentElement.classList.add("itc-locked")}catch(e){}</script>
   <link rel="stylesheet" href="security.css?v=1">
-  <link rel="stylesheet" href="theme.css?v=23">
-  <link rel="stylesheet" href="topbar.css?v=1">
+  <link rel="stylesheet" href="theme.css?v=235">
+  <link rel="stylesheet" href="topbar.css?v=235">
 <link rel="preload" as="image" href="imperium-logo.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Playfair+Display:ital,wght@1,500&display=swap">
 <style id="itcSplashCss">
@@ -185,9 +185,10 @@ html[data-theme="light"] .dash-caret{background:#8c6408}
             <div class="account-balance-top"><button type="button" class="mode-badge" id="headerModeBadge" aria-label="Demo account. Tap to switch to Real" title="Switch Demo / Real">D</button><span class="balance-caption">BALANCE</span><strong id="headerBalanceValue">$0.00</strong>
               <label class="sr-only" for="headerAccountMode">Account mode</label><select id="headerAccountMode" aria-label="Switch between demo and real account" title="Switch account mode"><option value="demo">Demo</option><option value="real">Real</option></select>
             </div>
-            <div class="balance-foot"><button type="button" class="balance-mode-arrow" id="headerModeToggle" aria-label="Switch account mode" title="Switch Demo / Real"><span id="headerModeName">Demo</span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><button type="button" class="balance-reset" id="headerResetDemo" hidden aria-label="Reset demo balance" title="Reset demo balance to 10,000"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg></button></div>
+            <div class="balance-foot"><span id="headerModeName">Demo</span><button type="button" class="balance-reset" id="headerResetDemo" hidden aria-label="Reset demo balance" title="Reset demo balance to 10,000"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg></button></div>
             <small id="headerBalanceNote">Log in to see your Deriv balance</small>
           </div>
+          <button type="button" class="balance-mode-arrow authenticated-only" id="headerModeToggle" aria-label="Switch account mode" title="Switch Demo / Real"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
           <span class="demo-pill market-status-pill" id="marketConnectionPill"><span class="status-dot" id="marketConnectionDot"></span> CONNECTING MARKET</span>
           <button class="icon-button" id="helpButton" title="Help" aria-label="Help">?</button>
           <div class="top-avatar">IT</div>
@@ -755,7 +756,7 @@ html[data-theme="light"] .dash-caret{background:#8c6408}
   <script src="voice.js?v=11"></script>
   <script src="alerts.js?v=6"></script>
   <script src="social-links.js?v=4"></script>
-  <script src="profile.js?v=5"></script>
+  <script src="profile.js?v=235"></script>
   <script src="dashboard-home.js?v=4"></script>
   <script src="itc-quick-plans.js?v=2"></script>
   <script src="canvas-spec.js?v=9.30"></script>
@@ -770,7 +771,7 @@ html[data-theme="light"] .dash-caret{background:#8c6408}
   <script src="settings-page.js"></script>
   <script src="security.js?v=1"></script>
   <script src="theme.js?v=4"></script>
-  <script src="theme-colors.js?v=1"></script>
+  <script src="theme-colors.js?v=235"></script>
   <script src="live-feed.js?v=9.0"></script>
   <script src="trader-ui.js?v=9.38"></script>
   <script src="tv-params.js?v=31"></script>
