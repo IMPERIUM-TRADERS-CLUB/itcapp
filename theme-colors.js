@@ -21,7 +21,7 @@
     return null;
   }
   function collect(el, inKeep, out) {   // reads only; the changes are applied afterwards so the page is not recalculated again and again
-    if (el.nodeType !== 1 || SKIP.has(el.tagName)) return;
+    if (el.nodeType !== 1 || SKIP.has(el.tagName) || el.matches('.pf-preview, .avatar, .top-avatar')) return;
     const cs = getComputedStyle(el); let child = inKeep || cs.filter !== 'none';
     if (!child) {
       let d = decide(el, cs);

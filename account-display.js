@@ -88,6 +88,9 @@
     const m = document.createElement('div'); m.id = 'acctMenu'; m.className = 'acct-menu'; m.setAttribute('role', 'menu');
     m.innerHTML = rows.map(r => { const acc = r[2], sub = acc && acc.id ? acc.id : (r[0] === 'real' && !authorized ? 'Log in to connect' : (r[0] === 'real' ? 'No real account' : '')), bal = money(acc, r[3]);
       return '<button type="button" role="menuitemradio" aria-checked="' + (cur === r[0]) + '" data-mode="' + r[0] + '" class="' + (cur === r[0] ? 'on' : '') + (r[0] === 'real' ? ' real' : '') + '"><span class="am-dot"></span><span class="am-t"><b>' + r[1] + '</b><small>' + sub + '</small></span><span class="am-b">' + bal + '</span></button>'; }).join('');
+    const reset = document.getElementById('headerResetDemo');   // demo reset lives in this menu, so the balance box stays small
+    if (reset && !reset.hidden) m.insertAdjacentHTML('beforeend', '<button type="button" role="menuitem" data-reset="1"><span class="am-dot"></span><span class="am-t"><b>Reset demo balance</b><small>Back to 10,000</small></span></button>');
+    m.addEventListener('click', e => { if (e.target.closest('[data-reset]')) { closeAcctMenu(); reset.click(); } });
     document.body.appendChild(m);
     const r = (widget || modeToggle).getBoundingClientRect(), w = Math.min(260, window.innerWidth - 16);
     m.style.width = w + 'px'; m.style.top = Math.round(r.bottom + 6) + 'px'; m.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, r.right - w)) + 'px';

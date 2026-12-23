@@ -33,7 +33,6 @@
   <script>try{if(localStorage.getItem("itc_pass_hash"))document.documentElement.classList.add("itc-locked")}catch(e){}</script>
   <link rel="stylesheet" href="security.css?v=1">
   <link rel="stylesheet" href="theme.css?v=235">
-  <link rel="stylesheet" href="topbar.css?v=235">
 <link rel="preload" as="image" href="imperium-logo.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Playfair+Display:ital,wght@1,500&display=swap">
 <style id="itcSplashCss">
@@ -99,6 +98,25 @@ body.itc-account-authorized .dash-partner{display:block;width:min(560px,100%);ma
 body.itc-account-authorized .dash-greet,body.itc-account-authorized .dash-greet *{text-shadow:none!important}
 html[data-theme="light"] body.itc-account-authorized .dash-greet,html[data-theme="light"] body.itc-account-authorized #dashGreetText{color:#8c6408!important}
 html[data-theme="light"] .dash-caret{background:#8c6408}
+</style>
+<style id="itcTopbar">
+/* Kept inside index.html so it can never be missing from an upload or served from an old cache. */
+html body.itc-account-authorized .topbar .deposit-button,html body.itc-account-authorized .topbar .header-currency-control{height:32px!important;min-height:32px!important;box-sizing:border-box}
+html body.itc-account-authorized .topbar .account-balance-widget.account-balance-widget{display:flex!important}
+html body .topbar .account-balance-widget.account-balance-widget{flex-direction:row!important;flex-wrap:nowrap!important;align-items:center!important;gap:6px!important;box-sizing:border-box;height:32px!important;min-height:0!important;width:auto!important;min-width:0!important;flex:0 1 auto!important;margin:0!important;padding:0 9px 0 4px!important;border-radius:9px!important;overflow:hidden}
+html body .topbar .account-balance-widget.account-balance-widget .account-balance-top{display:contents!important}
+html body .topbar .account-balance-widget.account-balance-widget .balance-foot,html body .topbar .account-balance-widget.account-balance-widget .balance-caption,html body .topbar .account-balance-widget.account-balance-widget select,html body .topbar .account-balance-widget.account-balance-widget small#headerBalanceNote{display:none!important}
+html body .topbar .account-balance-widget.account-balance-widget .mode-badge{width:22px!important;height:22px!important;min-width:22px!important;flex:0 0 22px!important;margin:0!important;font-size:11px!important}
+html body .topbar .account-balance-widget.account-balance-widget strong#headerBalanceValue{margin:0!important;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px!important;line-height:30px!important;font-variant-numeric:tabular-nums}
+html body .topbar button.balance-mode-arrow.balance-mode-arrow{order:4;display:none!important}
+html body.itc-account-authorized .topbar button.balance-mode-arrow.balance-mode-arrow{display:grid!important;place-items:center;flex:0 0 24px!important;width:24px!important;height:32px!important;min-width:24px!important;margin:0 0 0 -3px!important;padding:0!important;border:0!important;background:transparent!important;color:#e9c66a}
+html body.itc-account-authorized .topbar button.balance-mode-arrow svg{width:20px;height:20px}
+html body.itc-account-authorized .topbar button.balance-mode-arrow.open svg{transform:rotate(180deg)}
+@media(max-width:600px){ html body.itc-account-authorized .topbar .header-currency-control>span{display:none} html body.itc-account-authorized .topbar .deposit-button{padding:0 9px!important} }
+@media(max-width:340px){ html body .topbar .account-balance-widget.account-balance-widget .mode-badge{display:none!important} html body .topbar .account-balance-widget.account-balance-widget{padding:0 6px!important} }
+/* White theme, Risk Calculator: dark source colours, which the page flip turns light with dark text. */
+html[data-theme="light"] body .rc-pad button,html[data-theme="light"] body .rc-mult button,html[data-theme="light"] body .rc-pad-actions .button{background:#141923!important;border:1px solid #333a47!important;color:#f1f1f1!important;box-shadow:none!important}
+html[data-theme="light"] body .rc-pad-actions .button *,html[data-theme="light"] body .rc-pad button *{color:#f1f1f1!important}
 </style>
 </head>
 <body>
@@ -723,7 +741,7 @@ html[data-theme="light"] .dash-caret{background:#8c6408}
   <script src="bots-data.js?v=125"></script>
   <script src="app.js?v=138"></script>
   <script src="deriv-account.js?v=87"></script>
-  <script src="account-display.js?v=233"></script>
+  <script src="account-display.js?v=236"></script>
   <script src="real-trading.js?v=9.47"></script>
   <script src="bot-runner.js?v=137"></script>
   <script src="copy-trading.js?v=7.8"></script>
