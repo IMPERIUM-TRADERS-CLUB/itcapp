@@ -117,6 +117,23 @@ html body.itc-account-authorized .topbar button.balance-mode-arrow.open svg{tran
 /* White theme, Risk Calculator: dark source colours, which the page flip turns light with dark text. */
 html[data-theme="light"] body .rc-pad button,html[data-theme="light"] body .rc-mult button,html[data-theme="light"] body .rc-pad-actions .button{background:#141923!important;border:1px solid #333a47!important;color:#f1f1f1!important;box-shadow:none!important}
 html[data-theme="light"] body .rc-pad-actions .button *,html[data-theme="light"] body .rc-pad button *{color:#f1f1f1!important}
+/* White theme, Risk Calculator results and loss table: light boxes, dark text, whatever an older theme.css says. */
+html[data-theme="light"] body .rc-cards>div,html[data-theme="light"] body .rc-exp>div{background:#080b10!important;border-color:#2c313a!important;filter:none!important}
+html[data-theme="light"] body .rc-cards>div span,html[data-theme="light"] body .rc-exp>div span,html[data-theme="light"] body .rc-exp>div strong,html[data-theme="light"] body .rc-cards>div:not(.tp):not(.sl) strong{color:#f1f1f1!important;-webkit-text-fill-color:#f1f1f1!important;opacity:1!important;filter:none!important}
+html[data-theme="light"] body .rc-table .h,html[data-theme="light"] body .rc-table .h *{background:#171b22!important;color:#f1f1f1!important;-webkit-text-fill-color:#f1f1f1!important;opacity:1!important;filter:none!important}
+.rc-cards strong,.rc-exp strong{white-space:nowrap;font-size:clamp(14px,4.2vw,21px)!important}
+@media(min-width:761px){ .run-board{left:auto!important;right:0;width:330px;max-width:100%} }
+html[data-theme="light"] body .rc-cards>div.tp strong{color:#5fd68a!important;-webkit-text-fill-color:#5fd68a!important}
+html[data-theme="light"] body .rc-cards>div.sl strong{color:#ff8b8b!important;-webkit-text-fill-color:#ff8b8b!important}
+html[data-theme="light"] body .rc-table .hit,html[data-theme="light"] body .rc-table .hit *{background:#2b0f12!important;color:#ff9d9d!important;-webkit-text-fill-color:#ff9d9d!important;filter:none!important}
+/* White theme: toolbox, arrow bar and Run bar are light, and the same on Bot Builder and Analysis Tool / Trading View. */
+html[data-theme="light"] body #page-botbuilder .dbot-bar,html[data-theme="light"] body #page-botbuilder .dbot-tools,html[data-theme="light"] body #page-botbuilder .dbot-runzone,html[data-theme="light"] body #page-botbuilder button.dbot-run-handle#dbotRunOpen{background:#e9e9e9!important;filter:none!important;border-color:#d4d7dd!important;box-shadow:none!important}
+html[data-theme="light"] body #page-botbuilder .dbot-tools *,html[data-theme="light"] body #page-botbuilder .dbot-runzone *,html[data-theme="light"] body #page-botbuilder #dbotRunOpen *{filter:none!important}
+html[data-theme="light"] body #page-botbuilder .dbot-tools .dbot-tool,html[data-theme="light"] body #page-botbuilder #dbotRunOpen{color:#1c2029!important}
+html[data-theme="light"] body #botDock.bot-dock{background:#161616!important;border:0!important;box-shadow:none!important}
+html[data-theme="light"] body #runBoardHandle.run-board-handle{background:#161616!important;filter:none!important;border:0!important;box-shadow:none!important;color:#e3dfd6!important}
+html[data-theme="light"] body #runBoardHandle.run-board-handle *{filter:none!important}
+html[data-theme="light"] body #runBoardHandle.run-board-handle::before{filter:invert(1)!important}
 </style>
 </head>
 <body>

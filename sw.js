@@ -1,8 +1,8 @@
-const CACHE_NAME = 'itc-version182-whole-photo-avatars';
-const SOUNDS = ['./sounds/sonar.mp3', './sounds/win.mp3', './sounds/loss.mp3'];   // kept on the phone so the sonar and the win / loss sounds always play
+const CACHE_NAME = 'itc-version238-dock';
+const SOUNDS = ['./sounds/sonar.mp3', './sounds/win.mp3', './sounds/loss.mp3', './sounds/aria-welcome.mp3', './sounds/aria-lines.mp3', './sounds/aria-lines-2.mp3'];   // kept on the phone so the sonar and the win / loss sounds always play
 const APP_SHELL = [
-  './', './index.html', './style.css', './itc-theme.css', './competition.css', './voice.js', './alerts.css', './alerts.js', './competition.js', './app.js', './config.js?v=9.11', './market-live.js', './charts-live.js', './signal-engine.js', './auto-signals.js', './admin-gate.js', './bot-extract.js', './bots-library.js', './deriv-trader.js', './bot-maker.js', './settings-page.js', './security.js?v=1', './security.css?v=1', './trader-ui.js', './dbot-template.js', './speedbot.js', './sniper.js?v=114', './scalper-brain.js?v=114', './quick-strategy.js', './run-panel.js', './social-links.js', './signal-link.js', './canvas-spec.js',
-  './enhancements.js', './ea-extras.js', './scan-radar.js', './profile.js', './deriv-account.js?v=86', './account-display.js', './real-trading.js', './bot-runner.js', './copy-trading.js', './market-hunter.js', './pro-ai-strategy.js?v=2', './pro-ai.js?v=2.2', './auto-trades.js?v=5', './auto-trades.css?v=1', './theme-colors.js', './aria-knowledge.js', './aria-knowledge-2.js', './aria-knowledge-3.js?v=13', './aria-knowledge-4.js?v=3', './aria-swahili.js', './aria-skills.js', './ai-itc.jpg', './ai-pro.jpg', './aria.js', './ui-polish.js', './aria.jpg', './aria-2.jpg', './aria-3.jpg', './aria-4.jpg', './aria-5.jpg', './live-feed.js', './sound.js', './circle-ai.js', './tv-params.js', './install-app.js', './signal-alerts.js', './bots-data.js', './theme.css', './theme.js', './manifest.webmanifest',
+  './', './index.html', './style.css', './itc-theme.css', './license-gate.js', './competition.css', './voice.js', './alerts.css', './alerts.js', './competition.js', './app.js', './config.js?v=9.11', './market-live.js', './charts-live.js', './signal-engine.js', './auto-signals.js', './admin-gate.js', './bot-extract.js', './bots-library.js', './deriv-trader.js', './bot-maker.js', './settings-page.js', './security.js?v=1', './security.css?v=1', './trade-icons.js?v=5', './trader-ui.js', './dbot-template.js', './speedbot.js', './sniper.js?v=114', './scalper-brain.js?v=114', './quick-strategy.js', './run-panel.js', './social-links.js', './signal-link.js', './canvas-spec.js',
+  './enhancements.js', './ea-extras.js', './scan-radar.js', './profile.js', './dashboard-home.js', './itc-quick-plans.js', './deriv-account.js?v=87', './account-display.js?v=236', './real-trading.js', './bot-runner.js', './canvas-info.js?v=1', './copy-trading.js', './market-hunter.js', './pro-ai-strategy.js?v=2', './pro-ai.js?v=2.8', './auto-trades.js?v=5', './auto-trades.css?v=1', './theme-colors.js', './aria-knowledge.js', './aria-knowledge-2.js', './aria-knowledge-3.js?v=13', './aria-knowledge-4.js?v=3', './aria-swahili.js', './aria-skills.js', './ai-itc.jpg', './ai-pro.jpg', './aria-clips.js', './aria-learn.js', './share-card.js', './aria.js', './ui-polish.js', './aria.jpg', './aria-2.jpg', './aria-3.jpg', './aria-4.jpg', './aria-5.jpg', './live-feed.js', './sound.js', './circle-ai.js', './tv-params.js', './install-app.js', './signal-alerts.js', './bots-data.js', './theme.css', './theme.js', './manifest.webmanifest',
   './imperium-logo.jpg', './imperium-logo.svg', './icons/itc-192.png', './icons/itc-512.png'
 ];
 self.addEventListener('install', event => {
@@ -33,8 +33,17 @@ self.addEventListener('fetch', event => {
   // Network-first so updates show immediately. Offline (or on a connection that is connected but dead) the saved copy is used instead:
   // it is found WITHOUT the ?v=12 number on the end, so the styles and scripts are never missed just because their version number changed.
   const saved = () => caches.match(request, { ignoreSearch: true }).then(c => c || (request.mode === 'navigate' ? caches.match('./index.html', { ignoreSearch: true }) : undefined));
-  const net = fetch(request).then(response => {
-    if (response && response.ok) { const copy = response.clone(); caches.open(CACHE_NAME).then(cache => cache.put(request, copy)); }
+  // 'no-cache' = always ask the server if the file changed (a quick 304 when it did not), so a new upload shows straight away instead of after the host's ~10 minute copy expires
+  const net = (request.mode === 'navigate' ? fetch(request.url, { cache: 'no-cache', credentials: 'same-origin' }) : fetch(request, { cache: 'no-cache' })).then(response => {
+    if (response && response.ok) {
+      const copy = response.clone(), tag = r => r && (r.headers.get('etag') || r.headers.get('last-modified') || r.headers.get('content-length'));
+      caches.open(CACHE_NAME).then(async cache => {
+        let changed = false; try { const old = await cache.match(request); changed = Boolean(old) && tag(old) !== tag(response); } catch (_) {}
+        await cache.put(request, copy);
+        // a newer app file arrived in the background (slow connection showed the saved copy first): tell the open page so it can offer a refresh
+        if (changed && /(\.(js|css|html)|\/)$/.test(url.pathname)) self.clients.matchAll().then(list => list.forEach(c => c.postMessage({ type: 'itc-update' })));
+      });
+    }
     return response;
   });
   const slow = new Promise(resolve => setTimeout(() => resolve(saved()), 3500));   // no answer in 3.5 s: show the saved copy instead of a blank, unstyled page

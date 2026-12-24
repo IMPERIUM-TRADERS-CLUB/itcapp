@@ -17,7 +17,12 @@ html[data-theme="light"] ::selection{background:#d9a51b66}
 .theme-toggle.is-light .tt-track{background:#5b4510;border-color:#d9a51b}
 .theme-toggle.is-light .tt-track i{transform:translateX(16px);background:#f5c842}
 .theme-toggle.is-locked{opacity:.55;cursor:not-allowed}
-@media(max-width:1040px) and (min-width:701px){.theme-toggle .tt-label,.theme-toggle .tt-track{display:none}.theme-toggle .tt-icon{margin:0}}
+@media(max-width:1040px) and (min-width:701px){   /* narrow side menu on a PC window: keep the names (Theme: Light, Aria: On) under the icons, like the phone menu */
+  .theme-toggle{flex-direction:column;gap:3px;height:auto;padding:9px 2px!important}
+  .theme-toggle .tt-icon{margin:0;font-size:18px}
+  .theme-toggle .tt-label{display:block!important;flex:none;width:100%;font-size:9.5px!important;line-height:1.15;text-align:center;white-space:normal}
+  .theme-toggle .tt-track{display:block;margin:2px 0 0}
+}
 
 /* Canvases and boards follow the theme. Their own colours are white (Deriv style), so they are flipped in BOTH modes:
    dark theme = one flip (white becomes dark); light theme = the page flip plus this one cancel out (they stay white). */
@@ -52,7 +57,7 @@ html[data-theme="dark"] body.on-tv #page-dtrader .tv-full iframe,html[data-theme
 .run-board-tabs button.active{color:#202428;font-weight:700;border-bottom-color:#ff444f}
 .run-board-body{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:10px 14px 24px;background:#fff}
 .run-board-body>*{flex-shrink:0}   /* long Transactions lists scroll instead of being squeezed (this was why only a few rows scrolled) */
-.run-board-handle{position:fixed;z-index:69;right:0;height:34px;display:grid;place-items:center;padding:0;border:0;border-top:1px solid #e6e9e9;border-radius:0;background:#fff;cursor:pointer;font-size:0}
+.run-board-handle{position:fixed;z-index:69;right:0;height:34px;display:grid;place-items:center;padding:0;border:0;border-top:1px solid #e6e9e9;border-radius:0;background:#f3f3f3;cursor:pointer;font-size:0}
 .run-board-handle.hidden{display:none}
 body.has-board-handle main{padding-bottom:40px}
 /* Aria and the ITC AI button sit above the Run bar and its arrow, never on the Fast switch */
@@ -270,3 +275,68 @@ html[data-theme="light"] .itc-keep.itc-keep-dim{filter:brightness(.62) invert(1)
 html[data-theme="light"] #page-bulktrader .tb{background:#000;color:#ddd}   /* white panel after the flip, with light inputs and dark text like the other pages */
 html[data-theme="light"] .workspace-switch.active .ico{filter:invert(1) hue-rotate(180deg)}   /* dark icon on the gold active tab stays dark */
 html[data-theme="light"] .itc-keep.itc-keep-light.itc-keep-dim{filter:invert(1) hue-rotate(180deg);color:var(--itc-dimc,#987c29)!important}   /* light chip: deepen the text itself, not the chip */
+
+/* Light theme, Digit Circles: the live pieces (tile, trail chips, circles, price arrows, EVEN/UNDER pills) are redrawn on every tick.
+   theme-colors.js used to give them their real colours ~0.15s after each redraw, so they flashed pale and then snapped back (blinking).
+   They now get the same colour flip straight from CSS, so they are right from the first frame. theme-colors.js skips elements that already have a filter. */
+html[data-theme="light"] .big-digit[data-tone],
+html[data-theme="light"] .hero-trail span[class*="rank-"],
+html[data-theme="light"] #page-signals #liveDigitPanel .live-digit[class*="rank-"] .digit-circle{filter:invert(1) hue-rotate(180deg)}
+html[data-theme="light"] .hero-price .up,
+html[data-theme="light"] .hero-price .down{filter:brightness(.62) invert(1) hue-rotate(180deg)}
+html[data-theme="light"] .hero-chips span.g,
+html[data-theme="light"] .hero-chips span.r{filter:invert(1) hue-rotate(180deg);background:#f2f2f2!important;background-image:none!important}
+html[data-theme="light"] .hero-chips span.g{color:rgb(33,144,81)!important}
+html[data-theme="light"] .hero-chips span.r{color:rgb(158,69,69)!important}
+/* the "current digit" ring: white would vanish on the light page */
+html[data-theme="light"] #page-signals #liveDigitPanel .live-digit.now .digit-circle{box-shadow:0 0 0 3px #000,0 0 14px 3px #00000040!important}
+
+/* v219 light theme: Risk Calculator result boxes stay dark but their words are white; profile photos keep their real colours; the big digit does not pop (it shook) */
+html[data-theme="light"] .avatar.has-photo,html[data-theme="light"] .top-avatar.has-photo,html[data-theme="light"] .pf-preview[style*="background-image"]{filter:invert(1) hue-rotate(180deg)}
+html[data-theme="light"] .big-digit.pop{animation:none}
+
+/* v220 white theme: the Bot Builder's toolbar, Run bar, chevron bar and run board are white like the Analysis Tool's Run bar (its coloured pieces keep their colours) */
+html[data-theme="light"] #page-botbuilder .dbot-tools,
+html[data-theme="light"] #page-botbuilder .dbot-runzone,
+html[data-theme="light"] #page-botbuilder .dbot-run-handle,
+html[data-theme="light"] #page-botbuilder .dbot-run-panel{filter:invert(1) hue-rotate(180deg)}
+html[data-theme="light"] #page-botbuilder .dbot-runzone .dbot-runbtn,
+html[data-theme="light"] #page-botbuilder .dbot-runzone .dbot-status,
+html[data-theme="light"] #page-botbuilder .dbot-runzone .dbot-runspeed{filter:invert(1) hue-rotate(180deg)}
+
+/* v221 white theme: the Analysis Tool's run board and its chevron bar become white (as the Bot Builder's already are) */
+html[data-theme="light"] .run-board,html[data-theme="light"] .run-board-handle{filter:invert(1) hue-rotate(180deg) invert(1) hue-rotate(180deg)}
+
+/* v227 white theme: the Analysis Tool / Trading View Run bar matches the Bot Builder's grey (the arrow bar and the Run bar are one colour) */
+html[data-theme="light"] body .bot-dock{background:#242424!important}
+
+/* v228 white theme: the Analysis Tool / Trading View run board looks like the Bot Builder's board: light board, grey stats box inset at the bottom */
+@media(max-width:760px){
+  .run-board-body{padding:10px 14px 14px!important}
+  .run-board-body .dbot-hint{flex:1;min-height:120px;display:grid;place-items:center;margin:0!important;padding:20px 28px!important;background:transparent!important;color:#343a3f!important;border-radius:0!important;font-size:14.5px!important;line-height:1.45;text-align:center}
+  .run-board .dbot-sumfoot{flex:none;background:#f2f3f4;padding:10px 12px 14px}
+  .run-board .dbot-whats{display:block;margin:0 0 14px auto;padding:0;border:0;background:none;color:#30363b;font-size:11.5px;text-decoration:underline dotted;cursor:pointer}
+  .run-board .dbot-whats-text{margin:-6px 0 14px;font-size:11.5px;line-height:1.55;color:#4b5054;text-align:left}
+  .run-board .dbot-stats{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:22px 6px!important;margin:0!important;padding:0 0 4px!important;background:transparent}
+  .run-board .dbot-stats>div{padding:0!important;border:0!important;background:transparent!important;text-align:center}
+  .run-board .dbot-stats small{font-size:12px!important;font-weight:700!important;color:#30363b!important;margin-bottom:8px}
+  .run-board .dbot-stats strong{font-size:12px!important;font-weight:400!important;color:#4b5054!important}
+  .run-board .dbot-note{margin:14px 0 0;font-size:10.5px;color:#6e6e6e;text-align:center}
+  .run-board-body .dbot-run-body[data-run-pane="transactions"],.run-board-body .dbot-run-body[data-run-pane="journal"]{padding:2px!important}
+}
+
+/* v229 white theme: Analysis board stats box is as wide as the Bot Builder's; Risk Calculator boxes always show their words */
+@media(max-width:760px){.run-board-body .dbot-run-body[data-run-pane="summary"]{padding:0!important}}
+
+/* v230 white theme: tab icons are clearly visible (the active tab's icon was pale on its gold background) */
+html[data-theme="light"] .workspace-switch .ico{color:#d4d4d4!important}
+html[data-theme="light"] .workspace-switch.active .ico,html[data-theme="light"] .workspace-switch.active span{color:#e6e6e6!important}
+
+/* v234 wide screens: the Analysis Tool / Trading View run board is the same width as the Bot Builder's, so the stats box matches */
+@media(min-width:761px){ .run-board{left:auto!important;right:0;width:330px;max-width:100%} }
+
+/* v235 white theme, Risk Calculator: light cards with dark, readable text (source is dark; the page flip lightens it) */
+html[data-theme="light"] .rc-cards>div,html[data-theme="light"] .rc-exp>div{background:#080b10!important;border-color:#2c313a!important}
+html[data-theme="light"] .rc-cards span,html[data-theme="light"] .rc-exp span,html[data-theme="light"] .rc-exp strong,html[data-theme="light"] .rc-cards>div:not(.tp):not(.sl) strong{color:#f1f1f1!important;-webkit-text-fill-color:#f1f1f1;opacity:1!important}
+html[data-theme="light"] .rc-table .h{background:#171b22!important;color:#f1f1f1!important;opacity:1!important}
+.rc-cards strong,.rc-exp strong{white-space:nowrap;font-size:clamp(14px,4.2vw,21px)!important}
