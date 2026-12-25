@@ -361,7 +361,7 @@
     const activeBot = importedBots[loadedImportedBot];
     addLog(`Simulation started · ${activeBot ? activeBot.name : 'Current Builder strategy'} · ${$('#marketSelect').value} · ${$('#contractSelect').value} · stake ${money(stake)} · ${count} summary blocks`, 'STARTED');
     if (activeBot) addLog(`Imported XML is displayed for inspection; this simulation does not interpret or execute the original DBot program.`, 'NOTICE');
-    addLog(`Risk guards loaded · take profit ${money(tp)} · stop loss ${money(sl)} · stop after ${maxLosses} losses in a row`, 'READY');
+    addLog(`Settings loaded · take profit ${money(tp)} · stop loss ${money(sl)} · stop after ${maxLosses} losses in a row`, 'READY');
     if ($('#martingaleToggle').checked) {
       addLog(`Martingale enabled for interface test; multiplier ${Number($('#multiplierInput').value || 2)} · not executed against a broker`, 'NOTICE');
     }

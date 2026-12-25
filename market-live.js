@@ -555,7 +555,7 @@
     const chooser=document.createElement("div");
     chooser.className="analysis-view-chooser";
     chooser.id="analysisViewChooser";
-    chooser.innerHTML='<div class="analysis-view-intro"><strong>Analysis Tool</strong><span>Choose how you want to analyse the selected market.</span></div><div class="analysis-view-buttons" role="group" aria-label="Analysis view"><button type="button" class="analysis-view-button active" data-analysis-view="digits" aria-pressed="true"><span class="view-button-icon">◉</span><strong>Digit Circles</strong><small>Frequency of digits 0–9</small></button><button type="button" class="analysis-view-button" data-analysis-view="smart" aria-pressed="false"><span class="view-button-icon">⌁</span><strong>Smart Analysis</strong><small>Current scanner and summaries</small></button></div>';
+    chooser.innerHTML='<div class="analysis-view-buttons" role="group" aria-label="Analysis view"><button type="button" class="analysis-view-button active" data-analysis-view="digits" aria-pressed="true"><span class="view-button-icon">◉</span><strong>Digit Circles</strong><small>Frequency of digits 0–9</small></button><button type="button" class="analysis-view-button" data-analysis-view="smart" aria-pressed="false"><span class="view-button-icon">⌁</span><strong>Smart Analysis</strong><small>Current scanner and summaries</small></button></div>';
     if(heading) heading.after(chooser); else signalPage.prepend(chooser);
     const botLauncher=signalPage.querySelector('.analysis-bot-launcher');
     if(botLauncher){

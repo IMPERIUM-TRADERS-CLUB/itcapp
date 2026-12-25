@@ -26,13 +26,13 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>Imperium Traders Club</title>
   <link rel="stylesheet" href="style.css?v=9.39">
-  <link rel="stylesheet" href="itc-theme.css?v=142">
+  <link rel="stylesheet" href="itc-theme.css?v=246">
   <link rel="stylesheet" href="competition.css?v=5">
   <link rel="stylesheet" href="alerts.css?v=7">
   <link rel="stylesheet" href="auto-trades.css?v=1">
   <script>try{if(localStorage.getItem("itc_pass_hash"))document.documentElement.classList.add("itc-locked")}catch(e){}</script>
   <link rel="stylesheet" href="security.css?v=1">
-  <link rel="stylesheet" href="theme.css?v=235">
+  <link rel="stylesheet" href="theme.css?v=246">
 <link rel="preload" as="image" href="imperium-logo.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Playfair+Display:ital,wght@1,500&display=swap">
 <style id="itcSplashCss">
@@ -126,14 +126,23 @@ html[data-theme="light"] body .rc-table .h,html[data-theme="light"] body .rc-tab
 html[data-theme="light"] body .rc-cards>div.tp strong{color:#5fd68a!important;-webkit-text-fill-color:#5fd68a!important}
 html[data-theme="light"] body .rc-cards>div.sl strong{color:#ff8b8b!important;-webkit-text-fill-color:#ff8b8b!important}
 html[data-theme="light"] body .rc-table .hit,html[data-theme="light"] body .rc-table .hit *{background:#2b0f12!important;color:#ff9d9d!important;-webkit-text-fill-color:#ff9d9d!important;filter:none!important}
-/* White theme: toolbox, arrow bar and Run bar are light, and the same on Bot Builder and Analysis Tool / Trading View. */
-html[data-theme="light"] body #page-botbuilder .dbot-bar,html[data-theme="light"] body #page-botbuilder .dbot-tools,html[data-theme="light"] body #page-botbuilder .dbot-runzone,html[data-theme="light"] body #page-botbuilder button.dbot-run-handle#dbotRunOpen{background:#e9e9e9!important;filter:none!important;border-color:#d4d7dd!important;box-shadow:none!important}
-html[data-theme="light"] body #page-botbuilder .dbot-tools *,html[data-theme="light"] body #page-botbuilder .dbot-runzone *,html[data-theme="light"] body #page-botbuilder #dbotRunOpen *{filter:none!important}
-html[data-theme="light"] body #page-botbuilder .dbot-tools .dbot-tool,html[data-theme="light"] body #page-botbuilder #dbotRunOpen{color:#1c2029!important}
-html[data-theme="light"] body #botDock.bot-dock{background:#161616!important;border:0!important;box-shadow:none!important}
-html[data-theme="light"] body #runBoardHandle.run-board-handle{background:#161616!important;filter:none!important;border:0!important;box-shadow:none!important;color:#e3dfd6!important}
-html[data-theme="light"] body #runBoardHandle.run-board-handle *{filter:none!important}
-html[data-theme="light"] body #runBoardHandle.run-board-handle::before{filter:invert(1)!important}
+/* White theme: the Pro AI / ITC AI scan buttons are gold with readable dark words. */
+html[data-theme="light"] body button#proScan, html[data-theme="light"] body button#circleAIScan{background:#4d3b05!important;border:1px solid #6e5610!important;color:#fff!important;-webkit-text-fill-color:#fff!important;opacity:1!important;filter:none!important;font-weight:800!important}
+html[data-theme="light"] body #proScan *, html[data-theme="light"] body #circleAIScan *{color:#fff!important;-webkit-text-fill-color:#fff!important;filter:none!important}
+/* Side menu: refresh button, just before the community icon. */
+.site-refresh{margin-left:auto;margin-right:8px;flex:0 0 26px;width:26px;height:26px;padding:0;display:grid;place-items:center;border-radius:50%;border:1px solid #b28a22;background:transparent;color:#b28a22;cursor:pointer}
+.site-refresh svg{width:14px;height:14px}
+.site-refresh+.community-quick{margin-left:0!important}
+/* Laptop / PC: the ITC AI and Pro AI pictures sit side by side and fill the box. */
+@media(min-width:761px){
+  html body .circle-ai-drawer.ai-pick{width:min(1200px,94vw)!important}
+  html body .circle-ai-drawer.ai-pick #aiChoose{display:grid!important;grid-template-columns:1fr 1fr;gap:16px;padding:6px 0 0}
+  html body #aiChoose .ai-pick-title{grid-column:1/-1;font-size:14px}
+  html body #aiChoose .ai-card{width:100%;max-width:none;margin:0}
+  html body #aiChoose .ai-card img{width:100%;height:min(66vh,620px);aspect-ratio:auto;object-fit:cover;object-position:50% 0}
+  html body #aiChoose .ai-card span{font-size:22px;padding:48px 18px 16px}
+  html body #aiChoose .ai-card small{font-size:15px}
+}
 </style>
 </head>
 <body>
@@ -148,7 +157,7 @@ html[data-theme="light"] body #runBoardHandle.run-board-handle::before{filter:in
         <span class="brand-mark" aria-hidden="true"><span>I</span></span>
         <span class="brand-copy"><strong>IMPERIUM</strong><small>TRADERS CLUB</small></span>
       </a>
-      <div class="workspace-label workspace-label-row"><span>WORKSPACE</span><button type="button" class="community-quick" id="communityQuick" aria-label="Our social links" title="Our social links"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A15 15 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg></button></div>
+      <div class="workspace-label workspace-label-row"><span>WORKSPACE</span><button type="button" id="siteRefresh" class="site-refresh" aria-label="Refresh the website" title="Refresh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.9-3M4 4v4h4M4 13a8 8 0 0 0 14.9 3M20 20v-4h-4"/></svg></button><button type="button" class="community-quick" id="communityQuick" aria-label="Our social links" title="Our social links"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A15 15 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg></button></div>
       <nav class="nav" aria-label="Main navigation">
         <button class="nav-link active" data-page="dashboard"><span class="nav-icon">▦</span> Dashboard</button>
         <button class="nav-link" data-page="botbuilder"><span class="nav-icon">⠿</span> Bot Builder</button>
@@ -385,13 +394,13 @@ html[data-theme="light"] body #runBoardHandle.run-board-handle::before{filter:in
         <div class="hidden" id="legacyBulk" aria-hidden="true">
         <div class="page-heading heading-row"><div><div class="eyebrow"><span class="eyebrow-line"></span> MULTI-ORDER PLANNER</div><h1>Bulk <span>Trader.</span></h1><p>Plan a batch of practice tickets, inspect total exposure, and review the batch before execution integration.</p></div><span class="demo-pill"><span class="status-dot"></span> PRACTICE MODE</span></div>
         <div class="notice-bar"><span class="notice-icon">i</span><div><strong>No automatic orders are sent.</strong><span> Batch controls are a planning preview. Live trading is not switched on yet.</span></div></div>
-        <div class="bulk-grid"><article class="panel"><div class="panel-heading"><div><div class="panel-overline">BATCH CONFIGURATION</div><h2>Trade parameters</h2></div></div><label for="bulkMarket">Market</label><select id="bulkMarket" class="dark-select"><option>Volatility 75 Index</option><option>Volatility 50 Index</option><option>Volatility 100 Index</option><option>Volatility 25 Index</option><option>Volatility 10 Index</option><option>Volatility 25 (1s) Index</option><option>Volatility 10 (1s) Index</option><option>Volatility 50 (1s) Index</option></select><label for="bulkType">Trade type</label><select id="bulkType" class="dark-select"><option>Even / Odd</option><option>Over / Under</option><option>Rise / Fall</option><option>Matches / Differs</option></select><div class="form-two"><div><label for="bulkCount">Number of tickets</label><input class="regular-input" id="bulkCount" type="number" min="1" max="50" value="5"></div><div><label for="bulkStake">Stake per ticket (USD)</label><input class="regular-input" id="bulkStake" type="number" min="0.35" step="0.01" value="0.50"></div></div><div class="form-two"><div><label for="bulkTicks">Duration (ticks)</label><input class="regular-input" id="bulkTicks" type="number" min="1" max="1000" value="5"></div><div><label for="bulkMaxExposure">Max total stake (USD)</label><input class="regular-input" id="bulkMaxExposure" type="number" min="0.35" step="0.01" value="5.00"></div></div><div class="form-two"><div><label for="bulkStopProfit">Stop planning at profit (USD)</label><input class="regular-input" id="bulkStopProfit" type="number" min="0" step="0.01" value="2"></div><div><label for="bulkStopLoss">Stop planning at loss (USD)</label><input class="regular-input" id="bulkStopLoss" type="number" min="0" step="0.01" value="2"></div></div><button class="button primary full-button" id="bulkPreview">Build batch preview</button></article><article class="panel"><div class="panel-heading"><div><div class="panel-overline">BATCH SUMMARY</div><h2>Exposure overview</h2></div><span class="template-tag" id="bulkStatus">NOT STARTED</span></div><div class="bulk-metrics"><div><span>Planned tickets</span><strong id="bulkMetricCount">5</strong></div><div><span>Total stake</span><strong id="bulkMetricStake">$2.50</strong></div><div><span>Maximum exposure</span><strong id="bulkMetricExposure">$2.50</strong></div></div><div class="bulk-progress"><span id="bulkProgressBar"></span></div><p class="muted-text" id="bulkProgressText">Configure your batch and build a preview. Nothing will be sent to a broker.</p><div class="bulk-actions"><button class="button secondary" id="bulkPause" disabled>Pause</button><button class="button secondary" id="bulkStop" disabled>Stop</button></div><div class="table-scroll"><table><thead><tr><th>#</th><th>Market</th><th>Contract</th><th>Stake</th><th>Status</th></tr></thead><tbody id="bulkRows"><tr><td colspan="5">No batch preview yet.</td></tr></tbody></table></div></article></div>
+        <div class="bulk-grid"><article class="panel"><div class="panel-heading"><div><div class="panel-overline">BATCH CONFIGURATION</div><h2>Trade parameters</h2></div></div><label for="bulkMarket">Market</label><select id="bulkMarket" class="dark-select"><option>Volatility 75 Index</option><option>Volatility 50 Index</option><option>Volatility 100 Index</option><option>Volatility 25 Index</option><option>Volatility 10 Index</option><option>Volatility 25 (1s) Index</option><option>Volatility 10 (1s) Index</option><option>Volatility 50 (1s) Index</option></select><label for="bulkType">Trade type</label><select id="bulkType" class="dark-select"><option>Even / Odd</option><option>Over / Under</option><option>Rise / Fall</option><option>Matches / Differs</option></select><div class="form-two"><div><label for="bulkCount">Number of tickets</label><input class="regular-input" id="bulkCount" type="number" min="1" max="50" value="5"></div><div><label for="bulkStake">Stake per ticket (USD)</label><input class="regular-input" id="bulkStake" type="number" min="0.35" step="0.01" value="0.50"></div></div><div class="form-two"><div><label for="bulkTicks">Duration (ticks)</label><input class="regular-input" id="bulkTicks" type="number" min="1" max="1000" value="5"></div><div><label for="bulkMaxExposure">Max total stake (USD)</label><input class="regular-input" id="bulkMaxExposure" type="number" min="0.35" step="0.01" value="5.00"></div></div><div class="form-two"><div><label for="bulkStopProfit">Stop planning at profit (USD)</label><input class="regular-input" id="bulkStopProfit" type="number" min="0" step="0.01" value="2"></div><div><label for="bulkStopLoss">Stop planning at loss (USD)</label><input class="regular-input" id="bulkStopLoss" type="number" min="0" step="0.01" value="2"></div></div><button class="button primary full-button" id="bulkPreview">Build batch preview</button></article><article class="panel"><div class="panel-heading"><div><div class="panel-overline">BATCH SUMMARY</div><h2>Exposure overview</h2></div><span class="template-tag" id="bulkStatus">NOT STARTED</span></div><div class="bulk-metrics"><div><span>Planned tickets</span><strong id="bulkMetricCount">5</strong></div><div><span>Total stake</span><strong id="bulkMetricStake">$2.50</strong></div><div><span>Maximum exposure</span><strong id="bulkMetricExposure">$2.50</strong></div></div><div class="bulk-progress"><span id="bulkProgressBar"></span></div><p class="muted-text" id="bulkProgressText">Configure your batch and build a preview. Nothing will be sent to a broker.</p><div class="bulk-actions"><button class="button secondary" id="bulkPause" disabled style="display:none">Pause</button><button class="button secondary" id="bulkStop" disabled>Stop</button></div><div class="table-scroll"><table><thead><tr><th>#</th><th>Market</th><th>Contract</th><th>Stake</th><th>Status</th></tr></thead><tbody id="bulkRows"><tr><td colspan="5">No batch preview yet.</td></tr></tbody></table></div></article></div>
       </div>
       </section>
 
       <section class="page" id="page-riskcalc">
         <div class="page-heading"><div class="eyebrow"><span class="eyebrow-line"></span> QUICK PLANNING TOOL</div><h1>Risk <span>Calculator.</span></h1><p>See your balance, enter how much you are willing to risk, and get your stake, take profit, stop loss and martingale exposure.</p></div>
-        <div class="notice-bar"><span class="notice-icon">i</span><div><strong>Planning estimate only.</strong><span> Martingale can increase losses quickly and cannot guarantee recovery. Deriv contract payouts vary. Minimum stake is set to $0.35 as requested.</span></div></div>
+        <div class="notice-bar"><span class="notice-icon">⚠</span><div><strong>Estimates only. Martingale can grow losses fast.</strong></div></div>
         <div class="rc-wrap">
           <article class="panel rc-balance"><div class="panel-overline">YOUR BALANCE</div><div class="rc-bal-line"><span>Your balance is</span><strong id="rcBalance">—</strong></div><small id="rcBalNote">Log in with Deriv to see your balance.</small></article>
           <article class="panel rc-pad-card">
@@ -752,11 +761,11 @@ html[data-theme="light"] body #runBoardHandle.run-board-handle::before{filter:in
   <div class="picker-backdrop hidden" id="botPickerBackdrop"><div class="picker panel" role="dialog" aria-modal="true" aria-labelledby="botPickerTitle"><div class="picker-head"><h2 id="botPickerTitle">Choose a strategy</h2><button class="modal-close" id="botPickerClose" aria-label="Close">×</button></div><p class="muted-text">Choose a ready-made strategy to load onto the canvas, or start building with blocks.</p><div class="picker-list" id="botPickerList"></div><button type="button" class="button secondary picker-upload" id="pickerForge">🤖 Build a bot with the Forge</button></div></div>
   <div class="modal-backdrop hidden" id="modalBackdrop"><div class="modal panel" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><button class="modal-close" id="modalClose" aria-label="Close dialog">×</button><div class="eyebrow"><span class="eyebrow-line"></span> IMPERIUM TRADERS CLUB</div><h2 id="modalTitle">Workspace notice</h2><p id="modalBody">Trades placed here are real contracts on your selected Deriv account (Demo or Real).</p><button class="button primary" id="modalOk">Understood</button></div></div>
   <script src="config.js?v=9.13"></script>
-  <script src="market-live.js?v=118b"></script>
+  <script src="market-live.js?v=244"></script>
   <script src="charts-live.js?v=8.9"></script>
   <script src="https://unpkg.com/blockly@12.3.1/blockly.min.js"></script>
   <script src="bots-data.js?v=125"></script>
-  <script src="app.js?v=138"></script>
+  <script src="app.js?v=244"></script>
   <script src="deriv-account.js?v=87"></script>
   <script src="account-display.js?v=236"></script>
   <script src="real-trading.js?v=9.47"></script>
@@ -782,7 +791,7 @@ html[data-theme="light"] body #runBoardHandle.run-board-handle::before{filter:in
   <script src="aria-clips.js?v=2"></script>
   <script src="aria.js?v=134"></script>
   <script src="ui-polish.js?v=2"></script>
-  <script src="install-app.js?v=138"></script>
+  <script src="install-app.js?v=240"></script>
   <script src="signal-alerts.js"></script>
   <script src="speedbot.js?v=9.10"></script>
   <script src="quick-strategy.js?v=9.23"></script>
@@ -806,14 +815,16 @@ html[data-theme="light"] body #runBoardHandle.run-board-handle::before{filter:in
   <script src="settings-page.js"></script>
   <script src="security.js?v=1"></script>
   <script src="theme.js?v=4"></script>
-  <script src="theme-colors.js?v=235"></script>
+  <script src="theme-colors.js?v=245"></script>
   <script src="live-feed.js?v=9.0"></script>
   <script src="trader-ui.js?v=9.38"></script>
   <script src="tv-params.js?v=31"></script>
   <script src="scalper-brain.js?v=126"></script>
-  <script src="sniper.js?v=127"></script>
+  <script src="sniper.js?v=244"></script>
   <script src="ea-extras.js?v=122"></script>
   <script src="dbot-template.js"></script>
   <script src="canvas-info.js?v=1"></script>
+<script>document.getElementById('siteRefresh').addEventListener('click',function(){var go=function(){location.reload()};if(window.caches)caches.keys().then(function(k){return Promise.all(k.map(function(n){return caches.delete(n)}))}).then(go,go);else go()});</script>
+
 </body>
 </html>
