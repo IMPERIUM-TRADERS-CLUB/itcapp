@@ -21,7 +21,7 @@
     return null;
   }
   function collect(el, inKeep, out) {   // reads only; the changes are applied afterwards so the page is not recalculated again and again
-    if (el.nodeType !== 1 || SKIP.has(el.tagName) || el.matches('.pf-preview, .avatar, .top-avatar')) return;
+    if (el.nodeType !== 1 || SKIP.has(el.tagName) || el.matches('.pf-preview, .avatar, .top-avatar, .guest-login-button, .guest-signup-button')) return;
     const cs = getComputedStyle(el); let child = inKeep || cs.filter !== 'none';
     if (!child) {
       let d = decide(el, cs);
@@ -39,8 +39,10 @@
   }
   function run(el) {
     if (!el.isConnected) return;
+    root.classList.add('itc-measuring');   // transitions off, so a half-faded filter is never read as the element's own
     stripUnder(el); const inKeep = ancestorKept(el), out = []; collect(el, inKeep, out);
     out.forEach(o => { o.el.classList.add(KEEP); if (o.light) o.el.classList.add(LIGHT); if (o.dim) { o.el.classList.add('itc-keep-dim'); if (o.light && o.col) o.el.style.setProperty('--itc-dimc', 'rgb(' + [o.col.r, o.col.g, o.col.b].map(v => Math.round(v * .62)).join(',') + ')'); } });
+    void document.body.offsetWidth; root.classList.remove('itc-measuring');
   }
   let queue = new Set(), timer = 0;
   function flush() {

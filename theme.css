@@ -295,20 +295,11 @@ html[data-theme="light"] #page-signals #liveDigitPanel .live-digit.now .digit-ci
 html[data-theme="light"] .avatar.has-photo,html[data-theme="light"] .top-avatar.has-photo,html[data-theme="light"] .pf-preview[style*="background-image"]{filter:invert(1) hue-rotate(180deg)}
 html[data-theme="light"] .big-digit.pop{animation:none}
 
-/* v220 white theme: the Bot Builder's toolbar, Run bar, chevron bar and run board are white like the Analysis Tool's Run bar (its coloured pieces keep their colours) */
-html[data-theme="light"] #page-botbuilder .dbot-tools,
-html[data-theme="light"] #page-botbuilder .dbot-runzone,
-html[data-theme="light"] #page-botbuilder .dbot-run-handle,
-html[data-theme="light"] #page-botbuilder .dbot-run-panel{filter:invert(1) hue-rotate(180deg)}
-html[data-theme="light"] #page-botbuilder .dbot-runzone .dbot-runbtn,
-html[data-theme="light"] #page-botbuilder .dbot-runzone .dbot-status,
-html[data-theme="light"] #page-botbuilder .dbot-runzone .dbot-runspeed{filter:invert(1) hue-rotate(180deg)}
-
 /* v221 white theme: the Analysis Tool's run board and its chevron bar become white (as the Bot Builder's already are) */
 html[data-theme="light"] .run-board,html[data-theme="light"] .run-board-handle{filter:invert(1) hue-rotate(180deg) invert(1) hue-rotate(180deg)}
 
 /* v227 white theme: the Analysis Tool / Trading View Run bar matches the Bot Builder's grey (the arrow bar and the Run bar are one colour) */
-html[data-theme="light"] body .bot-dock{background:#242424!important}
+
 
 /* v228 white theme: the Analysis Tool / Trading View run board looks like the Bot Builder's board: light board, grey stats box inset at the bottom */
 @media(max-width:760px){
@@ -340,3 +331,22 @@ html[data-theme="light"] .rc-cards>div,html[data-theme="light"] .rc-exp>div{back
 html[data-theme="light"] .rc-cards span,html[data-theme="light"] .rc-exp span,html[data-theme="light"] .rc-exp strong,html[data-theme="light"] .rc-cards>div:not(.tp):not(.sl) strong{color:#f1f1f1!important;-webkit-text-fill-color:#f1f1f1;opacity:1!important}
 html[data-theme="light"] .rc-table .h{background:#171b22!important;color:#f1f1f1!important;opacity:1!important}
 .rc-cards strong,.rc-exp strong{white-space:nowrap;font-size:clamp(14px,4.2vw,21px)!important}
+
+/* v245 white theme: fixed colours that never change between tabs */
+html.itc-measuring *{transition:none!important}
+html[data-theme="light"] .guest-auth-actions .guest-login-button,html[data-theme="light"] .guest-auth-actions .guest-login-button:hover,
+html[data-theme="light"] .guest-auth-actions .guest-signup-button,html[data-theme="light"] .guest-auth-actions .guest-signup-button:hover{filter:invert(1) hue-rotate(180deg)!important;transition:none!important}
+html[data-theme="light"] .itc-keep:not(.itc-keep-dim):hover{filter:invert(1) hue-rotate(180deg)!important}
+html[data-theme="light"] .workspace-switch.active .ico,html[data-theme="light"] .workspace-switch.active .ico svg{filter:none!important;color:#d8b85a!important;stroke:currentColor;opacity:1!important}
+html[data-theme="light"] #page-sniper .sn-wrap{filter:invert(1) hue-rotate(180deg)}
+html[data-theme="light"] .big-digit{filter:invert(1) hue-rotate(180deg)}
+html[data-theme="light"] .big-digit:not([data-tone]){background:#fff;color:#111}
+html[data-theme="light"] #page-sniper .sn-card:has(.sn-sig){filter:invert(1) hue-rotate(180deg)}
+
+/* v246 white theme: toolbar, Run bars and run boards are plain white. Fixed rules, so nothing changes from tab to tab. */
+html[data-theme="light"] body #page-botbuilder .dbot-tools,html[data-theme="light"] body #page-botbuilder .dbot-runzone,html[data-theme="light"] body #page-botbuilder #dbotRunOpen,html[data-theme="light"] body #page-botbuilder #dbotRunPanel,html[data-theme="light"] body #page-botbuilder .dbot-bar{filter:none!important;background:#fff!important;border-color:#d4d7dd!important;box-shadow:none!important}
+html[data-theme="light"] body #botDock,html[data-theme="light"] body #runBoardHandle,html[data-theme="light"] body #runBoard{filter:invert(1) hue-rotate(180deg)!important;background:#fff!important;border-color:#d4d7dd!important;color:#111!important}
+html[data-theme="light"] body #page-botbuilder .dbot-tools *,html[data-theme="light"] body #page-botbuilder .dbot-runzone *,html[data-theme="light"] body #page-botbuilder #dbotRunOpen *,html[data-theme="light"] body #page-botbuilder #dbotRunPanel *,html[data-theme="light"] body #botDock *,html[data-theme="light"] body #runBoardHandle *,html[data-theme="light"] body #runBoard *{filter:none!important}
+html[data-theme="light"] body #page-botbuilder .dbot-tool{color:#111!important}
+html[data-theme="light"] body #dbotRunOpen::before,html[data-theme="light"] body #runBoardHandle::before,html[data-theme="light"] body .dbot-run-close::before,html[data-theme="light"] body .run-board-x::before{filter:none!important;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 16' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 13L24 3l20 10'/%3E%3C/svg%3E") no-repeat center!important}
+html[data-theme="light"] body #runBoard .run-board-x::before{transform:rotate(180deg)!important}

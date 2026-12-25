@@ -220,7 +220,7 @@ html[data-theme="dark"] #page-sniper .sn-logbox .k-OPEN{color:#38bdf8}html[data-
 #bCard.sn-hide-set #bMode,#bCard.sn-hide-set #bRiskRow,#bCard.sn-hide-set .sn-settings,#bCard.sn-hide-set .sn-scanrow,#bCard.sn-hide-set #bBalWrap,#bCard.sn-hide-set details.sn-det{display:none!important}
 </style>
 <div class="sn">
-  <header class="sn-hero"><div class="sn-eyebrow">IMPERIUM TRADERS CLUB · CFD TERMINAL</div><h2>ITC <span>EA.</span></h2><p>The chart shows where BUY and SELL setups may be forming. Check the direction first, then decide.</p><p style="margin-top:6px;color:#f3d98f">Want it hands-free? The EA can open and manage trades on your connected MT5 account. Press Activate to start, Stop to pause new entries. Trading carries risk; test on DEMO first.</p></header>
+  
   <div class="sn-wrap">
     <div class="sn-top"><button class="sn-mkt" id="snMktBtn" type="button" aria-expanded="false" aria-label="Choose market"><span class="sn-mkt-sym" id="snMktSym">XAU/USD</span><span class="sn-mkt-nm" id="snMktNm">Gold</span><span class="sn-st" id="snMktSt">LIVE</span><span class="sn-caret">▾</span></button>
       <div class="sn-tools" id="snSide"><button id="snBtnDraw" type="button" title="Drawing tools" aria-label="Drawing tools">✎</button><button id="snBtnStyle" type="button" title="Chart style" aria-label="Chart style">▥</button><button id="snBtnFx" type="button" title="Indicators" aria-label="Indicators"><i style="font:italic 800 14px serif">fx</i></button></div></div>

@@ -1,13 +1,13 @@
-const CACHE_NAME = 'itc-version238-dock';
+const CACHE_NAME = 'itc-build-246';
 const SOUNDS = ['./sounds/sonar.mp3', './sounds/win.mp3', './sounds/loss.mp3', './sounds/aria-welcome.mp3', './sounds/aria-lines.mp3', './sounds/aria-lines-2.mp3'];   // kept on the phone so the sonar and the win / loss sounds always play
 const APP_SHELL = [
   './', './index.html', './style.css', './itc-theme.css', './license-gate.js', './competition.css', './voice.js', './alerts.css', './alerts.js', './competition.js', './app.js', './config.js?v=9.11', './market-live.js', './charts-live.js', './signal-engine.js', './auto-signals.js', './admin-gate.js', './bot-extract.js', './bots-library.js', './deriv-trader.js', './bot-maker.js', './settings-page.js', './security.js?v=1', './security.css?v=1', './trade-icons.js?v=5', './trader-ui.js', './dbot-template.js', './speedbot.js', './sniper.js?v=114', './scalper-brain.js?v=114', './quick-strategy.js', './run-panel.js', './social-links.js', './signal-link.js', './canvas-spec.js',
-  './enhancements.js', './ea-extras.js', './scan-radar.js', './profile.js', './dashboard-home.js', './itc-quick-plans.js', './deriv-account.js?v=87', './account-display.js?v=236', './real-trading.js', './bot-runner.js', './canvas-info.js?v=1', './copy-trading.js', './market-hunter.js', './pro-ai-strategy.js?v=2', './pro-ai.js?v=2.8', './auto-trades.js?v=5', './auto-trades.css?v=1', './theme-colors.js', './aria-knowledge.js', './aria-knowledge-2.js', './aria-knowledge-3.js?v=13', './aria-knowledge-4.js?v=3', './aria-swahili.js', './aria-skills.js', './ai-itc.jpg', './ai-pro.jpg', './aria-clips.js', './aria-learn.js', './share-card.js', './aria.js', './ui-polish.js', './aria.jpg', './aria-2.jpg', './aria-3.jpg', './aria-4.jpg', './aria-5.jpg', './live-feed.js', './sound.js', './circle-ai.js', './tv-params.js', './install-app.js', './signal-alerts.js', './bots-data.js', './theme.css', './theme.js', './manifest.webmanifest',
+  './enhancements.js', './ea-extras.js', './scan-radar.js', './profile.js', './dashboard-home.js', './itc-quick-plans.js', './deriv-account.js?v=87', './account-display.js?v=236', './real-trading.js', './bot-runner.js', './canvas-info.js?v=1', './copy-trading.js', './market-hunter.js', './pro-ai-strategy.js?v=2', './pro-ai.js?v=2.8', './auto-trades.js?v=5', './auto-trades.css?v=1', './theme-colors.js', './aria-knowledge.js', './aria-knowledge-2.js', './aria-knowledge-3.js?v=13', './aria-knowledge-4.js?v=3', './aria-swahili.js', './aria-skills.js', './ai-itc.jpg', './ai-pro.jpg', './aria-clips.js', './aria-learn.js', './share-card.js', './aria.js', './ui-polish.js', './aria.jpg', './aria-2.jpg', './aria-3.jpg', './aria-4.jpg', './aria-5.jpg', './live-feed.js', './sound.js', './circle-ai.js', './tv-params.js', './install-app.js?v=240', './signal-alerts.js', './bots-data.js', './theme.css', './theme.js', './manifest.webmanifest',
   './imperium-logo.jpg', './imperium-logo.svg', './icons/itc-192.png', './icons/itc-512.png'
 ];
 self.addEventListener('install', event => {
   // each file is saved on its own, so one slow or missing file can no longer stop the whole app from being saved for offline use
-  event.waitUntil(caches.open(CACHE_NAME).then(cache => Promise.all(APP_SHELL.concat(SOUNDS).map(u => cache.add(u).catch(() => {})))).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(CACHE_NAME).then(cache => Promise.all(APP_SHELL.concat(SOUNDS).map(u => cache.add(new Request(u, { cache: 'reload' })).catch(() => {})))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', event => {
   event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key !== CACHE_NAME).map(key => caches.delete(key)))).then(() => self.clients.claim()));
@@ -46,7 +46,7 @@ self.addEventListener('fetch', event => {
     }
     return response;
   });
-  const slow = new Promise(resolve => setTimeout(() => resolve(saved()), 3500));   // no answer in 3.5 s: show the saved copy instead of a blank, unstyled page
+  const slow = new Promise(resolve => setTimeout(() => resolve(saved()), request.mode === 'navigate' ? 25000 : 3500));   // no answer in 3.5 s: show the saved copy instead of a blank, unstyled page
   event.respondWith(Promise.race([
     net.catch(() => saved().then(c => c || Response.error())),   // never hand the app page to a script or sound that could not load
     slow.then(c => c || net)
