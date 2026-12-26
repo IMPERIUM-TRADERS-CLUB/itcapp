@@ -95,8 +95,9 @@
   function evalMarket({ mk, one, digits }) {
     return PS.evaluate(digits).map(o => ({ key: o.key, share: o.share, market: mk.name, symbol: mk.symbol, one, top: o.top, balanced: o.balanced }));
   }
-  // does the market we are locked on still meet its rule right now?
-  const stillOk = mk => { const e = marketsWithDigits().find(x => x.mk.symbol === mk.symbol); return Boolean(e) && evalMarket(e).some(o => o.key === mk.key); };
+  // does the market we are locked on still meet its rule right now? Uses the lower "stay" bar so a share sitting
+  // right at the entry line does not get dropped and re-scanned on the very next tick before a trade can go in.
+  const stillOk = mk => { const e = marketsWithDigits().find(x => x.mk.symbol === mk.symbol); return Boolean(e) && PS.evaluate(e.digits, PS.STAY_SHARE).some(o => o.key === mk.key); };
   // ONE visible scan: goes through every market one by one (radar + progress), then picks the setup with the HIGHEST percentage
   async function scanVisible(r) {
     const list = marketsWithDigits(), total = list.length, el = g('proAIStatus');

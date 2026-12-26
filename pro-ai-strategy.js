@@ -17,15 +17,19 @@
   const is1s = name => /^Volatility \d+ \(1s\) Index$/.test(name || '');
   const marketPref = () => { try { return localStorage.getItem('itc_scan_markets') || '1s-first'; } catch (_) { return '1s-first'; } };
   // what one market qualifies as right now: [{ key: 'over'|'under'|'even'|'odd', share, top }]
-  function evaluate(digits) {
+  // minShare lets a caller re-check a market it is already locked onto with a lower bar (see stayShare below), so a
+  // share hovering right at 71% does not get the market dropped and re-scanned on the very next tick before it can trade.
+  function evaluate(digits, minShare) {
+    const bar = Number.isFinite(minShare) ? minShare : MIN_SHARE;
     const ranked = getDigitCounts(digits).map((c, d) => ({ d, c })).sort((a, b) => b.c - a.c || a.d - b.d);
     const top = ranked.slice(0, 2).map(x => x.d), n = digits.length || 1, sh = f => digits.filter(f).length / n * 100, ev = sh(d => d % 2 === 0), od = 100 - ev;
     const opts = [];
     if (top.every(SETUP.over.top)) opts.push({ key: 'over', share: sh(SETUP.over.win) });
     if (top.every(SETUP.under.top)) opts.push({ key: 'under', share: sh(SETUP.under.win) });
     // Main trades are Over 2 and Under 7 only; Even / Odd is used only for the alternating recovery after three losses in a row.
-    return opts.filter(o => o.share >= MIN_SHARE).map(o => Object.assign(o, { top, balanced: Math.abs(ev - 50) <= 2 }));
+    return opts.filter(o => o.share >= bar).map(o => Object.assign(o, { top, balanced: Math.abs(ev - 50) <= 2 }));
   }
+  const STAY_SHARE = MIN_SHARE - 5;   // once locked onto a market, only drop it if the share falls meaningfully below the entry bar, not for a one-tick dip right at the edge
   // Recovery pattern from the market's recent Even/Odd behaviour (the last 1,000 digits). E = Even, O = Odd.
   // All of these are valid: EO, OE, EE, OOO, EEE, EEEO, OOOE, OEOE, EOEO.
   //  - flips (alternation 52%+), or balanced with no clear lean (48-52%): follow the flip, starting with the opposite of the last digit: OEOE / EOEO. After a very clear flip it may use the short OE / EO.
@@ -72,5 +76,5 @@
     let k = 0, cum = 0, st = nextStake; while (k < 10 && cum + st <= remaining + 1e-9) { cum += st; k++; st = Math.round(st * mult * 100) / 100; }
     const p = sideProb(digits); return { p, k, conf: k ? 1 - Math.pow(1 - p, k) : 0 };
   }
-  window.ITC_PRO_STRATEGY = { recoveryPlan, sideProb, recoveryConfidence, leadingSide, MIN_SHARE, WINDOW, SETUP, getDigitCounts, is1s, marketPref, evaluate, recoveryPattern };
+  window.ITC_PRO_STRATEGY = { recoveryPlan, sideProb, recoveryConfidence, leadingSide, MIN_SHARE, STAY_SHARE, WINDOW, SETUP, getDigitCounts, is1s, marketPref, evaluate, recoveryPattern };
 })();
