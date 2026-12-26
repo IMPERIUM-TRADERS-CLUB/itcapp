@@ -163,7 +163,8 @@
       }
       const t = latest(mk.symbol); if (!t || t.epoch <= seen) { await sleep(25); continue; }
       seen = t.epoch; const d = t.digit;
-      const rec = inRec && mart && lossRun >= 2, recSameNow = inRec && mart && !rec;   // 1st loss: same trade again. 2 losses in a row: the Even / Odd strategies const params = { duration: 1, symbol: mk.symbol, symbolName: mk.market }; let label;
+      const rec = inRec && mart && lossRun >= 2, recSameNow = inRec && mart && !rec;   // 1st loss: same trade again. 2 losses in a row: the Even / Odd strategies
+      const params = { duration: 1, symbol: mk.symbol, symbolName: mk.market }; let label;
       if (!rec && !recSameNow && !stillOk(mk)) { status(mk.market + ' no longer meets the rules · scanning all markets again', ''); mk = null; continue; }   // never trade a market that has stopped qualifying
       const eo = side => { params.contract_type = side === 'even' ? 'DIGITEVEN' : 'DIGITODD'; return side === 'even' ? 'Even' : 'Odd'; };
       if (rec && lossRun >= 2 && trySwitch(false)) continue;   // last resort only
@@ -213,7 +214,7 @@
     }
   }
   window.addEventListener('itc:trade-wait', e => { if (S.run && e.detail && e.detail.message) status(e.detail.message, 'err'); });
-  g('proScan').addEventListener('click', () => run());
+  g('proScan').addEventListener('click', () => run().catch(e => finish('Pro AI stopped by an error: ' + ((e && e.message) || e), 'halt')));
   g('proAIStop').addEventListener('click', () => finish('Stopped by you. Net ' + S.net.toFixed(2)));
   window.addEventListener('itc:trade-halt', e => { if (S.run) finish('Stopped: ' + ((e.detail && e.detail.message) || 'trading halted.'), 'halt'); });
 })();

@@ -790,3 +790,10 @@ html[data-theme="light"] .acct-menu button:hover{background:#f1f4f8}
 html[data-theme="light"] .acct-menu button.on{background:#fff7de;border-color:#e0b94a}
 html[data-theme="light"] .acct-menu .am-b{color:#8a6a0a}
 
+
+/* US flag badge: full colour in every theme */
+.mode-badge.real{background:#002868!important;padding:0!important;opacity:1!important;filter:none!important}
+.mode-badge img{width:100%;height:100%;display:block;border-radius:50%;object-fit:cover;opacity:1!important;filter:none!important}
+/* light theme inverts the whole page, so flip the flag back to its real colours */
+html[data-theme="light"] .mode-badge.real{filter:none!important}
+html[data-theme="light"] .mode-badge.real img{filter:invert(1) hue-rotate(180deg)!important}
