@@ -22,7 +22,8 @@
   }
   function collect(el, inKeep, out) {   // reads only; the changes are applied afterwards so the page is not recalculated again and again
     if (el.nodeType !== 1 || SKIP.has(el.tagName) || el.matches('.pf-preview, .avatar, .top-avatar, .guest-login-button, .guest-signup-button')) return;
-    const cs = getComputedStyle(el); let child = inKeep || cs.filter !== 'none';
+    const cs = getComputedStyle(el); if (cs.display === 'none') return;   // hidden parts are scanned when they are shown
+    let child = inKeep || cs.filter !== 'none';
     if (!child) {
       let d = decide(el, cs);
       const clip = (cs.webkitBackgroundClip || cs.backgroundClip) === 'text';   // gold text painted with a gradient
@@ -39,10 +40,11 @@
   }
   function run(el) {
     if (!el.isConnected) return;
-    root.classList.add('itc-measuring');   // transitions off, so a half-faded filter is never read as the element's own
+    const had = el.classList.contains(KEEP) || !!el.querySelector('.' + KEEP);
+    if (had) el.classList.add('itc-measuring');   // only this part, never the whole page (that made the phone lag)
     stripUnder(el); const inKeep = ancestorKept(el), out = []; collect(el, inKeep, out);
     out.forEach(o => { o.el.classList.add(KEEP); if (o.light) o.el.classList.add(LIGHT); if (o.dim) { o.el.classList.add('itc-keep-dim'); if (o.light && o.col) o.el.style.setProperty('--itc-dimc', 'rgb(' + [o.col.r, o.col.g, o.col.b].map(v => Math.round(v * .62)).join(',') + ')'); } });
-    void document.body.offsetWidth; root.classList.remove('itc-measuring');
+    if (had) { void el.offsetWidth; el.classList.remove('itc-measuring'); }
   }
   let queue = new Set(), timer = 0;
   function flush() {
@@ -59,15 +61,15 @@
     obs = new MutationObserver(recs => {
       if (!isLight()) return;
       for (const r of recs) {
-        if (r.type === 'attributes') { if (r.target.nodeType === 1 && r.target !== document.body) queue.add(r.target); }
+        if (r.type === 'attributes') { if (r.target.getAttribute(r.attributeName) !== r.oldValue && r.target.nodeType === 1 && r.target !== document.body) queue.add(r.target); }
         else r.addedNodes.forEach(n => { if (n.nodeType === 1) queue.add(n); });
       }
       if (queue.size) schedule();
     });
-    obs.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'style'], attributeOldValue: true });
+    obs.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'style', 'hidden', 'open'], attributeOldValue: true });
   }
   new MutationObserver(() => { if (isLight()) start(); }).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
-  window.addEventListener('itc:page-shown', () => { if (isLight()) { queue.add(document.body); schedule(); } });
+  window.addEventListener('itc:page-shown', () => { if (isLight()) { document.querySelectorAll('.page.active, [id^="page-"]:not([hidden]), .workspace-switch.active').forEach(n => { if (n.offsetParent) queue.add(n); }); schedule(); } });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => { if (isLight()) start(); }); else if (isLight()) start();
   window.ITC_THEME_COLORS = { refresh: () => { if (isLight()) { queue.add(document.body); schedule(); } } };
 })();
