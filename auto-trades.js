@@ -135,7 +135,7 @@
   function onTick(t) {
     const run = S.run; if (!run || S.busy) return;
     const s = selected(); if (!s || t.symbol !== s.sym) return;   // only the market selected on the Digit Circles
-    if (run.live) { fire(s, ['non-stop']); return; }   // rule already met: keep trading, no more waiting
+    if (run.live) { if (S.skip > 0) { S.skip--; return; } fire(s, ['non-stop']); return; }   // rule already met: keep trading, no more waiting
     const md = window.ITC_MARKET_DATA, need = run.r.tests.length, tk = md.getTicks(s.sym, Math.max(need, 6)), digits = tk.map(x => x.digit), cl = md.digitColors ? md.digitColors(s.sym) : Array(10).fill('');
     watching(digits.slice(-6));
     if (digits.length < need) return;
@@ -162,7 +162,7 @@
       addLog((profit > 0 ? 'WIN ' : profit < 0 ? 'LOSS ' : 'DONE ') + profit.toFixed(2) + ' \u00B7 ' + s.name + ' \u00B7 ' + run.t.label + ' \u00B7 ' + (tail[0] === 'non-stop' ? 'non-stop' : 'rule met on ' + tail.join(' ')) + ' \u00B7 stake ' + amount.toFixed(2) + ' \u00B7 net ' + S.net.toFixed(2), profit > 0 ? 'WON' : profit < 0 ? 'LOST' : 'LIVE');
       if (S.net >= run.tp) { finish('Take profit reached. Net +' + S.net.toFixed(2), 'win'); return; }
       if (S.net <= -run.sl) { finish('Stop loss reached. Net ' + S.net.toFixed(2), 'loss'); return; }
-      if (run.live) { setTimeout(() => { const sel = selected(); if (S.run === run && !S.busy && sel) fire(sel, ['non-stop']); }, 0); }   // next trade right after this one settles
+      if (run.live) S.skip = 1;   // next trade after one clear tick
       else watching(null);
     } finally { S.busy = false; }
   }

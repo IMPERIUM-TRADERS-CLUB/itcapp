@@ -1284,6 +1284,7 @@
       const id = $('#analysisBotSelect').value;
       if (id === 'custom') { loadedImportedBot = null; if (window.ITC_RUNNER) window.ITC_RUNNER.forced = null; }
       else if (loadedImportedBot !== id) loadImportedBot(id, false, true);
+      const am = $('#analysisMarketSelect'), ms = $('#marketSelect'); if (am && am.value && ms) { ms.value = am.value; ms.dispatchEvent(new Event('change', { bubbles: true })); }   // Run trades the market you picked
     }
     startBot();
     if (source === 'dock' && realRun && window.ITC_RUNBOARD) window.ITC_RUNBOARD.open('summary');   // Analysis Tool / Charts: show Summary, Transactions and Journal as soon as Run is pressed

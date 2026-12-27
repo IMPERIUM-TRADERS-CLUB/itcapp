@@ -307,7 +307,7 @@
       }
       if (net >= pick.tp) { stopAuto('Take profit reached. Net +' + net.toFixed(2), 'win'); return; }
       if (net <= -pick.sl) { stopAuto('Stop loss reached. Net ' + net.toFixed(2), 'loss'); return; }
-      await sleepMs(40);
+      await window.ITC_NEXT_TICK(pick.symbol);   // let the result show on the circles before the next buy
     }
   }
   function executePaperTrade() {

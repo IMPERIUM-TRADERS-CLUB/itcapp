@@ -186,7 +186,7 @@
       // Bot Builder bots trade ONE contract at a time (the next stake depends on the last result), whatever the Fast/Slow switch says.
       // Fast: the next trade goes in the moment the last one has settled (no waiting for another tick). Slow: one tick is let pass first.
       // (Only SpeedBot and the Bulk Trader bot place several trades at once.)
-      if (st.busy) return false;
+      if (st.busy || st.ticks < (st.waitTick || 0)) return false;   // one clear tick after each result, so every trade can be followed on the digit circles
       // One buy per price tick at most; wait while the connection is coming back, or for a few seconds after Deriv says "rate limit".
       if (st.lastBuyTick === st.ticks || Date.now() < (st.holdUntil || 0) || !T.ready()) return false;
       if (st.slowSkip > 0 && (st.spec.echo || (window.ITC_SPEED && window.ITC_SPEED() === 'slow'))) { st.slowSkip--; return false; }
@@ -222,7 +222,7 @@
         if (st.sl && st.profit <= -st.sl) return finish('Stop loss reached'), true;
         if (sp.contract !== 'runs' && st.maxLosses > 0 && st.lossRun >= st.maxLosses) return finish('Consecutive losses limit reached (' + st.maxLosses + ' in a row)'), true;
       } catch (err) { log('Error: ' + (err.message || err), 'ERROR'); try { window.ITC_APP && window.ITC_APP.showToast && window.ITC_APP.showToast('Bot stopped: ' + String(err.message || err).slice(0, 160)); } catch (_) {} finish('Stopped on error'); return true; }
-      st.open = Math.max(0, (st.open || 1) - 1); st.busy = st.open > 0; st.slowSkip = st.spec.echo ? 0 : 1;   // Echo Strike: the very next tick after the exit is already a fresh tick
+      st.open = Math.max(0, (st.open || 1) - 1); st.busy = st.open > 0; st.waitTick = st.ticks + 1; st.slowSkip = st.spec.echo ? 0 : 1;   // Echo Strike: the very next tick after the exit is already a fresh tick
       // Fast, with no entry condition to wait for: buy again right away instead of waiting up to a second for the next tick
       const slow = st.spec.echo || (window.ITC_SPEED && window.ITC_SPEED() === 'slow'), needsEntry = st.recovering ? st.spec.recoveryEntry : st.spec.entry;
       if (!slow && !needsEntry && !st.stopped && !st.paused && !st.busy) setTimeout(attempt, 0);
@@ -255,7 +255,7 @@
       } catch (_) { /* offline: the next check tries again */ } finally { st.reviving = false; }
     };
     try {
-      st.lastTick = Date.now(); listen(); st.watch = setInterval(revive, 2000);
+      st.lastTick = Date.now(); if (window.ITC_SHOW) window.ITC_SHOW(mname(sym)); listen(); st.watch = setInterval(revive, 2000);
       st.waitFn = e => { if (/rate limit/i.test((e.detail && e.detail.message) || '')) st.holdUntil = Date.now() + 5000; };
       window.addEventListener('itc:trade-wait', st.waitFn);
       setTimeout(() => { if (!st.stopped && !st.ticks) log('Waiting for prices on ' + mname(sym) + ' (' + sym + '). No tick has arrived yet. If this stays, check your connection or pick another market.', 'ERROR'); }, 8000);
