@@ -27,13 +27,14 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>Imperium Traders Club</title>
   <link rel="stylesheet" href="style.css?v=9.40">
-  <link rel="stylesheet" href="itc-theme.css?v=255">
+  <link rel="stylesheet" href="itc-theme.css?v=257">
   <link rel="stylesheet" href="competition.css?v=5">
   <link rel="stylesheet" href="alerts.css?v=7">
   <link rel="stylesheet" href="auto-trades.css?v=1">
   <script>try{if(localStorage.getItem("itc_pass_hash"))document.documentElement.classList.add("itc-locked")}catch(e){}</script>
   <link rel="stylesheet" href="security.css?v=1">
   <link rel="stylesheet" href="theme.css?v=248">
+  <link rel="stylesheet" href="itc-design.css?v=257">
 <link rel="preload" as="image" href="imperium-logo.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Playfair+Display:ital,wght@1,500&display=swap">
 <style id="itcSplashCss">
@@ -299,7 +300,7 @@ html[data-theme="light"] body #proScan *, html[data-theme="light"] body #circleA
               <button class="dbot-tool" id="openBotPicker" type="button" title="Load a bot" aria-label="Load a bot"><svg class="dbot-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.5h7l2 2h9v10H3z"/><path d="M3 8.5l2-4h6l2 2"/></svg></button>
               <button class="dbot-tool" id="blocklyDownload" type="button" title="Save to My Bots" aria-label="Save to My Bots"><svg class="dbot-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3"/><circle cx="12" cy="15" r="2.6"/></svg></button>
               <button class="dbot-tool" id="dbotImport" type="button" title="Import one or more bot XML files" aria-label="Import one or more bot XML files"><svg class="dbot-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M4 15v5h16v-5"/></svg></button>
-              <input id="personalBotUpload" type="file" accept=".xml,text/xml,application/xml" multiple hidden>
+              <input id="personalBotUpload" type="file" accept=".xml,.zip,text/xml,application/xml,application/zip" multiple hidden>
               <button class="dbot-tool dbot-menu-btn" id="dbotMenu" type="button" title="Show or hide the block menu" aria-label="Show or hide the block menu">▤ Blocks</button>
               <span class="dbot-sep"></span>
               <button class="dbot-tool" id="dbotUndo" type="button" title="Undo" aria-label="Undo"><svg class="dbot-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5 4 10l5 5"/><path d="M4 10h10a6 6 0 0 1 0 12h-3"/></svg></button>
@@ -778,18 +779,20 @@ html[data-theme="light"] body #proScan *, html[data-theme="light"] body #circleA
   <script src="enhancements.js?v=17"></script>
   <script src="scan-radar.js?v=1"></script>
   <script src="circle-ai.js?v=252"></script>
-  <script src="pro-ai-strategy.js?v=4"></script>
-  <script src="pro-ai.js?v=251"></script>
+  <script src="pro-ai-strategy.js?v=5"></script>
+  <script src="pro-ai.js?v=262"></script>
   <script src="auto-trades.js?v=252"></script>
-  <script src="digit-strip.js?v=255"></script>
-  <script src="aria-knowledge.js?v=137"></script>
+  <script src="digit-strip.js?v=257"></script>
+  <script src="aria-knowledge.js?v=262"></script>
   <script src="aria-knowledge-2.js?v=3"></script>
   <script src="aria-knowledge-3.js?v=13"></script>
   <script src="aria-knowledge-4.js?v=3"></script>
+  <script src="aria-knowledge-5.js?v=1"></script>
   <script src="aria-learn.js?v=2"></script>
   <script src="share-card.js?v=1"></script>
   <script src="aria-swahili.js?v=1"></script>
   <script src="aria-skills.js?v=1"></script>
+  <script src="aria-skills-2.js?v=1"></script>
   <script src="aria-clips.js?v=2"></script>
   <script src="aria.js?v=134"></script>
   <script src="ui-polish.js?v=2"></script>
@@ -808,10 +811,10 @@ html[data-theme="light"] body #proScan *, html[data-theme="light"] body #circleA
   <script src="canvas-spec.js?v=9.30"></script>
   <script src="signal-engine.js"></script>
   <script src="admin-gate.js"></script>
-  <script src="bot-extract.js?v=2"></script>
+  <script src="bot-extract.js?v=4"></script>
   <script src="auto-signals.js?v=9.21"></script>
   <script src="signal-link.js?v=3"></script>
-  <script src="bots-library.js?v=118"></script>
+  <script src="bots-library.js?v=99"></script>
   <script src="bot-maker.js?v=119"></script>
   <script src="deriv-trader.js"></script>
   <script src="settings-page.js"></script>
@@ -819,7 +822,7 @@ html[data-theme="light"] body #proScan *, html[data-theme="light"] body #circleA
   <script src="theme.js?v=4"></script>
   <script src="theme-colors.js?v=247"></script>
   <script src="live-feed.js?v=9.0"></script>
-  <script src="trader-ui.js?v=255"></script>
+  <script src="trader-ui.js?v=257"></script>
   <script src="tv-params.js?v=31"></script>
   <script src="scalper-brain.js?v=126"></script>
   <script src="sniper.js?v=244"></script>
@@ -828,6 +831,6 @@ html[data-theme="light"] body #proScan *, html[data-theme="light"] body #circleA
   <script src="canvas-info.js?v=1"></script>
 <script>document.getElementById('siteRefresh').addEventListener('click',function(){var go=function(){location.reload()};if(window.caches)caches.keys().then(function(k){return Promise.all(k.map(function(n){return caches.delete(n)}))}).then(go,go);else go()});</script>
 
-<script src="lab.js?v=1"></script>
+<script src="lab.js?v=2"></script>
 </body>
 </html>

@@ -1,0 +1,123 @@
+/* ITC design layer (v257). Loaded LAST. Real light theme (no invert filter, no colour scanner) + polish for both themes. */
+
+/* ---------- 1. tokens ---------- */
+:root{
+  --d-bg:#05080a; --d-card:#0b1114; --d-card2:#10181c; --d-line:#1d282d; --d-line2:#2a3940;
+  --d-text:#f3f5f6; --d-mute:#97a4aa; --d-gold:#f5c842; --d-gold2:#d9a51b; --d-goldtext:#ffdc68;
+  --d-green:#2ee08a; --d-red:#ff5a63; --d-shadow:0 10px 28px -14px #000c, 0 1px 0 #ffffff08 inset;
+  --r-card:16px; --r-ctl:12px;
+}
+html[data-theme="light"]{
+  --l-bg:#f4f1ea; --l-card:#ffffff; --l-card2:#faf8f3; --l-line:#e6e1d4; --l-line2:#d6cfbd;
+  --l-text:#1b1f22; --l-mute:#667078; --l-gold:#d99a00; --l-gold2:#b87f00; --l-goldtext:#8a5d00;
+  --l-green:#0f9d58; --l-red:#d93a45; --l-shadow:0 10px 26px -16px #3a2d0a55, 0 1px 2px #3a2d0a14;
+}
+
+/* ---------- 2. light theme becomes a real theme ---------- */
+html[data-theme="light"]{filter:none!important;color-scheme:light;background:var(--l-bg)!important}
+html[data-theme="light"] img,html[data-theme="light"] video,html[data-theme="light"] iframe,html[data-theme="light"] .no-theme-invert,
+html[data-theme="light"] .itc-keep,html[data-theme="light"] .itc-keep.itc-keep-dim,html[data-theme="light"] .itc-keep.itc-keep-light.itc-keep-dim,
+html[data-theme="light"] .big-digit[data-tone],html[data-theme="light"] .hero-trail span[class*="rank-"],
+html[data-theme="light"] #page-signals #liveDigitPanel .live-digit[class*="rank-"] .digit-circle,
+html[data-theme="light"] .hero-price .up,html[data-theme="light"] .hero-price .down,
+html[data-theme="light"] .hero-chips span.g,html[data-theme="light"] .hero-chips span.r,
+html[data-theme="light"] .avatar.has-photo,html[data-theme="light"] .top-avatar.has-photo,html[data-theme="light"] .pf-preview[style*="background-image"],
+html[data-theme="light"] .workspace-switch.active .ico{filter:none!important}
+html[data-theme="light"] .itc-keep-light{background:revert!important;background-image:revert!important}
+html[data-theme="light"] .itc-keep-dim{color:inherit!important}
+
+/* the white-by-design areas (Bot Builder canvas, Board, TradingView, Bulk dock) were flipped twice; now they are simply white in light and flipped once in dark */
+html[data-theme="light"] #page-botbuilder,html[data-theme="light"] body.on-bulk .bot-dock,html[data-theme="light"] #tvDerivIframe,
+html[data-theme="light"] .run-board,html[data-theme="light"] .run-board-handle{filter:none!important}
+html[data-theme="dark"] .run-board,html[data-theme="dark"] .run-board-handle{filter:invert(1) hue-rotate(180deg)}
+
+html[data-theme="light"] html,html[data-theme="light"] body,html[data-theme="light"]{color:var(--l-text)}
+html[data-theme="light"] body{background:var(--l-bg)!important;background-image:radial-gradient(ellipse at 50% -10%,#f5d77a55,transparent 46%),linear-gradient(180deg,#f7f4ec,#f1ede3)!important;color:var(--l-text)!important}
+html[data-theme="light"] .sidebar{background:linear-gradient(180deg,#fffdf8,#f6f2e8)!important;border-right:1px solid var(--l-line)!important}
+html[data-theme="light"] .topbar{background:rgba(255,253,248,.92)!important;border-bottom:1px solid var(--l-line)!important;backdrop-filter:blur(10px)}
+html[data-theme="light"] .workspace-switcher{background:rgba(255,253,248,.95)!important;border-bottom:1px solid var(--l-line)!important}
+html[data-theme="light"] .workspace-switch{background:#fff!important;border-color:var(--l-line)!important;color:var(--l-mute)!important}
+html[data-theme="light"] .workspace-switch.active{background:linear-gradient(135deg,#ffd75e,#f0b21a)!important;border-color:transparent!important;color:#2a1d00!important;box-shadow:0 6px 16px -8px #d99a00}
+html[data-theme="light"] .nav-link{color:var(--l-mute)}
+html[data-theme="light"] .nav-link:hover{background:#fff6dc}
+html[data-theme="light"] .nav-link.active{background:linear-gradient(100deg,#fff1c4,#fffaf0 90%)!important;border-color:#ecd48a!important;color:#6b4a00!important;box-shadow:inset 3px 0 0 #d99a00}
+html[data-theme="light"] .brand-copy strong{color:#8a5d00!important}
+html[data-theme="light"] .brand-mark{box-shadow:0 6px 16px -8px #d99a00!important}
+html[data-theme="light"] .page-heading h1,html[data-theme="light"] h1,html[data-theme="light"] h2,html[data-theme="light"] h3,html[data-theme="light"] strong{color:var(--l-text)}
+html[data-theme="light"] .page-heading p,html[data-theme="light"] small,html[data-theme="light"] .muted{color:var(--l-mute)!important}
+
+/* cards and panels */
+html[data-theme="light"] .panel,html[data-theme="light"] .metric-card,html[data-theme="light"] .bot-card,html[data-theme="light"] .scanner-results,
+html[data-theme="light"] .risk-result-cards>div,html[data-theme="light"] .upgrade-card{background:var(--l-card)!important;background-image:none!important;border:1px solid var(--l-line)!important;box-shadow:var(--l-shadow)!important;color:var(--l-text)}
+html[data-theme="light"] .analysis-setup-bar,html[data-theme="light"] #digitCircleAnalysisPanel .analysis-market-inline{background:var(--l-card2)!important;border:1px solid var(--l-line)!important}
+html[data-theme="light"] .analysis-setup-bar strong{color:var(--l-text)}
+html[data-theme="light"] .analysis-setup-bar .asb-label,html[data-theme="light"] #digitCircleAnalysisPanel .analysis-market-inline label{color:var(--l-goldtext)!important}
+html[data-theme="light"] .analysis-setup-bar .asb-chip,html[data-theme="light"] .analysis-setup-bar .asb-toggle,html[data-theme="light"] #digitCircleAnalysisPanel .analysis-market-inline .template-tag{background:#fff3cc!important;border-color:#e8cf86!important;color:#6b4a00!important}
+
+/* inputs */
+html[data-theme="light"] input,html[data-theme="light"] select,html[data-theme="light"] textarea,
+html[data-theme="light"] #digitCircleAnalysisPanel .analysis-market-inline select{background:#fff!important;color:var(--l-text)!important;border:1.5px solid var(--l-line2)!important}
+html[data-theme="light"] input:focus,html[data-theme="light"] select:focus,html[data-theme="light"] textarea:focus{border-color:var(--l-gold)!important;box-shadow:0 0 0 3px #f5c84244!important;outline:0}
+html[data-theme="light"] ::placeholder{color:#9aa1a6}
+
+/* side buttons on Digit Circles (Over / Under / Even / Odd) */
+html[data-theme="light"] #digitCircleAnalysisPanel .analysis-side-btn{background:#fff!important;border:1.5px solid var(--l-line2)!important;color:var(--l-text)!important}
+html[data-theme="light"] #digitCircleAnalysisPanel .analysis-side-btn.active{background:linear-gradient(135deg,#ffd75e,#f0b21a)!important;border-color:transparent!important;color:#2a1d00!important}
+
+/* ---------- 3. live digit circles: no flash, the current digit is always visible ---------- */
+#liveDigitPanel .live-digit .digit-circle{transition:none!important}
+#page-signals #liveDigitPanel .live-digit.now .digit-circle{transition:none!important}
+html[data-theme="light"] #liveDigitPanel .live-digit .digit-circle{background:#fff!important;border:3px solid #cfc8b6!important;color:var(--l-text)!important;box-shadow:none!important}
+html[data-theme="light"] #page-signals #liveDigitPanel .live-digit.rank-top .digit-circle{background:#16a34a!important;border-color:#0d7a37!important;color:#fff!important}
+html[data-theme="light"] #page-signals #liveDigitPanel .live-digit.rank-second .digit-circle{background:#2563eb!important;border-color:#1a46b0!important;color:#fff!important}
+html[data-theme="light"] #page-signals #liveDigitPanel .live-digit.rank-bottom .digit-circle{background:#dc2626!important;border-color:#a51818!important;color:#fff!important}
+html[data-theme="light"] #page-signals #liveDigitPanel .live-digit.rank-second-bottom .digit-circle{background:#d97706!important;border-color:#a45a00!important;color:#fff!important}
+html[data-theme="light"] #page-signals #liveDigitPanel .live-digit.now:not([class*="rank-"]) .digit-circle{background:#f5b800!important;border-color:#b88700!important;color:#1b1400!important}
+html[data-theme="light"] #page-signals #liveDigitPanel .live-digit.now .digit-circle{transform:scale(1.1);box-shadow:0 0 0 3px #1b1f22,0 6px 16px -4px #1b1f2255!important}
+html[data-theme="light"] #page-signals #liveDigitPanel .live-digit .digit-circle em,html[data-theme="light"] #page-signals #liveDigitPanel .live-digit .digit-circle b{color:inherit!important}
+html[data-theme="light"] .big-digit{background:#fff;color:var(--l-text);border:1px solid var(--l-line);box-shadow:var(--l-shadow)}
+html[data-theme="light"] .hero-trail span{background:#fff;border:1px solid var(--l-line);color:var(--l-text)}
+html[data-theme="light"] .hero-trail span[class*="rank-top"]{background:#16a34a;color:#fff;border-color:#0d7a37}
+html[data-theme="light"] .hero-trail span[class*="rank-second"]{background:#2563eb;color:#fff;border-color:#1a46b0}
+html[data-theme="light"] .hero-trail span[class*="rank-bottom"]{background:#dc2626;color:#fff;border-color:#a51818}
+html[data-theme="light"] .hero-price .up{color:var(--l-green)!important}
+html[data-theme="light"] .hero-price .down{color:var(--l-red)!important}
+html[data-theme="light"] .hero-chips span{background:#fff;border:1px solid var(--l-line);color:var(--l-text)}
+html[data-theme="light"] .hero-chips span.g{color:var(--l-green)!important;background:#e7f7ee!important;border-color:#bfe6cf}
+html[data-theme="light"] .hero-chips span.r{color:var(--l-red)!important;background:#fdecee!important;border-color:#f3c3c8}
+html[data-theme="light"] .bb-digits li b{background:#fff;color:var(--l-text);border-color:var(--l-line2)}
+
+/* ---------- 4. soft cards, calmer borders (both themes) ---------- */
+:root{--card-radius:16px}
+.panel,.metric-card,.bot-card,.scanner-results{border-radius:var(--card-radius)}
+html[data-theme="dark"] .panel,html[data-theme="dark"] .metric-card,html[data-theme="dark"] .bot-card,html[data-theme="dark"] .scanner-results{
+  border:1px solid var(--d-line)!important;background:linear-gradient(160deg,#0e1519,#0a1013)!important;box-shadow:var(--d-shadow)!important}
+html[data-theme="dark"] .analysis-setup-bar,html[data-theme="dark"] #digitCircleAnalysisPanel .analysis-market-inline{border-color:var(--d-line2)!important;background:#0a1013!important}
+html[data-theme="dark"] .workspace-switch{border-color:var(--d-line)!important}
+html[data-theme="dark"] .sidebar{border-right:1px solid var(--d-line)!important}
+.panel:hover,.bot-card:hover{transition:transform .18s ease,box-shadow .18s ease}
+@media (hover:hover){.bot-card:hover{transform:translateY(-2px)}}
+
+/* ---------- 5. one clear primary action: gold, with depth ---------- */
+.btn-primary,.primary,button.primary,.gold-btn,#analysisRunBot,.dbot-runbtn,.run-btn{
+  background:linear-gradient(135deg,#ffd75e,#e6a912)!important;color:#1d1500!important;border:0!important;font-weight:800;letter-spacing:.01em;
+  box-shadow:0 10px 22px -10px #e6a912, 0 1px 0 #fff6 inset!important;transition:transform .12s ease,box-shadow .12s ease,filter .12s ease}
+.btn-primary:hover,.primary:hover,.gold-btn:hover{filter:brightness(1.05);box-shadow:0 14px 26px -10px #e6a912, 0 1px 0 #fff6 inset!important}
+.btn-primary:active,.primary:active,.gold-btn:active{transform:translateY(1px) scale(.985)}
+
+/* ---------- 6. numbers that matter: balance, profit, loss ---------- */
+.balance-amount,.acc-balance,#accBalance,.top-balance strong,.balance-card strong{font-weight:800;font-size:clamp(20px,3.4vw,28px);letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.pl-pos,.profit.pos,.is-win,.won,.pos{color:var(--d-green)}
+.pl-neg,.profit.neg,.is-loss,.lost,.neg{color:var(--d-red)}
+html[data-theme="light"] .pl-pos,html[data-theme="light"] .profit.pos,html[data-theme="light"] .is-win,html[data-theme="light"] .won,html[data-theme="light"] .pos{color:var(--l-green)!important}
+html[data-theme="light"] .pl-neg,html[data-theme="light"] .profit.neg,html[data-theme="light"] .is-loss,html[data-theme="light"] .lost,html[data-theme="light"] .neg{color:var(--l-red)!important}
+.metric-card strong,.metric-card b{font-variant-numeric:tabular-nums}
+
+/* ---------- 7. spacing, type and touch comfort ---------- */
+body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+button,.nav-link,.workspace-switch{min-height:40px}
+.page{padding-top:22px}
+h1,h2,h3{letter-spacing:-.01em}
+::selection{background:#f5c84266}
+*{scrollbar-width:thin;scrollbar-color:#8a7a4a55 transparent}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}

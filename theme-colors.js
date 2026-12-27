@@ -9,7 +9,7 @@
   const parse = s => { const m = /rgba?\(([^)]+)\)/.exec(s || ''); if (!m) return null; const p = m[1].split(/[ ,\/]+/).filter(Boolean).map(Number); return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 }; };
   const sat = c => !!c && c.a >= .5 && Math.max(c.r, c.g, c.b) - Math.min(c.r, c.g, c.b) >= 70 && Math.max(c.r, c.g, c.b) >= 90;
   const lum = c => .299 * c.r + .587 * c.g + .114 * c.b;
-  const isLight = () => root.dataset.theme === 'light';
+  const isLight = () => false;   // v257: the light theme is a real theme now (itc-design.css), nothing needs re-colouring any more
   let obs = null;
 
   function decide(el, cs) {   // 'keep' | 'text' | null

@@ -39,7 +39,7 @@
     + '</div><div class="circle-ai-inline-toggle"><div><strong>Number of trades</strong><small>Off: runs until take profit or stop loss. On: stops after the number you set</small></div><label class="switch"><input id="proCnt" type="checkbox"><span></span></label></div>'
     + '<div id="proCntRow" hidden><label for="proCntN">Trades to place</label><input id="proCntN" class="regular-input" type="number" min="1" max="100" step="1" inputmode="numeric"></div>'
     + '<div hidden><input id="proMult" type="number"></div>'
-        + '<div class="circle-ai-inline-toggle"><div><strong>Martingale</strong><small>1st loss: same trade again. After 2 losses in a row: Even / Odd patterns (EOO, OEE, OOO, EEE, OEOE) from the last 15 ticks. Stake ×2</small></div><label class="switch"><input id="proMart" type="checkbox"><span></span></label></div>'
+        + '<div class="circle-ai-inline-toggle"><div><strong>Martingale</strong><small>1st loss: same trade again. After 2 losses in a row: Even / Odd patterns (EOO, OEE, OOO, EEE, OEOE) from the last 15 ticks. Stake ×2 for the first two recoveries, then it stays fixed</small></div><label class="switch"><input id="proMart" type="checkbox"><span></span></label></div>'
         + '<div class="circle-ai-inline-toggle" style="display:none"><div><strong>Recover on the same trade</strong><small>On: after a loss it stays on Over 2 / Under 7 and doubles the stake (×2). One win may not recover all earlier losses. Off: the Even / Odd patterns above.</small></div><label class="switch"><input id="proRecSame" type="checkbox"><span></span></label></div>'
     + '<div class="circle-ai-section-label">02 / SCAN & RUN</div>'
     + '<div class="pro-runs" style="grid-template-columns:1fr"><button type="button" id="proScan">Scan &amp; Run</button></div>'
@@ -145,10 +145,10 @@
     let stake = base, inRec = false, recPat = null, recStep = 0, mk = null, seen = 0, errors = 0, count = 0, lossRun = 0, recNote = '', recLoss = 0;
     // Changing market in recovery is the LAST option: only when recovery here looks hard (low confidence, or a long losing run) and another market is 75%+ sure to recover.
     const trySwitch = force => {
-      const remaining = R2(sl + S.net), cur = PS.recoveryConfidence(digitsOf(mk.symbol), stake, remaining, mult);
+      const remaining = R2(sl + S.net), cur = PS.recoveryConfidence(digitsOf(mk.symbol), stake, remaining, mult, lossRun);
       if (!force && !(cur.conf < 0.60 || lossRun >= 6)) return false;
       let best = null;
-      for (const e of marketsWithDigits()) { if (e.mk.symbol === mk.symbol) continue; const c = PS.recoveryConfidence(e.digits, stake, remaining, mult); if (c.conf >= 0.75 && (force || c.conf > cur.conf) && (!best || c.conf > best.c.conf)) best = { e, c }; }
+      for (const e of marketsWithDigits()) { if (e.mk.symbol === mk.symbol) continue; const c = PS.recoveryConfidence(e.digits, stake, remaining, mult, lossRun); if (c.conf >= 0.75 && (force || c.conf > cur.conf) && (!best || c.conf > best.c.conf)) best = { e, c }; }
       if (!best) return false;
       status('Recovery on ' + mk.market + ' looks hard (' + Math.round(cur.conf * 100) + '% sure) · moving to ' + best.e.mk.name + ' (' + Math.round(best.c.conf * 100) + '% sure to recover)', '');
       mk = Object.assign({}, mk, { market: best.e.mk.name, symbol: best.e.mk.symbol, one: best.e.one, balanced: false }); recPat = null; recStep = 0; seen = 0; return true;
@@ -204,7 +204,7 @@
       if (r.stop) return;
       const profit = R2(res.reduce((a, x) => a + (Number(x.profit) || 0), 0)); S.net = R2(S.net + profit);
       count++;
-      if (profit > 0) { S.wins++; stake = base; inRec = false; recPat = null; recStep = 0; lossRun = 0; recLoss = 0; } else if (profit < 0) { S.losses++; lossRun++; recLoss = R2(recLoss + Math.abs(profit)); if (mart) { stake = R2(stake * mult); if (rec) recStep++; inRec = true; } }   // every recovery doubles the stake
+      if (profit > 0) { S.wins++; stake = base; inRec = false; recPat = null; recStep = 0; lossRun = 0; recLoss = 0; } else if (profit < 0) { S.losses++; lossRun++; recLoss = R2(recLoss + Math.abs(profit)); if (mart) { if (lossRun <= 2) stake = R2(stake * mult); if (rec) recStep++; inRec = true; } }   // the first two recoveries multiply the stake; from the third recovery on it stays fixed (fewer losses)
       paint(); seen = 0;   // next trade straight away
       try { window.ITC_APP && window.ITC_APP.addLog && window.ITC_APP.addLog('Pro AI ' + (rec ? 'STRATEGY RECOVERY · ' : recSameNow ? 'recovery, same trade · ' : '') + label + ' · ' + (profit >= 0 ? '+' : '') + profit.toFixed(2), 'LIVE'); } catch (_) {}
       if (S.net >= tp) { finish('Take profit reached. Net +' + S.net.toFixed(2), 'win'); return; }

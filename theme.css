@@ -2,11 +2,11 @@
    page (and turns the hue back) instead of redefining every colour: gold stays gold, green stays green, red stays red.
    Photos and logos are inverted back so they keep their real colours. Dark-only pages never get this (see theme.js). */
 html{transition:filter .25s ease}
-html[data-theme="light"]{filter:invert(1) hue-rotate(180deg);color-scheme:light}
-html[data-theme="light"] img,html[data-theme="light"] video,html[data-theme="light"] iframe,
-html[data-theme="light"] .no-theme-invert{filter:invert(1) hue-rotate(180deg)}
-html[data-theme="light"] ::selection{background:#d9a51b66}
-@media print{html[data-theme="light"]{filter:none}}
+html[data-theme="light"].legacy-flip{filter:invert(1) hue-rotate(180deg);color-scheme:light}
+html[data-theme="light"].legacy-flip img,html[data-theme="light"].legacy-flip video,html[data-theme="light"].legacy-flip iframe,
+html[data-theme="light"].legacy-flip .no-theme-invert{filter:invert(1) hue-rotate(180deg)}
+html[data-theme="light"].legacy-flip ::selection{background:#d9a51b66}
+@media print{html[data-theme="light"].legacy-flip{filter:none}}
 
 /* the side-menu toggle: a small switch */
 .theme-toggle{display:flex;align-items:center;gap:0;width:100%;text-align:left}
@@ -28,8 +28,8 @@ html[data-theme="light"] ::selection{background:#d9a51b66}
    dark theme = one flip (white becomes dark); light theme = the page flip plus this one cancel out (they stay white). */
 #page-botbuilder,body.on-bulk .bot-dock,#tvDerivIframe{filter:invert(1) hue-rotate(180deg)}
 html[data-theme="dark"] #page-botbuilder .blocklyBlockCanvas,html[data-theme="dark"] #page-botbuilder .dbot-start,html[data-theme="dark"] #page-botbuilder .dbot-runbtn,html[data-theme="dark"] #page-botbuilder .dbot .button.dbot-run{filter:invert(1) hue-rotate(180deg)}   /* blocks and the red buttons keep their real colours */
-html[data-theme="dark"] body.on-tv #page-dtrader .tv-full,html[data-theme="light"] body.on-tv #page-dtrader .tv-full{background:#0b0e14}
-html[data-theme="dark"] body.on-tv #page-dtrader .tv-full iframe,html[data-theme="light"] body.on-tv #page-dtrader .tv-full iframe{background:#fff}
+html[data-theme="dark"] body.on-tv #page-dtrader .tv-full,html[data-theme="light"].legacy-flip body.on-tv #page-dtrader .tv-full{background:#0b0e14}
+html[data-theme="dark"] body.on-tv #page-dtrader .tv-full iframe,html[data-theme="light"].legacy-flip body.on-tv #page-dtrader .tv-full iframe{background:#fff}
 
 /* Analysis Tool > Digit Circles: market + contract summary with an arrow that opens the manual settings */
 #analysisTools.collapsed{display:none!important}
@@ -72,7 +72,7 @@ body:not(.on-bulk) .bot-dock .dock-run{height:42px;min-width:78px;padding:0 14px
 body:not(.on-bulk) .bot-dock .dock-run:hover,body:not(.on-bulk) .bot-dock .dock-run:active{background:#4bb4b3}
 body:not(.on-bulk) .bot-dock .dock-run.is-running{background:#ff444f;color:#fff}
 body:not(.on-bulk) .bot-dock .dock-run .dock-run-icon{font-size:13px}
-html[data-theme="light"] body:not(.on-bulk) .bot-dock .dock-run{filter:invert(1) hue-rotate(180deg)}   /* keeps the real teal in light theme, like the Bot Builder button */
+html[data-theme="light"].legacy-flip body:not(.on-bulk) .bot-dock .dock-run{filter:invert(1) hue-rotate(180deg)}   /* keeps the real teal in light theme, like the Bot Builder button */
 body:not(.on-bulk) .bot-dock .dock-pause{height:42px;min-width:84px;border-radius:4px;padding:0 12px}
 /* speed switch: same chip as the Bot Builder's (cream in dark theme, dark in light theme) */
 body:not(.on-bulk) .bot-dock .dock-speed{height:42px;padding:0 8px;gap:6px;border-radius:4px;filter:invert(1) hue-rotate(180deg)}
@@ -104,199 +104,199 @@ body.on-bulk .bot-dock .dock-status{display:none}
 
 /* v34 light theme: the page is a soft grey and the cards are clean white with a gentle shadow, like a normal light theme.
    (Written in the dark values that the page-wide invert turns around: black card -> white, near-black page -> soft grey, white glow -> dark shadow.) */
-html[data-theme="light"] body{background:#13110f!important;background-image:none!important}
-html[data-theme="light"] .app-shell,html[data-theme="light"] .main-area{background:transparent!important}
-html[data-theme="light"] #page-manualtrader .panel,
-html[data-theme="light"] #page-manualtrader .metric-card,
-html[data-theme="light"] #page-manualtrader .upgrade-card,
-html[data-theme="light"] #page-manualtrader .template-card,
-html[data-theme="light"] #page-manualtrader .scanner-panel,
-html[data-theme="light"] #page-manualtrader .signals-table-panel,
-html[data-theme="light"] #page-manualtrader .risk-results,
-html[data-theme="light"] #page-manualtrader .riskcalc-panel,
-html[data-theme="light"] #page-manualtrader .chart-card,
-html[data-theme="light"] #page-manualtrader .stat-card,
-html[data-theme="light"] #page-manualtrader .bot-card,
-html[data-theme="light"] #page-manualtrader .settings-card,
-html[data-theme="light"] #page-manualtrader .risk-card,
-html[data-theme="light"] #page-manualtrader .itc-bot,
-html[data-theme="light"] #page-manualtrader .as-card,
-html[data-theme="light"] #page-manualtrader .mybots-panel,
-html[data-theme="light"] #page-riskcalc .panel,
-html[data-theme="light"] #page-riskcalc .metric-card,
-html[data-theme="light"] #page-riskcalc .upgrade-card,
-html[data-theme="light"] #page-riskcalc .template-card,
-html[data-theme="light"] #page-riskcalc .scanner-panel,
-html[data-theme="light"] #page-riskcalc .signals-table-panel,
-html[data-theme="light"] #page-riskcalc .risk-results,
-html[data-theme="light"] #page-riskcalc .riskcalc-panel,
-html[data-theme="light"] #page-riskcalc .chart-card,
-html[data-theme="light"] #page-riskcalc .stat-card,
-html[data-theme="light"] #page-riskcalc .bot-card,
-html[data-theme="light"] #page-riskcalc .settings-card,
-html[data-theme="light"] #page-riskcalc .risk-card,
-html[data-theme="light"] #page-riskcalc .itc-bot,
-html[data-theme="light"] #page-riskcalc .as-card,
-html[data-theme="light"] #page-riskcalc .mybots-panel,
-html[data-theme="light"] #page-freebots .panel,
-html[data-theme="light"] #page-freebots .metric-card,
-html[data-theme="light"] #page-freebots .upgrade-card,
-html[data-theme="light"] #page-freebots .template-card,
-html[data-theme="light"] #page-freebots .scanner-panel,
-html[data-theme="light"] #page-freebots .signals-table-panel,
-html[data-theme="light"] #page-freebots .risk-results,
-html[data-theme="light"] #page-freebots .riskcalc-panel,
-html[data-theme="light"] #page-freebots .chart-card,
-html[data-theme="light"] #page-freebots .stat-card,
-html[data-theme="light"] #page-freebots .bot-card,
-html[data-theme="light"] #page-freebots .settings-card,
-html[data-theme="light"] #page-freebots .risk-card,
-html[data-theme="light"] #page-freebots .itc-bot,
-html[data-theme="light"] #page-freebots .as-card,
-html[data-theme="light"] #page-freebots .mybots-panel,
-html[data-theme="light"] #page-signals .panel,
-html[data-theme="light"] #page-signals .metric-card,
-html[data-theme="light"] #page-signals .upgrade-card,
-html[data-theme="light"] #page-signals .template-card,
-html[data-theme="light"] #page-signals .scanner-panel,
-html[data-theme="light"] #page-signals .signals-table-panel,
-html[data-theme="light"] #page-signals .risk-results,
-html[data-theme="light"] #page-signals .riskcalc-panel,
-html[data-theme="light"] #page-signals .chart-card,
-html[data-theme="light"] #page-signals .stat-card,
-html[data-theme="light"] #page-signals .bot-card,
-html[data-theme="light"] #page-signals .settings-card,
-html[data-theme="light"] #page-signals .risk-card,
-html[data-theme="light"] #page-signals .itc-bot,
-html[data-theme="light"] #page-signals .as-card,
-html[data-theme="light"] #page-signals .mybots-panel,
-html[data-theme="light"] #page-signalalerts .panel,
-html[data-theme="light"] #page-signalalerts .metric-card,
-html[data-theme="light"] #page-signalalerts .upgrade-card,
-html[data-theme="light"] #page-signalalerts .template-card,
-html[data-theme="light"] #page-signalalerts .scanner-panel,
-html[data-theme="light"] #page-signalalerts .signals-table-panel,
-html[data-theme="light"] #page-signalalerts .risk-results,
-html[data-theme="light"] #page-signalalerts .riskcalc-panel,
-html[data-theme="light"] #page-signalalerts .chart-card,
-html[data-theme="light"] #page-signalalerts .stat-card,
-html[data-theme="light"] #page-signalalerts .bot-card,
-html[data-theme="light"] #page-signalalerts .settings-card,
-html[data-theme="light"] #page-signalalerts .risk-card,
-html[data-theme="light"] #page-signalalerts .itc-bot,
-html[data-theme="light"] #page-signalalerts .as-card,
-html[data-theme="light"] #page-signalalerts .mybots-panel,
-html[data-theme="light"] #page-history .panel,
-html[data-theme="light"] #page-history .metric-card,
-html[data-theme="light"] #page-history .upgrade-card,
-html[data-theme="light"] #page-history .template-card,
-html[data-theme="light"] #page-history .scanner-panel,
-html[data-theme="light"] #page-history .signals-table-panel,
-html[data-theme="light"] #page-history .risk-results,
-html[data-theme="light"] #page-history .riskcalc-panel,
-html[data-theme="light"] #page-history .chart-card,
-html[data-theme="light"] #page-history .stat-card,
-html[data-theme="light"] #page-history .bot-card,
-html[data-theme="light"] #page-history .settings-card,
-html[data-theme="light"] #page-history .risk-card,
-html[data-theme="light"] #page-history .itc-bot,
-html[data-theme="light"] #page-history .as-card,
-html[data-theme="light"] #page-history .mybots-panel,
-html[data-theme="light"] #page-settings .panel,
-html[data-theme="light"] #page-settings .metric-card,
-html[data-theme="light"] #page-settings .upgrade-card,
-html[data-theme="light"] #page-settings .template-card,
-html[data-theme="light"] #page-settings .scanner-panel,
-html[data-theme="light"] #page-settings .signals-table-panel,
-html[data-theme="light"] #page-settings .risk-results,
-html[data-theme="light"] #page-settings .riskcalc-panel,
-html[data-theme="light"] #page-settings .chart-card,
-html[data-theme="light"] #page-settings .stat-card,
-html[data-theme="light"] #page-settings .bot-card,
-html[data-theme="light"] #page-settings .settings-card,
-html[data-theme="light"] #page-settings .risk-card,
-html[data-theme="light"] #page-settings .itc-bot,
-html[data-theme="light"] #page-settings .as-card,
-html[data-theme="light"] #page-settings .mybots-panel,
-html[data-theme="light"] #page-markethunter .panel,
-html[data-theme="light"] #page-markethunter .metric-card,
-html[data-theme="light"] #page-markethunter .upgrade-card,
-html[data-theme="light"] #page-markethunter .template-card,
-html[data-theme="light"] #page-markethunter .scanner-panel,
-html[data-theme="light"] #page-markethunter .signals-table-panel,
-html[data-theme="light"] #page-markethunter .risk-results,
-html[data-theme="light"] #page-markethunter .riskcalc-panel,
-html[data-theme="light"] #page-markethunter .chart-card,
-html[data-theme="light"] #page-markethunter .stat-card,
-html[data-theme="light"] #page-markethunter .bot-card,
-html[data-theme="light"] #page-markethunter .settings-card,
-html[data-theme="light"] #page-markethunter .risk-card,
-html[data-theme="light"] #page-markethunter .itc-bot,
-html[data-theme="light"] #page-markethunter .as-card,
-html[data-theme="light"] #page-markethunter .mybots-panel,
-html[data-theme="light"] #page-copytrading .panel,
-html[data-theme="light"] #page-copytrading .metric-card,
-html[data-theme="light"] #page-copytrading .upgrade-card,
-html[data-theme="light"] #page-copytrading .template-card,
-html[data-theme="light"] #page-copytrading .scanner-panel,
-html[data-theme="light"] #page-copytrading .signals-table-panel,
-html[data-theme="light"] #page-copytrading .risk-results,
-html[data-theme="light"] #page-copytrading .riskcalc-panel,
-html[data-theme="light"] #page-copytrading .chart-card,
-html[data-theme="light"] #page-copytrading .stat-card,
-html[data-theme="light"] #page-copytrading .bot-card,
-html[data-theme="light"] #page-copytrading .settings-card,
-html[data-theme="light"] #page-copytrading .risk-card,
-html[data-theme="light"] #page-copytrading .itc-bot,
-html[data-theme="light"] #page-copytrading .as-card,
-html[data-theme="light"] #page-copytrading .mybots-panel,
-html[data-theme="light"] #page-help .panel,
-html[data-theme="light"] #page-help .metric-card,
-html[data-theme="light"] #page-help .upgrade-card,
-html[data-theme="light"] #page-help .template-card,
-html[data-theme="light"] #page-help .scanner-panel,
-html[data-theme="light"] #page-help .signals-table-panel,
-html[data-theme="light"] #page-help .risk-results,
-html[data-theme="light"] #page-help .riskcalc-panel,
-html[data-theme="light"] #page-help .chart-card,
-html[data-theme="light"] #page-help .stat-card,
-html[data-theme="light"] #page-help .bot-card,
-html[data-theme="light"] #page-help .settings-card,
-html[data-theme="light"] #page-help .risk-card,
-html[data-theme="light"] #page-help .itc-bot,
-html[data-theme="light"] #page-help .as-card,
-html[data-theme="light"] #page-help .mybots-panel{background:#000!important;border-color:transparent!important;box-shadow:0 1px 2px rgba(255,255,255,.12),0 5px 16px rgba(255,255,255,.08)!important}
+html[data-theme="light"].legacy-flip body{background:#13110f!important;background-image:none!important}
+html[data-theme="light"].legacy-flip .app-shell,html[data-theme="light"].legacy-flip .main-area{background:transparent!important}
+html[data-theme="light"].legacy-flip #page-manualtrader .panel,
+html[data-theme="light"].legacy-flip #page-manualtrader .metric-card,
+html[data-theme="light"].legacy-flip #page-manualtrader .upgrade-card,
+html[data-theme="light"].legacy-flip #page-manualtrader .template-card,
+html[data-theme="light"].legacy-flip #page-manualtrader .scanner-panel,
+html[data-theme="light"].legacy-flip #page-manualtrader .signals-table-panel,
+html[data-theme="light"].legacy-flip #page-manualtrader .risk-results,
+html[data-theme="light"].legacy-flip #page-manualtrader .riskcalc-panel,
+html[data-theme="light"].legacy-flip #page-manualtrader .chart-card,
+html[data-theme="light"].legacy-flip #page-manualtrader .stat-card,
+html[data-theme="light"].legacy-flip #page-manualtrader .bot-card,
+html[data-theme="light"].legacy-flip #page-manualtrader .settings-card,
+html[data-theme="light"].legacy-flip #page-manualtrader .risk-card,
+html[data-theme="light"].legacy-flip #page-manualtrader .itc-bot,
+html[data-theme="light"].legacy-flip #page-manualtrader .as-card,
+html[data-theme="light"].legacy-flip #page-manualtrader .mybots-panel,
+html[data-theme="light"].legacy-flip #page-riskcalc .panel,
+html[data-theme="light"].legacy-flip #page-riskcalc .metric-card,
+html[data-theme="light"].legacy-flip #page-riskcalc .upgrade-card,
+html[data-theme="light"].legacy-flip #page-riskcalc .template-card,
+html[data-theme="light"].legacy-flip #page-riskcalc .scanner-panel,
+html[data-theme="light"].legacy-flip #page-riskcalc .signals-table-panel,
+html[data-theme="light"].legacy-flip #page-riskcalc .risk-results,
+html[data-theme="light"].legacy-flip #page-riskcalc .riskcalc-panel,
+html[data-theme="light"].legacy-flip #page-riskcalc .chart-card,
+html[data-theme="light"].legacy-flip #page-riskcalc .stat-card,
+html[data-theme="light"].legacy-flip #page-riskcalc .bot-card,
+html[data-theme="light"].legacy-flip #page-riskcalc .settings-card,
+html[data-theme="light"].legacy-flip #page-riskcalc .risk-card,
+html[data-theme="light"].legacy-flip #page-riskcalc .itc-bot,
+html[data-theme="light"].legacy-flip #page-riskcalc .as-card,
+html[data-theme="light"].legacy-flip #page-riskcalc .mybots-panel,
+html[data-theme="light"].legacy-flip #page-freebots .panel,
+html[data-theme="light"].legacy-flip #page-freebots .metric-card,
+html[data-theme="light"].legacy-flip #page-freebots .upgrade-card,
+html[data-theme="light"].legacy-flip #page-freebots .template-card,
+html[data-theme="light"].legacy-flip #page-freebots .scanner-panel,
+html[data-theme="light"].legacy-flip #page-freebots .signals-table-panel,
+html[data-theme="light"].legacy-flip #page-freebots .risk-results,
+html[data-theme="light"].legacy-flip #page-freebots .riskcalc-panel,
+html[data-theme="light"].legacy-flip #page-freebots .chart-card,
+html[data-theme="light"].legacy-flip #page-freebots .stat-card,
+html[data-theme="light"].legacy-flip #page-freebots .bot-card,
+html[data-theme="light"].legacy-flip #page-freebots .settings-card,
+html[data-theme="light"].legacy-flip #page-freebots .risk-card,
+html[data-theme="light"].legacy-flip #page-freebots .itc-bot,
+html[data-theme="light"].legacy-flip #page-freebots .as-card,
+html[data-theme="light"].legacy-flip #page-freebots .mybots-panel,
+html[data-theme="light"].legacy-flip #page-signals .panel,
+html[data-theme="light"].legacy-flip #page-signals .metric-card,
+html[data-theme="light"].legacy-flip #page-signals .upgrade-card,
+html[data-theme="light"].legacy-flip #page-signals .template-card,
+html[data-theme="light"].legacy-flip #page-signals .scanner-panel,
+html[data-theme="light"].legacy-flip #page-signals .signals-table-panel,
+html[data-theme="light"].legacy-flip #page-signals .risk-results,
+html[data-theme="light"].legacy-flip #page-signals .riskcalc-panel,
+html[data-theme="light"].legacy-flip #page-signals .chart-card,
+html[data-theme="light"].legacy-flip #page-signals .stat-card,
+html[data-theme="light"].legacy-flip #page-signals .bot-card,
+html[data-theme="light"].legacy-flip #page-signals .settings-card,
+html[data-theme="light"].legacy-flip #page-signals .risk-card,
+html[data-theme="light"].legacy-flip #page-signals .itc-bot,
+html[data-theme="light"].legacy-flip #page-signals .as-card,
+html[data-theme="light"].legacy-flip #page-signals .mybots-panel,
+html[data-theme="light"].legacy-flip #page-signalalerts .panel,
+html[data-theme="light"].legacy-flip #page-signalalerts .metric-card,
+html[data-theme="light"].legacy-flip #page-signalalerts .upgrade-card,
+html[data-theme="light"].legacy-flip #page-signalalerts .template-card,
+html[data-theme="light"].legacy-flip #page-signalalerts .scanner-panel,
+html[data-theme="light"].legacy-flip #page-signalalerts .signals-table-panel,
+html[data-theme="light"].legacy-flip #page-signalalerts .risk-results,
+html[data-theme="light"].legacy-flip #page-signalalerts .riskcalc-panel,
+html[data-theme="light"].legacy-flip #page-signalalerts .chart-card,
+html[data-theme="light"].legacy-flip #page-signalalerts .stat-card,
+html[data-theme="light"].legacy-flip #page-signalalerts .bot-card,
+html[data-theme="light"].legacy-flip #page-signalalerts .settings-card,
+html[data-theme="light"].legacy-flip #page-signalalerts .risk-card,
+html[data-theme="light"].legacy-flip #page-signalalerts .itc-bot,
+html[data-theme="light"].legacy-flip #page-signalalerts .as-card,
+html[data-theme="light"].legacy-flip #page-signalalerts .mybots-panel,
+html[data-theme="light"].legacy-flip #page-history .panel,
+html[data-theme="light"].legacy-flip #page-history .metric-card,
+html[data-theme="light"].legacy-flip #page-history .upgrade-card,
+html[data-theme="light"].legacy-flip #page-history .template-card,
+html[data-theme="light"].legacy-flip #page-history .scanner-panel,
+html[data-theme="light"].legacy-flip #page-history .signals-table-panel,
+html[data-theme="light"].legacy-flip #page-history .risk-results,
+html[data-theme="light"].legacy-flip #page-history .riskcalc-panel,
+html[data-theme="light"].legacy-flip #page-history .chart-card,
+html[data-theme="light"].legacy-flip #page-history .stat-card,
+html[data-theme="light"].legacy-flip #page-history .bot-card,
+html[data-theme="light"].legacy-flip #page-history .settings-card,
+html[data-theme="light"].legacy-flip #page-history .risk-card,
+html[data-theme="light"].legacy-flip #page-history .itc-bot,
+html[data-theme="light"].legacy-flip #page-history .as-card,
+html[data-theme="light"].legacy-flip #page-history .mybots-panel,
+html[data-theme="light"].legacy-flip #page-settings .panel,
+html[data-theme="light"].legacy-flip #page-settings .metric-card,
+html[data-theme="light"].legacy-flip #page-settings .upgrade-card,
+html[data-theme="light"].legacy-flip #page-settings .template-card,
+html[data-theme="light"].legacy-flip #page-settings .scanner-panel,
+html[data-theme="light"].legacy-flip #page-settings .signals-table-panel,
+html[data-theme="light"].legacy-flip #page-settings .risk-results,
+html[data-theme="light"].legacy-flip #page-settings .riskcalc-panel,
+html[data-theme="light"].legacy-flip #page-settings .chart-card,
+html[data-theme="light"].legacy-flip #page-settings .stat-card,
+html[data-theme="light"].legacy-flip #page-settings .bot-card,
+html[data-theme="light"].legacy-flip #page-settings .settings-card,
+html[data-theme="light"].legacy-flip #page-settings .risk-card,
+html[data-theme="light"].legacy-flip #page-settings .itc-bot,
+html[data-theme="light"].legacy-flip #page-settings .as-card,
+html[data-theme="light"].legacy-flip #page-settings .mybots-panel,
+html[data-theme="light"].legacy-flip #page-markethunter .panel,
+html[data-theme="light"].legacy-flip #page-markethunter .metric-card,
+html[data-theme="light"].legacy-flip #page-markethunter .upgrade-card,
+html[data-theme="light"].legacy-flip #page-markethunter .template-card,
+html[data-theme="light"].legacy-flip #page-markethunter .scanner-panel,
+html[data-theme="light"].legacy-flip #page-markethunter .signals-table-panel,
+html[data-theme="light"].legacy-flip #page-markethunter .risk-results,
+html[data-theme="light"].legacy-flip #page-markethunter .riskcalc-panel,
+html[data-theme="light"].legacy-flip #page-markethunter .chart-card,
+html[data-theme="light"].legacy-flip #page-markethunter .stat-card,
+html[data-theme="light"].legacy-flip #page-markethunter .bot-card,
+html[data-theme="light"].legacy-flip #page-markethunter .settings-card,
+html[data-theme="light"].legacy-flip #page-markethunter .risk-card,
+html[data-theme="light"].legacy-flip #page-markethunter .itc-bot,
+html[data-theme="light"].legacy-flip #page-markethunter .as-card,
+html[data-theme="light"].legacy-flip #page-markethunter .mybots-panel,
+html[data-theme="light"].legacy-flip #page-copytrading .panel,
+html[data-theme="light"].legacy-flip #page-copytrading .metric-card,
+html[data-theme="light"].legacy-flip #page-copytrading .upgrade-card,
+html[data-theme="light"].legacy-flip #page-copytrading .template-card,
+html[data-theme="light"].legacy-flip #page-copytrading .scanner-panel,
+html[data-theme="light"].legacy-flip #page-copytrading .signals-table-panel,
+html[data-theme="light"].legacy-flip #page-copytrading .risk-results,
+html[data-theme="light"].legacy-flip #page-copytrading .riskcalc-panel,
+html[data-theme="light"].legacy-flip #page-copytrading .chart-card,
+html[data-theme="light"].legacy-flip #page-copytrading .stat-card,
+html[data-theme="light"].legacy-flip #page-copytrading .bot-card,
+html[data-theme="light"].legacy-flip #page-copytrading .settings-card,
+html[data-theme="light"].legacy-flip #page-copytrading .risk-card,
+html[data-theme="light"].legacy-flip #page-copytrading .itc-bot,
+html[data-theme="light"].legacy-flip #page-copytrading .as-card,
+html[data-theme="light"].legacy-flip #page-copytrading .mybots-panel,
+html[data-theme="light"].legacy-flip #page-help .panel,
+html[data-theme="light"].legacy-flip #page-help .metric-card,
+html[data-theme="light"].legacy-flip #page-help .upgrade-card,
+html[data-theme="light"].legacy-flip #page-help .template-card,
+html[data-theme="light"].legacy-flip #page-help .scanner-panel,
+html[data-theme="light"].legacy-flip #page-help .signals-table-panel,
+html[data-theme="light"].legacy-flip #page-help .risk-results,
+html[data-theme="light"].legacy-flip #page-help .riskcalc-panel,
+html[data-theme="light"].legacy-flip #page-help .chart-card,
+html[data-theme="light"].legacy-flip #page-help .stat-card,
+html[data-theme="light"].legacy-flip #page-help .bot-card,
+html[data-theme="light"].legacy-flip #page-help .settings-card,
+html[data-theme="light"].legacy-flip #page-help .risk-card,
+html[data-theme="light"].legacy-flip #page-help .itc-bot,
+html[data-theme="light"].legacy-flip #page-help .as-card,
+html[data-theme="light"].legacy-flip #page-help .mybots-panel{background:#000!important;border-color:transparent!important;box-shadow:0 1px 2px rgba(255,255,255,.12),0 5px 16px rgba(255,255,255,.08)!important}
 
 /* v35: colourful things keep their real colour in the light theme (see theme-colors.js): flipped once more = original colour */
-html[data-theme="light"] .itc-keep{filter:invert(1) hue-rotate(180deg)}
-html[data-theme="light"] .itc-keep-light{background:#f2f2f2!important;background-image:none!important}
-html[data-theme="light"] .itc-keep img,html[data-theme="light"] .itc-keep video{filter:none}
-html[data-theme="light"] .itc-keep.itc-keep-dim{filter:brightness(.62) invert(1) hue-rotate(180deg)}   /* bright gold or green text is deepened a little so it can be read on white */
-html[data-theme="light"] #page-bulktrader .tb{background:#000;color:#ddd}   /* white panel after the flip, with light inputs and dark text like the other pages */
-html[data-theme="light"] .workspace-switch.active .ico{filter:invert(1) hue-rotate(180deg)}   /* dark icon on the gold active tab stays dark */
-html[data-theme="light"] .itc-keep.itc-keep-light.itc-keep-dim{filter:invert(1) hue-rotate(180deg);color:var(--itc-dimc,#987c29)!important}   /* light chip: deepen the text itself, not the chip */
+html[data-theme="light"].legacy-flip .itc-keep{filter:invert(1) hue-rotate(180deg)}
+html[data-theme="light"].legacy-flip .itc-keep-light{background:#f2f2f2!important;background-image:none!important}
+html[data-theme="light"].legacy-flip .itc-keep img,html[data-theme="light"].legacy-flip .itc-keep video{filter:none}
+html[data-theme="light"].legacy-flip .itc-keep.itc-keep-dim{filter:brightness(.62) invert(1) hue-rotate(180deg)}   /* bright gold or green text is deepened a little so it can be read on white */
+html[data-theme="light"].legacy-flip #page-bulktrader .tb{background:#000;color:#ddd}   /* white panel after the flip, with light inputs and dark text like the other pages */
+html[data-theme="light"].legacy-flip .workspace-switch.active .ico{filter:invert(1) hue-rotate(180deg)}   /* dark icon on the gold active tab stays dark */
+html[data-theme="light"].legacy-flip .itc-keep.itc-keep-light.itc-keep-dim{filter:invert(1) hue-rotate(180deg);color:var(--itc-dimc,#987c29)!important}   /* light chip: deepen the text itself, not the chip */
 
 /* Light theme, Digit Circles: the live pieces (tile, trail chips, circles, price arrows, EVEN/UNDER pills) are redrawn on every tick.
    theme-colors.js used to give them their real colours ~0.15s after each redraw, so they flashed pale and then snapped back (blinking).
    They now get the same colour flip straight from CSS, so they are right from the first frame. theme-colors.js skips elements that already have a filter. */
-html[data-theme="light"] .big-digit[data-tone],
-html[data-theme="light"] .hero-trail span[class*="rank-"],
-html[data-theme="light"] #page-signals #liveDigitPanel .live-digit[class*="rank-"] .digit-circle{filter:invert(1) hue-rotate(180deg)}
-html[data-theme="light"] .hero-price .up,
-html[data-theme="light"] .hero-price .down{filter:brightness(.62) invert(1) hue-rotate(180deg)}
-html[data-theme="light"] .hero-chips span.g,
-html[data-theme="light"] .hero-chips span.r{filter:invert(1) hue-rotate(180deg);background:#f2f2f2!important;background-image:none!important}
-html[data-theme="light"] .hero-chips span.g{color:rgb(33,144,81)!important}
-html[data-theme="light"] .hero-chips span.r{color:rgb(158,69,69)!important}
+html[data-theme="light"].legacy-flip .big-digit[data-tone],
+html[data-theme="light"].legacy-flip .hero-trail span[class*="rank-"],
+html[data-theme="light"].legacy-flip #page-signals #liveDigitPanel .live-digit[class*="rank-"] .digit-circle{filter:invert(1) hue-rotate(180deg)}
+html[data-theme="light"].legacy-flip .hero-price .up,
+html[data-theme="light"].legacy-flip .hero-price .down{filter:brightness(.62) invert(1) hue-rotate(180deg)}
+html[data-theme="light"].legacy-flip .hero-chips span.g,
+html[data-theme="light"].legacy-flip .hero-chips span.r{filter:invert(1) hue-rotate(180deg);background:#f2f2f2!important;background-image:none!important}
+html[data-theme="light"].legacy-flip .hero-chips span.g{color:rgb(33,144,81)!important}
+html[data-theme="light"].legacy-flip .hero-chips span.r{color:rgb(158,69,69)!important}
 /* the "current digit" ring: white would vanish on the light page */
-html[data-theme="light"] #page-signals #liveDigitPanel .live-digit.now .digit-circle{box-shadow:0 0 0 3px #000,0 0 14px 3px #00000040!important}
+html[data-theme="light"].legacy-flip #page-signals #liveDigitPanel .live-digit.now .digit-circle{box-shadow:0 0 0 3px #000,0 0 14px 3px #00000040!important}
 
 /* v219 light theme: Risk Calculator result boxes stay dark but their words are white; profile photos keep their real colours; the big digit does not pop (it shook) */
-html[data-theme="light"] .avatar.has-photo,html[data-theme="light"] .top-avatar.has-photo,html[data-theme="light"] .pf-preview[style*="background-image"]{filter:invert(1) hue-rotate(180deg)}
-html[data-theme="light"] .big-digit.pop{animation:none}
+html[data-theme="light"].legacy-flip .avatar.has-photo,html[data-theme="light"].legacy-flip .top-avatar.has-photo,html[data-theme="light"].legacy-flip .pf-preview[style*="background-image"]{filter:invert(1) hue-rotate(180deg)}
+html[data-theme="light"].legacy-flip .big-digit.pop{animation:none}
 
 /* v221 white theme: the Analysis Tool's run board and its chevron bar become white (as the Bot Builder's already are) */
-html[data-theme="light"] .run-board,html[data-theme="light"] .run-board-handle{filter:invert(1) hue-rotate(180deg) invert(1) hue-rotate(180deg)}
+html[data-theme="light"].legacy-flip .run-board,html[data-theme="light"].legacy-flip .run-board-handle{filter:invert(1) hue-rotate(180deg) invert(1) hue-rotate(180deg)}
 
 /* v227 white theme: the Analysis Tool / Trading View Run bar matches the Bot Builder's grey (the arrow bar and the Run bar are one colour) */
 
@@ -320,36 +320,36 @@ html[data-theme="light"] .run-board,html[data-theme="light"] .run-board-handle{f
 @media(max-width:760px){.run-board-body .dbot-run-body[data-run-pane="summary"]{padding:0!important}}
 
 /* v230 white theme: tab icons are clearly visible (the active tab's icon was pale on its gold background) */
-html[data-theme="light"] .workspace-switch .ico{color:#d4d4d4!important}
-html[data-theme="light"] .workspace-switch.active .ico,html[data-theme="light"] .workspace-switch.active span{color:#e6e6e6!important}
+html[data-theme="light"].legacy-flip .workspace-switch .ico{color:#d4d4d4!important}
+html[data-theme="light"].legacy-flip .workspace-switch.active .ico,html[data-theme="light"].legacy-flip .workspace-switch.active span{color:#e6e6e6!important}
 
 /* v234 wide screens: the Analysis Tool / Trading View run board is the same width as the Bot Builder's, so the stats box matches */
 @media(min-width:761px){ .run-board{left:auto!important;right:0;width:330px;max-width:100%} }
 
 /* v235 white theme, Risk Calculator: light cards with dark, readable text (source is dark; the page flip lightens it) */
-html[data-theme="light"] .rc-cards>div,html[data-theme="light"] .rc-exp>div{background:#080b10!important;border-color:#2c313a!important}
-html[data-theme="light"] .rc-cards span,html[data-theme="light"] .rc-exp span,html[data-theme="light"] .rc-exp strong,html[data-theme="light"] .rc-cards>div:not(.tp):not(.sl) strong{color:#f1f1f1!important;-webkit-text-fill-color:#f1f1f1;opacity:1!important}
-html[data-theme="light"] .rc-table .h{background:#171b22!important;color:#f1f1f1!important;opacity:1!important}
+html[data-theme="light"].legacy-flip .rc-cards>div,html[data-theme="light"].legacy-flip .rc-exp>div{background:#080b10!important;border-color:#2c313a!important}
+html[data-theme="light"].legacy-flip .rc-cards span,html[data-theme="light"].legacy-flip .rc-exp span,html[data-theme="light"].legacy-flip .rc-exp strong,html[data-theme="light"].legacy-flip .rc-cards>div:not(.tp):not(.sl) strong{color:#f1f1f1!important;-webkit-text-fill-color:#f1f1f1;opacity:1!important}
+html[data-theme="light"].legacy-flip .rc-table .h{background:#171b22!important;color:#f1f1f1!important;opacity:1!important}
 .rc-cards strong,.rc-exp strong{white-space:nowrap;font-size:clamp(14px,4.2vw,21px)!important}
 
 /* v245 white theme: fixed colours that never change between tabs */
 .itc-measuring,.itc-measuring *{transition:none!important}
-html[data-theme="light"] .guest-auth-actions .guest-login-button,html[data-theme="light"] .guest-auth-actions .guest-login-button:hover,
-html[data-theme="light"] .guest-auth-actions .guest-signup-button,html[data-theme="light"] .guest-auth-actions .guest-signup-button:hover{filter:invert(1) hue-rotate(180deg)!important;transition:none!important}
-html[data-theme="light"] .itc-keep:not(.itc-keep-dim):hover{filter:invert(1) hue-rotate(180deg)!important}
-html[data-theme="light"] .workspace-switch.active .ico,html[data-theme="light"] .workspace-switch.active .ico svg{filter:none!important;color:#d8b85a!important;stroke:currentColor;opacity:1!important}
-html[data-theme="light"] #page-sniper .sn-wrap{filter:invert(1) hue-rotate(180deg)}
-html[data-theme="light"] .big-digit{filter:invert(1) hue-rotate(180deg)}
-html[data-theme="light"] .big-digit:not([data-tone]){background:#fff;color:#111}
-html[data-theme="light"] #page-sniper .sn-card:has(.sn-sig){filter:invert(1) hue-rotate(180deg)}
+html[data-theme="light"].legacy-flip .guest-auth-actions .guest-login-button,html[data-theme="light"].legacy-flip .guest-auth-actions .guest-login-button:hover,
+html[data-theme="light"].legacy-flip .guest-auth-actions .guest-signup-button,html[data-theme="light"].legacy-flip .guest-auth-actions .guest-signup-button:hover{filter:invert(1) hue-rotate(180deg)!important;transition:none!important}
+html[data-theme="light"].legacy-flip .itc-keep:not(.itc-keep-dim):hover{filter:invert(1) hue-rotate(180deg)!important}
+html[data-theme="light"].legacy-flip .workspace-switch.active .ico,html[data-theme="light"].legacy-flip .workspace-switch.active .ico svg{filter:none!important;color:#d8b85a!important;stroke:currentColor;opacity:1!important}
+html[data-theme="light"].legacy-flip #page-sniper .sn-wrap{filter:invert(1) hue-rotate(180deg)}
+html[data-theme="light"].legacy-flip .big-digit{filter:invert(1) hue-rotate(180deg)}
+html[data-theme="light"].legacy-flip .big-digit:not([data-tone]){background:#fff;color:#111}
+html[data-theme="light"].legacy-flip #page-sniper .sn-card:has(.sn-sig){filter:invert(1) hue-rotate(180deg)}
 
 /* v246 white theme: toolbar, Run bars and run boards are plain white. Fixed rules, so nothing changes from tab to tab. */
-html[data-theme="light"] body #page-botbuilder .dbot-tools,html[data-theme="light"] body #page-botbuilder .dbot-runzone,html[data-theme="light"] body #page-botbuilder #dbotRunOpen,html[data-theme="light"] body #page-botbuilder #dbotRunPanel,html[data-theme="light"] body #page-botbuilder .dbot-bar{filter:none!important;background:#fff!important;border-color:#d4d7dd!important;box-shadow:none!important}
-html[data-theme="light"] body #botDock,html[data-theme="light"] body #runBoardHandle,html[data-theme="light"] body #runBoard{filter:invert(1) hue-rotate(180deg)!important;background:#fff!important;border-color:#d4d7dd!important;color:#111!important}
-html[data-theme="light"] body #page-botbuilder .dbot-tools *,html[data-theme="light"] body #page-botbuilder .dbot-runzone *,html[data-theme="light"] body #page-botbuilder #dbotRunOpen *,html[data-theme="light"] body #page-botbuilder #dbotRunPanel *,html[data-theme="light"] body #botDock *,html[data-theme="light"] body #runBoardHandle *,html[data-theme="light"] body #runBoard *{filter:none!important}
-html[data-theme="light"] body #page-botbuilder .dbot-tool{color:#111!important}
-html[data-theme="light"] body #dbotRunOpen::before,html[data-theme="light"] body #runBoardHandle::before,html[data-theme="light"] body .dbot-run-close::before,html[data-theme="light"] body .run-board-x::before{filter:none!important;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 16' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 13L24 3l20 10'/%3E%3C/svg%3E") no-repeat center!important}
-html[data-theme="light"] body #runBoard .run-board-x::before{transform:rotate(180deg)!important}
+html[data-theme="light"].legacy-flip body #page-botbuilder .dbot-tools,html[data-theme="light"].legacy-flip body #page-botbuilder .dbot-runzone,html[data-theme="light"].legacy-flip body #page-botbuilder #dbotRunOpen,html[data-theme="light"].legacy-flip body #page-botbuilder #dbotRunPanel,html[data-theme="light"].legacy-flip body #page-botbuilder .dbot-bar{filter:none!important;background:#fff!important;border-color:#d4d7dd!important;box-shadow:none!important}
+html[data-theme="light"].legacy-flip body #botDock,html[data-theme="light"].legacy-flip body #runBoardHandle,html[data-theme="light"].legacy-flip body #runBoard{filter:invert(1) hue-rotate(180deg)!important;background:#fff!important;border-color:#d4d7dd!important;color:#111!important}
+html[data-theme="light"].legacy-flip body #page-botbuilder .dbot-tools *,html[data-theme="light"].legacy-flip body #page-botbuilder .dbot-runzone *,html[data-theme="light"].legacy-flip body #page-botbuilder #dbotRunOpen *,html[data-theme="light"].legacy-flip body #page-botbuilder #dbotRunPanel *,html[data-theme="light"].legacy-flip body #botDock *,html[data-theme="light"].legacy-flip body #runBoardHandle *,html[data-theme="light"].legacy-flip body #runBoard *{filter:none!important}
+html[data-theme="light"].legacy-flip body #page-botbuilder .dbot-tool{color:#111!important}
+html[data-theme="light"].legacy-flip body #dbotRunOpen::before,html[data-theme="light"].legacy-flip body #runBoardHandle::before,html[data-theme="light"].legacy-flip body .dbot-run-close::before,html[data-theme="light"].legacy-flip body .run-board-x::before{filter:none!important;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 16' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 13L24 3l20 10'/%3E%3C/svg%3E") no-repeat center!important}
+html[data-theme="light"].legacy-flip body #runBoard .run-board-x::before{transform:rotate(180deg)!important}
 
 /* v247: the endless sweep made the phone repaint the whole page all the time */
 .ci-sweep{animation:ciSweep 3.2s steps(48) infinite!important}   /* turns like a clock hand: far fewer redraws */

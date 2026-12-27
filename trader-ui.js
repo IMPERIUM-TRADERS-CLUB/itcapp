@@ -340,7 +340,7 @@
       const now = performance.now(), dt = Math.min(64, now - (PL.t || now)); PL.t = now, k = 1 - Math.pow(0.001, dt / 1000);
       PL.x = PL.tx; PL.y = PL.ty; if (!Number.isFinite(PL.a)) PL.a = 0; PL.a += (PL.ta - PL.a) * k;   // the jet sits exactly on the tip of the tick line
       const boom = now - PL.boomAt, hit = boom < 1400;
-      if (Number.isFinite(PL.x) && Number.isFinite(PL.y) && s.length > 2) { const light = document.documentElement.dataset.theme === 'light'; ctx.save(); if (light) ctx.filter = 'invert(1) hue-rotate(180deg)'; drawPlane(ctx, PL.x, PL.y, PL.a, now, light); ctx.restore(); }   // on the white theme the page flips the chart's colours, so the jet is flipped once more to keep its real colours
+      if (Number.isFinite(PL.x) && Number.isFinite(PL.y) && s.length > 2) { const light = document.documentElement.dataset.theme === 'light'; ctx.save(); drawPlane(ctx, PL.x, PL.y, PL.a, now, light); ctx.restore(); }   // on the white theme the page flips the chart's colours, so the jet is flipped once more to keep its real colours
       if (hit) {   // the plane flew out of the barrier: burst + label
         const q = boom / 1400, r = 10 + q * 34; ctx.save(); ctx.globalAlpha = 1 - q; ctx.strokeStyle = '#ffb02e'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(PL.boomX, PL.boomY, r, 0, 7); ctx.stroke();
         ctx.strokeStyle = '#ff2d2d'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(PL.boomX, PL.boomY, r * 0.6, 0, 7); ctx.stroke(); ctx.restore();
