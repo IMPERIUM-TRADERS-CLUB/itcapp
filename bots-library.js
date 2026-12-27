@@ -211,6 +211,29 @@
 
 
   // ---- export / import (Deriv Bot XML files) ----
+
+  // A zip of bots (like the one the Extractor gives) can be imported directly: every .xml inside becomes its own bot, named after its file.
+  async function unzipXmlFiles(file) {
+    const buf = new Uint8Array(await file.arrayBuffer()), dv = new DataView(buf.buffer), dec = new TextDecoder(), out = [];
+    let eocd = -1; for (let i = buf.length - 22; i >= Math.max(0, buf.length - 70000); i--) if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+    if (eocd < 0) return out;
+    let n = dv.getUint16(eocd + 10, true), p = dv.getUint32(eocd + 16, true);
+    for (let k = 0; k < n && k < 60 && p + 46 <= buf.length; k++) {
+      if (dv.getUint32(p, true) !== 0x02014b50) break;
+      const method = dv.getUint16(p + 10, true), csize = dv.getUint32(p + 20, true), nlen = dv.getUint16(p + 28, true), elen = dv.getUint16(p + 30, true), clen = dv.getUint16(p + 32, true), lho = dv.getUint32(p + 42, true);
+      const name = dec.decode(buf.subarray(p + 46, p + 46 + nlen)).split('/').pop(); p += 46 + nlen + elen + clen;
+      if (!/\.xml$/i.test(name) || /^\./.test(name) || csize > 600000) continue;
+      const start = lho + 30 + dv.getUint16(lho + 26, true) + dv.getUint16(lho + 28, true), raw = buf.subarray(start, start + csize);
+      try {
+        let data = null;
+        if (method === 0) data = raw;
+        else if (method === 8 && typeof DecompressionStream === 'function') { const ds = new DecompressionStream('deflate-raw'), w = ds.writable.getWriter(); w.write(raw); w.close(); data = new Uint8Array(await new Response(ds.readable).arrayBuffer()); }
+        if (data) out.push(new File([data], name, { type: 'application/xml' }));
+      } catch (_) { /* skip a damaged entry */ }
+    }
+    return out;
+  }
+
   function downloadXml(name, xml) {
     const safe = String(name || 'bot').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-').slice(0, 60) || 'bot';
     const blob = new Blob([xml], { type: 'application/xml' }), url = URL.createObjectURL(blob), a = document.createElement('a');
@@ -263,7 +286,9 @@
     },
     async importXmlFiles(files) {
       const imported = [], skipped = [];
-      for (const file of Array.from(files || [])) {
+      const expanded = [];
+      for (const f of Array.from(files || [])) { if (/\.zip$/i.test(f.name || '')) { const inside = await unzipXmlFiles(f).catch(() => []); if (inside.length) expanded.push(...inside); else skipped.push((f.name || 'Zip') + ': no bot files found inside.'); } else expanded.push(f); }
+      for (const file of expanded) {
         if (custom.length >= 20) { skipped.push('The browser bot library is full (20 saved bots). Remove one and retry.'); break; }
         if (!/\.xml$/i.test(file.name || '')) { skipped.push((file.name || 'File') + ': only .xml files are supported.'); continue; }
         if (file.size > 512 * 1024) { skipped.push(file.name + ': file is over the 512 KB import limit.'); continue; }

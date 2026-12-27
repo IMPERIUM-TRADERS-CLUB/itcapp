@@ -162,7 +162,7 @@
       addLog((profit > 0 ? 'WIN ' : profit < 0 ? 'LOSS ' : 'DONE ') + profit.toFixed(2) + ' \u00B7 ' + s.name + ' \u00B7 ' + run.t.label + ' \u00B7 ' + (tail[0] === 'non-stop' ? 'non-stop' : 'rule met on ' + tail.join(' ')) + ' \u00B7 stake ' + amount.toFixed(2) + ' \u00B7 net ' + S.net.toFixed(2), profit > 0 ? 'WON' : profit < 0 ? 'LOST' : 'LIVE');
       if (S.net >= run.tp) { finish('Take profit reached. Net +' + S.net.toFixed(2), 'win'); return; }
       if (S.net <= -run.sl) { finish('Stop loss reached. Net ' + S.net.toFixed(2), 'loss'); return; }
-      if (run.live) S.skip = 1;   // next trade after one clear tick
+      if (run.live) S.skip = 0;   // no gap: next trade right after the result
       else watching(null);
     } finally { S.busy = false; }
   }

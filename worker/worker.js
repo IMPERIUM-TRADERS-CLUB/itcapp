@@ -213,6 +213,8 @@ async function exGet(u, max, ctx) {   // follows redirects by hand so every hop 
       if (res.status >= 300 && res.status < 400 && loc) { let next = null; try { next = exSafeUrl(new URL(loc, u).href); } catch { /* bad redirect */ } u = next; continue; }
       if (!res.ok) return null;
       ctx.fetched.add(u.href);
+      const ct = (res.headers.get('Content-Type') || '').toLowerCase();
+      if (/\.(zip|gz)(\?|$)/i.test(u.pathname) || /zip|gzip/.test(ct)) { const buf = new Uint8Array(await res.arrayBuffer()); return { url: u, text: '', bin: buf.length <= 6000000 ? buf : null }; }
       return { url: u, text: await exRead(res, max) };
     } catch { return null; } finally { clearTimeout(timer); }
   }
@@ -300,6 +302,61 @@ function exRewrite(u) {   // turn share/preview links into direct file links
 const exGithubRepo = u => { const m = u.hostname.toLowerCase() === 'github.com' && /^\/([\w.-]+)\/([\w.-]+)\/?$/.exec(u.pathname); return m ? [m[1], m[2]] : null; };
 const exHub = h => /(^|\.)(github\.com|githubusercontent\.com|drive\.google\.com|dropbox\.com|gitlab\.com|bitbucket\.org)$/.test(h);
 const exWanted = t => /bot|xml|download|free|librar|strateg|dbot|template|robot|collection|catalog|store|market|premium|vip|signal|page[=\/-]?\d|p=\d/i.test(t);
+const exNextPages = (html, base) => {   // rel=next, "Next", "›", and numbered pagination links of a list
+  const out = []; for (const a of exAnchors(html)) { if (/^(next|older|more|load more|show more|›|»|>|\d{1,2})$/i.test(a.text) || /[?&\/](page|p|paged)[=\/-]?\d+/i.test(a.href)) { try { const u = exSafeUrl(new URL(a.href, base).href); if (u) out.push(u.href); } catch { /* skip */ } } }
+  const rn = /<link[^>]+rel=["']next["'][^>]*href=["']([^"']+)["']/i.exec(html); if (rn) { try { const u = exSafeUrl(new URL(rn[1], base).href); if (u) out.unshift(u.href); } catch { /* skip */ } }
+  return out.slice(0, 12);
+};
+
+// ---- smarter finding (v260): zip archives, compressed data, base64 / JSON-wrapped bots, and a site's own data calls ----
+async function exInflate(bytes, format) {   // 'deflate-raw' for zip entries, 'gzip' for .gz
+  const ds = new DecompressionStream(format), w = ds.writable.getWriter(); w.write(bytes); w.close();
+  const reader = ds.readable.getReader(), parts = []; let n = 0;
+  for (;;) { const { done, value } = await reader.read(); if (done) break; n += value.length; if (n > 3000000) { try { await reader.cancel(); } catch { /* ignore */ } break; } parts.push(value); }
+  const out = new Uint8Array(Math.min(n, 3000000)); let o = 0; for (const p of parts) { out.set(p.subarray(0, Math.min(p.length, out.length - o)), o); o += p.length; if (o >= out.length) break; }
+  return out;
+}
+async function exUnzip(buf) {   // returns [{ name, text }] for every .xml / .json entry of a zip (stored or deflated)
+  const b = new Uint8Array(buf), dv = new DataView(b.buffer, b.byteOffset, b.byteLength), out = [], dec = new TextDecoder();
+  let eocd = -1; for (let i = b.length - 22; i >= Math.max(0, b.length - 70000); i--) if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+  if (eocd < 0) return out;
+  let n = dv.getUint16(eocd + 10, true), p = dv.getUint32(eocd + 16, true);
+  for (let k = 0; k < n && k < 120 && p + 46 <= b.length; k++) {
+    if (dv.getUint32(p, true) !== 0x02014b50) break;
+    const method = dv.getUint16(p + 10, true), csize = dv.getUint32(p + 20, true), nlen = dv.getUint16(p + 28, true), elen = dv.getUint16(p + 30, true), clen = dv.getUint16(p + 32, true), lho = dv.getUint32(p + 42, true);
+    const name = dec.decode(b.subarray(p + 46, p + 46 + nlen)); p += 46 + nlen + elen + clen;
+    if (!/\.(xml|json)$/i.test(name) || /^__MACOSX|\/\.|node_modules/.test(name) || csize > 1500000 || lho + 30 > b.length) continue;
+    const lnl = dv.getUint16(lho + 26, true), lel = dv.getUint16(lho + 28, true), start = lho + 30 + lnl + lel, raw = b.subarray(start, start + csize);
+    try { const data = method === 0 ? raw : method === 8 ? await exInflate(raw, 'deflate-raw') : null; if (data) out.push({ name: name.split('/').pop(), text: dec.decode(data) }); } catch { /* damaged entry */ }
+  }
+  return out;
+}
+function exDecodeB64(str) { try { const bin = atob(str.replace(/\s+/g, '')); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; } catch { return null; } }
+async function exHidden(text) {   // bots hidden as base64 (plain or gzip) in strings and JSON values
+  const found = [], re = /["'`]([A-Za-z0-9+\/]{180,}={0,2})["'`]/g; let m, tries = 0;
+  while ((m = re.exec(text)) && found.length < 30 && tries < 40) {
+    tries++; const u = exDecodeB64(m[1]); if (!u) continue;
+    let t = ''; try { if (u[0] === 0x1f && u[1] === 0x8b) t = new TextDecoder().decode(await exInflate(u, 'gzip')); else t = new TextDecoder().decode(u); } catch { continue; }
+    if (exIsXmlBot(t.trim())) found.push(t.trim());
+  }
+  return found;
+}
+function exJsonBots(text) {   // JSON lists like [{ "name": "Over 2", "xml": "<xml ...>" }]: keep the name the site gave each bot
+  const out = []; let j; try { j = JSON.parse(text); } catch { return out; }
+  const walk = (v, name, depth) => {
+    if (out.length >= EX_BOTS_MAX || depth > 6 || v == null) return;
+    if (typeof v === 'string') { const t = v.trim(); if (t.length > 300 && exIsXmlBot(t)) out.push({ name, xml: t }); return; }
+    if (Array.isArray(v)) { v.forEach(x => walk(x, name, depth + 1)); return; }
+    if (typeof v === 'object') { const nm = String(v.name || v.title || v.label || v.botName || v.bot_name || name || '').slice(0, 70); for (const k of Object.keys(v)) walk(v[k], nm || k, depth + 1); }
+  };
+  walk(j, '', 0); return out;
+}
+// a site's own data calls: addresses its scripts fetch, and api paths that usually list bots
+function exApiCalls(js, base) {
+  const out = new Set(), re = /(?:fetch|axios\.get|\.get|\.ajax|XMLHttpRequest[^;]{0,60}open)\s*\(\s*(?:["'`](?:GET|get)["'`]\s*,\s*)?["'`]((?:https?:)?\/[\w@%.\/\-?=&:]{2,160})["'`]/g; let m;
+  while ((m = re.exec(js)) && out.size < 40) { const p = m[1]; if (/\.(png|jpe?g|gif|svg|css|woff2?|ico|map|mp4|mp3)(\?|$)/i.test(p) || /analytics|gtag|pixel|sentry|hotjar|facebook|google|doubleclick|telemetry|track/i.test(p)) continue; if (/bot|strateg|librar|catalog|download|file|asset|item|product|template|list|collection|data|content|post|api|json/i.test(p)) { try { const u = exSafeUrl(new URL(p, base).href); if (u) out.add(u.href); } catch { /* skip */ } } }
+  return [...out];
+}
 const exAsset = p => /\.(png|jpe?g|gif|svg|webp|ico|css|js|pdf|mp4|mp3|zip|woff2?|ttf|map)(\?|$)/i.test(p);
 const exNoise = u => /\/(sitemap|feed|rss|opensearch|crossdomain|browserconfig)[^/]*\.xml/i.test(u) || /\/(wp-json|xmlrpc|cdn-cgi)\b/i.test(u);
 // EX_END
@@ -308,22 +365,38 @@ async function extractBots(request, env, headers) {
   let body = {}; try { body = await request.json(); } catch { /* bad json */ }
   const start = exSafeUrl(typeof body.url === 'string' ? body.url.slice(0, 300) : '');
   if (!start) return json({ error: 'bad_url' }, 400, headers);
-  const ctx = { budget: Math.max(10, Math.min(900, Number(env.EX_SUBREQUESTS) || 44)), exhausted: false, fetched: new Set() };
+  const ctx = { budget: Math.max(10, Math.min(900, Number(env.EX_SUBREQUESTS) || 46)), exhausted: false, fetched: new Set() };
   const bots = [], keys = new Map(), pagesSeen = new Set(), queued = new Set(), todo = [];   // todo: absolute file/page urls still to look at
   let total = 0, partial = 0, scripts = 0, pageCount = 0;
   const addBot = (xml, name, from) => {
     xml = xml.trim(); const key = xml.length + ':' + xml.slice(0, 120) + xml.slice(-120), chk = exCheck(xml);
     if (keys.has(key) || bots.length >= EX_BOTS_MAX || total + xml.length > EX_TOTAL_MAX) return;
+    const sig = xml.replace(/\s+/g, '').slice(0, 400);
+    if (!chk.complete && bots.some(b => b.complete && b.xml.replace(/\s+/g, '').slice(0, 400) === sig)) return;
     keys.set(key, true); total += xml.length;
     bots.push({ ...exInfo(xml, name), file: name.replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-').slice(0, 60) + '.xml', from, size: xml.length, xml, complete: chk.complete, wellFormed: chk.wellFormed, missing: chk.missing });
   };
   const queue = (href, base, front) => { try { let u = exSafeUrl(new URL(href, base).href); if (!u) return; u = exRewrite(u); if (!u || exNoise(u.href) || queued.has(u.href) || ctx.fetched.has(u.href)) return; queued.add(u.href); front ? todo.unshift(u.href) : todo.push(u.href); } catch { /* skip */ } };
-  const handle = (src, text, bases) => {
+  const nameHints = new Map();   // absolute .xml url -> the words the site uses for that bot
+  const hintNames = (text, base) => { for (const a of exAnchors(text)) { if (!/\.xml(\?|$)/i.test(a.href)) continue; const label = a.text.replace(/\b(download|free|xml|get|click here|bot file)\b/gi, ' ').replace(/\s+/g, ' ').trim(); if (label.length < 3 || label.length > 70) continue; try { const u = exSafeUrl(new URL(a.href, base).href); if (u) nameHints.set(u.href.split('?')[0], label); } catch { /* skip */ } } };
+  const pending = [];   // async work (unzip, inflate, base64) started by handle(); awaited before the answer is built
+  const handle = (src, text, bases, bin) => {
+    if (bin) { pending.push((async () => { try { const u = new Uint8Array(bin); let files = [];
+      if (u[0] === 0x50 && u[1] === 0x4b) files = await exUnzip(u);
+      else if (u[0] === 0x1f && u[1] === 0x8b) files = [{ name: exNameFrom(src.pathname), text: new TextDecoder().decode(await exInflate(u, 'gzip')) }];
+      files.forEach(f => { const t = f.text.trim(); if (exIsXmlBot(t)) addBot(t, f.name.replace(/\.xml$/i, '') || exNameFrom(src.pathname), src.hostname + ' (zip)'); else exJsonBots(t).forEach(b => addBot(b.xml, b.name || f.name, src.hostname + ' (zip)')); }); } catch { /* not a readable archive */ } })()); return; }
+    pending.push(exHidden(text).then(list => list.forEach((x, i) => addBot(x, exNameFrom(src.pathname) + (list.length > 1 ? ' ' + (i + 1) : ''), src.hostname))).catch(() => {}));
+    let jsonDone = false;
+    if (/\.json(\?|$)/i.test(src.pathname) || /^\s*[\[{]/.test(text)) { const jb = exJsonBots(text); jb.forEach(b => addBot(b.xml, b.name || exNameFrom(src.pathname), src.hostname)); jsonDone = jb.length > 0; }
+    if (/\.js(\?|$)/i.test(src.pathname)) exApiCalls(text, src.href).forEach(h => { if (todo.length < 400) queue(h, src.href); });
+    hintNames(text, src.href);
     const t = text.trim();
-    if (exIsXmlBot(t)) { addBot(t, exNameFrom(src.pathname), src.hostname); return; }
+    if (exIsXmlBot(t)) { addBot(t, nameHints.get(src.href.split('?')[0]) || exNameFrom(src.pathname), src.hostname); return; }
+    if (jsonDone) { for (const ref of exRefs(text)) for (const b of bases) queue(ref, b, /\.xml(\?|$)/i.test(ref)); return; }
     const r = exInline(text); partial += r.partial;
     r.found.forEach((xml, i) => addBot(xml, exNameFrom(src.pathname) + (r.found.length > 1 ? ' ' + (i + 1) : ''), src.hostname));
     for (const ref of exRefs(text)) for (const b of bases) queue(ref, b, /\.xml(\?|$)/i.test(ref));
+    for (const a of exAnchors(text)) if (/\.(zip|gz)(\?|$)/i.test(a.href)) for (const b of bases) queue(a.href, b, true);
   };
   // "Search more": the browser hands back the addresses that were not reached last time
   const given = Array.isArray(body.queue) ? body.queue.slice(0, 300).map(x => exSafeUrl(String(x))).filter(Boolean) : [];
@@ -333,7 +406,7 @@ async function extractBots(request, env, headers) {
     landing = await exGet(start, EX_PAGE_MAX, ctx);
     if (!landing) return json({ error: 'site_unreachable' }, 502, headers);
     origin = landing.url.origin; pagesSeen.add(landing.url.href); pageCount++;
-    handle(landing.url, landing.text, [landing.url.href]);
+    handle(landing.url, landing.text, [landing.url.href], landing.bin);
     // 1) the sitemap tells us every page on the site
     const sm = await exGet(exSafeUrl(origin + '/sitemap.xml'), 600000, ctx), smPages = [];
     if (sm && /<(urlset|sitemapindex)/i.test(sm.text)) {
@@ -346,7 +419,7 @@ async function extractBots(request, env, headers) {
     }
     // 2) the landing page's own links that look like bot lists, plus the sitemap's
     const pages = [];
-    const addPage = (href, base) => { try { const u = exSafeUrl(new URL(href, base).href); if (u && u.origin === origin && !exAsset(u.pathname) && !pagesSeen.has(u.href) && !pages.includes(u.href) && pages.length < 14) pages.push(u.href); } catch { /* skip */ } };
+    const addPage = (href, base) => { try { const u = exSafeUrl(new URL(href, base).href); if (u && u.origin === origin && !exAsset(u.pathname) && !pagesSeen.has(u.href) && !pages.includes(u.href) && pages.length < 24) pages.push(u.href); } catch { /* skip */ } };
     const hubs = [], repos = new Set();
     for (const a of exAnchors(landing.text)) {
       let u = null; try { u = exSafeUrl(new URL(a.href, landing.url.href).href); } catch { /* skip */ }
@@ -357,16 +430,17 @@ async function extractBots(request, env, headers) {
     smPages.slice(0, 10).forEach(l => addPage(l, origin));
     if (pages.length < 2) ['/free-bots', '/bots', '/freebots', '/downloads', '/deriv-bots', '/strategies'].forEach(p => addPage(p, origin));   // nothing obvious linked: try the usual places
     // 3) read those pages; their links lead one level further (page 2, 3 ... of a list, or a single bot's page)
-    const got = (await Promise.all(pages.slice(0, 9).map(h => exGet(exSafeUrl(h), EX_PAGE_MAX, ctx)))).filter(Boolean), more = [];
-    got.forEach(r => { pagesSeen.add(r.url.href); pageCount++; handle(r.url, r.text, [r.url.href]); for (const a of exAnchors(r.text)) { try { const u = exSafeUrl(new URL(a.href, r.url.href).href); if (!u) continue; if (u.origin === origin && exWanted(a.href + ' ' + a.text) && !exAsset(u.pathname) && !pagesSeen.has(u.href) && !pages.includes(u.href) && more.length < 8) more.push(u.href); else if (exHub(u.hostname.toLowerCase())) { const repo = exGithubRepo(u); if (repo) repos.add(repo.join('/')); else if (hubs.length < 60) hubs.push(u.href); } } catch { /* skip */ } } });
-    pages.slice(9).concat(more).forEach(h => queue(h, origin));
+    const got = (await Promise.all(pages.slice(0, 12).map(h => exGet(exSafeUrl(h), EX_PAGE_MAX, ctx)))).filter(Boolean), more = [];
+    got.forEach(r => { pagesSeen.add(r.url.href); pageCount++; handle(r.url, r.text, [r.url.href], r.bin); for (const a of exAnchors(r.text)) { try { const u = exSafeUrl(new URL(a.href, r.url.href).href); if (!u) continue; if (u.origin === origin && exWanted(a.href + ' ' + a.text) && !exAsset(u.pathname) && !pagesSeen.has(u.href) && !pages.includes(u.href) && more.length < 8) more.push(u.href); else if (exHub(u.hostname.toLowerCase())) { const repo = exGithubRepo(u); if (repo) repos.add(repo.join('/')); else if (hubs.length < 60) hubs.push(u.href); } } catch { /* skip */ } } });
+    pages.slice(12).concat(more).forEach(h => queue(h, origin));
+    got.concat([landing]).forEach(r => exNextPages(r.text, r.url.href).forEach(h => { try { const u = exSafeUrl(h); if (u && u.origin === origin && !exAsset(u.pathname)) queue(h, origin); } catch { /* skip */ } }));
     // 4) scripts and JSON data of the pages read so far: modern sites keep their bot lists there
     const scriptSet = new Set(), allTexts = [landing, ...got];
     allTexts.forEach(r => exScripts(r.text).forEach(s => { try { const u = exSafeUrl(new URL(s, r.url.href).href); if (u && u.origin === origin) scriptSet.add(u.href); } catch { /* skip */ } }));
     ['bots.json', 'bots-src/bots.json', 'bots/index.json', 'api/bots', 'data/bots.json'].forEach(p => { const u = exSafeUrl(origin + '/' + p); if (u) scriptSet.add(u.href); });
-    const sgot = (await Promise.all([...scriptSet].slice(0, 10).map(h => exGet(exSafeUrl(h), EX_PAGE_MAX, ctx)))).filter(Boolean), chunkUrls = [];
-    sgot.forEach(r => { scripts++; handle(r.url, r.text, [r.url.href, landing.url.href]); if (/\.js(\?|$)/i.test(r.url.pathname)) exChunks(r.text).forEach(c => { try { const u = exSafeUrl(new URL(c, r.url.href).href); if (u && u.origin === origin && !scriptSet.has(u.href) && chunkUrls.length < 8) chunkUrls.push(u.href); } catch { /* skip */ } }); });
-    (await Promise.all(chunkUrls.map(h => exGet(exSafeUrl(h), EX_PAGE_MAX, ctx)))).filter(Boolean).forEach(r => { scripts++; handle(r.url, r.text, [r.url.href, landing.url.href]); });
+    const sgot = (await Promise.all([...scriptSet].slice(0, 14).map(h => exGet(exSafeUrl(h), EX_PAGE_MAX, ctx)))).filter(Boolean), chunkUrls = [];
+    sgot.forEach(r => { scripts++; handle(r.url, r.text, [r.url.href, landing.url.href], r.bin); if (/\.js(\?|$)/i.test(r.url.pathname)) exChunks(r.text).forEach(c => { try { const u = exSafeUrl(new URL(c, r.url.href).href); if (u && u.origin === origin && !scriptSet.has(u.href) && chunkUrls.length < 8) chunkUrls.push(u.href); } catch { /* skip */ } }); });
+    (await Promise.all(chunkUrls.map(h => exGet(exSafeUrl(h), EX_PAGE_MAX, ctx)))).filter(Boolean).forEach(r => { scripts++; handle(r.url, r.text, [r.url.href, landing.url.href], r.bin); });
     // 5) GitHub repositories: list every .xml file in them
     for (const full of [...repos].slice(0, 3)) {
       const t = await exGet(exSafeUrl('https://api.github.com/repos/' + full + '/git/trees/HEAD?recursive=1'), EX_PAGE_MAX, ctx);
@@ -376,13 +450,15 @@ async function extractBots(request, env, headers) {
     hubs.forEach(h => queue(h, origin));
   }
   // 6) fetch what was queued: bot files first, then pages and data files, in small parallel batches until the budget is used
-  const rank = h => /\.xml(\?|$)/i.test(h) ? 0 : /\.json(\?|$)/i.test(h) ? 1 : 2;
+  const rank = h => /\.(zip|gz)(\?|$)/i.test(h) ? -1 : /\.xml(\?|$)/i.test(h) ? 0 : /\.json(\?|$)/i.test(h) ? 1 : 2;
   while (todo.length && ctx.budget > 0 && bots.length < EX_BOTS_MAX) {
     todo.sort((a, b) => rank(a) - rank(b));
     const batch = todo.splice(0, Math.min(8, ctx.budget));
     const res = await Promise.all(batch.map(h => exGet(exSafeUrl(h), /\.xml(\?|$)/i.test(h) ? EX_XML_MAX : EX_PAGE_MAX, ctx)));
-    res.forEach(r => { if (!r) return; if (/\.(html?|php|aspx?)$|\/[^./]*$/i.test(r.url.pathname) && !/\.(xml|json)$/i.test(r.url.pathname)) pageCount++; handle(r.url, r.text, [r.url.href]); });
+    res.forEach(r => { if (!r) return; const isPage = /\.(html?|php|aspx?)$|\/[^./]*$/i.test(r.url.pathname) && !/\.(xml|json)$/i.test(r.url.pathname); if (isPage) { pageCount++; if (r.url.origin === origin) exNextPages(r.text, r.url.href).forEach(h => { if (todo.length < 400) queue(h, origin); }); } handle(r.url, r.text, [r.url.href], r.bin); });
+    await Promise.all(pending.splice(0));
   }
+  await Promise.all(pending.splice(0));
   bots.sort((a, b) => Number(b.complete) - Number(a.complete));
   const remaining = todo.slice(0, 200);
   return json({ ok: true, site: origin, bots, remaining, exhausted: ctx.exhausted || remaining.length > 0, checked: { pages: pageCount, scripts, files: ctx.fetched.size, partial } }, 200, headers);
