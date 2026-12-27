@@ -170,7 +170,7 @@
     evenodd: { l: 'Even', r: 'Odd', pred: false }, overunder: { l: 'Over', r: 'Under', pred: true },
     matchesdiffers: { l: 'Matches', r: 'Differs', pred: true }, risefall: { l: 'Rise', r: 'Fall', pred: false }
   };
-  const COLORS = { green: '#22d36b', blue: '#2a8cff', red: '#ff4a4a', orange: '#ff9f2e', '': '#8d969a' };
+  const COLORS = { green: '#16a34a', blue: '#2563eb', red: '#dc2626', orange: '#d97706', '': '#8d969a' };
   $('tbPies').innerHTML = Array.from({ length: 10 }, (_, d) => '<div class="tb-pie" data-d="' + d + '"><b>' + d + '</b><span>0.00%</span></div>').join('');
   function renderBulk() {
     const f = feeds[$('tbMarket').value]; if (!f) return;
@@ -194,7 +194,7 @@
     const cur = digits[digits.length - 1];
     document.querySelectorAll('#tbPies .tb-pie').forEach(el => {
       const d = Number(el.dataset.d), col = COLORS[flags[d]];
-      el.style.setProperty('--p', pct[d].toFixed(2)); el.style.setProperty('--c', col);
+      el.style.setProperty('--p', pct[d].toFixed(2)); el.style.setProperty('--c', col); el.classList.toggle('ranked', Boolean(flags[d] && COLORS[flags[d]]));
       el.classList.toggle('current', d === cur); el.querySelector('span').textContent = pct[d].toFixed(2) + '%';
     });
     const b = Number($('tbPredict').value);

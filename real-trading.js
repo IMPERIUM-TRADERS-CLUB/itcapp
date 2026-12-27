@@ -90,7 +90,12 @@
       throw e;
     }
   }
+  // The digit circles follow the market being traded.
+  window.ITC_SHOW = name => { const s = document.getElementById('analysisMarketSelect'); if (!s || !name || s.value === name || ![...s.options].some(o => o.value === name)) return; s.value = name; s.dispatchEvent(new Event('change', { bubbles: true })); };
+  // Resolves on the next price tick of a market (or after 5 s if the feed is quiet).
+  window.ITC_NEXT_TICK = sym => new Promise(done => { const md = window.ITC_MARKET_DATA; let off, to; const end = () => { clearTimeout(to); if (off) off(); done(); }; to = setTimeout(end, 5000); if (md && md.onTick) off = md.onTick(t => { if (t.symbol === sym) end(); }); });
   async function tradeOnce(p, manual) {
+    if (p.symbolName) window.ITC_SHOW(p.symbolName);
     if (!ready()) throw new Error('Log in with Deriv to trade.');
     const A = window.ITC_DERIV_ACCOUNT, a = acct(), cur = a.currency || 'USD';
     const chk = accountCheck(); if (!chk.ok) throw halt(chk.message, chk.reason);
