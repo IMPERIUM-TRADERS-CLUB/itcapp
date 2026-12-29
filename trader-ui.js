@@ -263,6 +263,7 @@
     const wrap = mtCanvas.parentElement, dpr = window.devicePixelRatio || 1, W = wrap.clientWidth, H = wrap.clientHeight; if (!W || !H) return;
     if (mtCanvas.width !== Math.round(W * dpr) || mtCanvas.height !== Math.round(H * dpr)) { mtCanvas.width = Math.round(W * dpr); mtCanvas.height = Math.round(H * dpr); }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+    const LT = document.documentElement.dataset.theme === 'light', INK = LT ? '#000000' : '#ffffff';   // white theme: white chart, black graph
     if (!f.prices.length) { ctx.fillStyle = '#8d969a'; ctx.font = '600 13px Inter, Arial, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('Loading chart…', W / 2, H / 2 + 20); ctx.textAlign = 'left'; return; }
     const s = f.prices.slice(-70), last = s[s.length - 1], acc = $('mtType').value === 'accumulator';
     const symbol = $('mtMarket').value, growth = accGrowth(), quote = acc ? accBarrierQuotes.get(accBarrierKey(symbol, growth)) : null;
@@ -287,7 +288,7 @@
     }
     const R = 64, pw = W - R, X = i => 10 + i * (pw * 0.62) / (s.length - 1 || 1), botPad = MT_DIGIT_TYPES.includes($('mtType').value) ? Math.min(H * 0.45, ($('mtDigits').offsetHeight || 0) + 12) : (acc ? 34 : 14), Y = v => 66 + (hi - v) / (hi - lo) * (H - 66 - botPad);
     ctx.font = '11px Inter, Arial, sans-serif'; ctx.textAlign = 'left';
-    for (let k = 0; k <= 3; k++) { const v = lo + (hi - lo) * k / 3, y = Y(v); ctx.strokeStyle = '#ffffff10'; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(pw, y); ctx.stroke(); ctx.fillStyle = '#9aa3a8'; ctx.fillText(fmt(v, f.pip), pw + 8, y + 4); }
+    for (let k = 0; k <= 3; k++) { const v = lo + (hi - lo) * k / 3, y = Y(v); ctx.strokeStyle = LT ? '#0000001c' : '#ffffff10'; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(pw, y); ctx.stroke(); ctx.fillStyle = '#9aa3a8'; ctx.fillText(fmt(v, f.pip), pw + 8, y + 4); }
     const x0 = X(s.length - 1), y0 = Y(last);
     if (acc) {
       // Deriv look: the barrier box starts at a tick and runs to the right, with a small triangle at the start of each barrier and a dotted zero line at that tick's price.
@@ -326,29 +327,29 @@
       }
       ctx.fillStyle = '#8d969a'; ctx.font = '600 11px Inter, Arial, sans-serif'; ctx.fillText('Stats', 10, sy);
       let sx = 52; ctx.font = '700 12px Inter, Arial, sans-serif'; ctx.fillStyle = out ? '#ff6a6a' : '#1fbfa0'; ctx.fillText(String(st.cur), sx, sy); sx += ctx.measureText(String(st.cur)).width + 12;
-      ctx.fillStyle = '#c9d0d3'; ctx.font = '12px Inter, Arial, sans-serif';
+      ctx.fillStyle = LT ? '#1f242a' : '#c9d0d3'; ctx.font = '12px Inter, Arial, sans-serif';
       for (const r of st.runs) { const t = String(r), w = ctx.measureText(t).width; if (sx + w > pw - 70) break; ctx.fillText(t, sx, sy); sx += w + 12; }
       ctx.textAlign = 'right'; ctx.fillStyle = activeBarrier ? '#f5c842' : quote ? '#8d969a' : '#c4a75d'; ctx.font = '600 10.5px Inter, Arial, sans-serif'; ctx.fillText(sourceLabel + ' ±' + pct.toFixed(5) + '%', W - 8, sy); ctx.textAlign = 'left'; ctx.font = '11px Inter, Arial, sans-serif';
     } else mtCanvas.setAttribute('aria-label', 'Live price chart');
-    const grad = ctx.createLinearGradient(0, 0, 0, H); grad.addColorStop(0, 'rgba(255,255,255,.14)'); grad.addColorStop(1, 'rgba(255,255,255,0)');
-    ctx.beginPath(); s.forEach((p, i) => i ? ctx.lineTo(X(i), Y(p)) : ctx.moveTo(X(i), Y(p))); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.6; ctx.lineJoin = 'round'; ctx.stroke(); ctx.shadowBlur = 0;
+    const grad = ctx.createLinearGradient(0, 0, 0, H); grad.addColorStop(0, LT ? 'rgba(0,0,0,.10)' : 'rgba(255,255,255,.14)'); grad.addColorStop(1, LT ? 'rgba(0,0,0,0)' : 'rgba(255,255,255,0)');
+    ctx.beginPath(); s.forEach((p, i) => i ? ctx.lineTo(X(i), Y(p)) : ctx.moveTo(X(i), Y(p))); ctx.strokeStyle = INK; ctx.lineWidth = 1.8; ctx.lineJoin = 'round'; ctx.stroke(); ctx.shadowBlur = 0;
     ctx.lineTo(x0, H - botPad + 14); ctx.lineTo(X(0), H - botPad + 14); ctx.closePath(); ctx.fillStyle = grad; ctx.fill();
-    ctx.setLineDash([5, 5]); ctx.strokeStyle = '#ffffffaa'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(pw, y0); ctx.stroke(); ctx.setLineDash([]);
+    ctx.setLineDash([5, 5]); ctx.strokeStyle = LT ? '#000000aa' : '#ffffffaa'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(pw, y0); ctx.stroke(); ctx.setLineDash([]);
     if (acc) {   // Aviator look: a small jet rides the end of the line, tilting up and down with the price
       const back = s[Math.max(0, s.length - 6)], stepX = (pw * 0.62) / (s.length - 1 || 1);
       PL.tx = x0; PL.ty = y0; PL.ta = Math.max(-0.75, Math.min(0.75, Math.atan2((y0 - Y(back)) * 0.7, Math.max(1, 5 * stepX * 3))));
       const now = performance.now(), dt = Math.min(64, now - (PL.t || now)); PL.t = now, k = 1 - Math.pow(0.001, dt / 1000);
       PL.x = PL.tx; PL.y = PL.ty; if (!Number.isFinite(PL.a)) PL.a = 0; PL.a += (PL.ta - PL.a) * k;   // the jet sits exactly on the tip of the tick line
       const boom = now - PL.boomAt, hit = boom < 1400;
-      if (Number.isFinite(PL.x) && Number.isFinite(PL.y) && s.length > 2) { const light = document.documentElement.dataset.theme === 'light'; ctx.save(); drawPlane(ctx, PL.x, PL.y, PL.a, now, light); ctx.restore(); }   // on the white theme the page flips the chart's colours, so the jet is flipped once more to keep its real colours
+      if (Number.isFinite(PL.x) && Number.isFinite(PL.y) && s.length > 2) { ctx.save(); drawPlane(ctx, PL.x, PL.y, PL.a, now, false); ctx.restore(); }   // on the white theme the page flips the chart's colours, so the jet is flipped once more to keep its real colours
       if (hit) {   // the plane flew out of the barrier: burst + label
         const q = boom / 1400, r = 10 + q * 34; ctx.save(); ctx.globalAlpha = 1 - q; ctx.strokeStyle = '#ffb02e'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(PL.boomX, PL.boomY, r, 0, 7); ctx.stroke();
         ctx.strokeStyle = '#ff2d2d'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(PL.boomX, PL.boomY, r * 0.6, 0, 7); ctx.stroke(); ctx.restore();
       }
       if (hit) { ctx.save(); ctx.font = '800 11px Inter, Arial, sans-serif'; ctx.fillStyle = '#ff6a6a'; ctx.textAlign = 'right'; ctx.fillText(PL.boomDir > 0 ? 'OUT ▲ upper barrier' : 'OUT ▼ lower barrier', Math.min(pw - 6, PL.boomX - 14), PL.boomY + (PL.boomDir > 0 ? -16 : 24)); ctx.restore(); }
       if (!planeRaf) planeRaf = requestAnimationFrame(planeLoop);
-    } else { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x0, y0, 5, 0, 7); ctx.fill(); }
-    ctx.fillStyle = '#fff'; ctx.fillRect(pw + 2, y0 - 12, R - 4, 24); ctx.fillStyle = '#111'; ctx.font = '700 12px Inter, Arial, sans-serif'; ctx.fillText(fmt(last, f.pip), pw + 6, y0 + 4);
+    } else { ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(x0, y0, 5, 0, 7); ctx.fill(); }
+    ctx.fillStyle = INK; ctx.fillRect(pw + 2, y0 - 12, R - 4, 24); ctx.fillStyle = LT ? '#ffffff' : '#111'; ctx.font = '700 12px Inter, Arial, sans-serif'; ctx.fillText(fmt(last, f.pip), pw + 6, y0 + 4);
   }
   // Digits 0-9 with the colour codes (green = most seen, blue = second, yellow = second least, red = least) for the digit trade types.
   $('mtDigits').innerHTML = '<div class="mtd-row" id="mtdRow">' + Array.from({ length: 10 }, (_, d) => '<div class="mtd" data-d="' + d + '"><b><em>' + d + '</em><span>0.0%</span></b><i></i></div>').join('') + '<div class="mt-cursor" id="mtCursor" aria-hidden="true"><svg viewBox="0 0 28 22"><path d="M2 21h24L14 2z"/></svg></div></div><div class="mtd-sum" id="mtdSum"></div>';

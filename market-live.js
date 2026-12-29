@@ -59,6 +59,15 @@
       const info = entry[1], h = state.tickHistory[info.symbol] || [], lim = Math.max(1, Math.floor(Number(n) || 1));
       return h.slice(-lim).map(item => ({ price: Number(item.price), digit: getDigit(Number(item.price), info.decimals), epoch: Number(item.epoch || 0) }));
     },
+    // Load a longer history (up to 5,000 ticks) for ONE market, for the floating Digit Circles window.
+    deepen(name, n) {
+      const m = markets[name], want = Math.min(5000, Math.floor(Number(n) || 0)); if (!m || want <= MAX_TICKS) return true;
+      state.deep = state.deep || {};
+      if ((state.deep[m.symbol] || 0) >= want && (state.tickHistory[m.symbol] || []).length > MAX_TICKS) return true;
+      state.deep[m.symbol] = Math.max(want, state.deep[m.symbol] || 0);
+      try { send({ ticks_history: m.symbol, count: state.deep[m.symbol], end: 'latest', style: 'ticks', req_id: 900 }); } catch (_) { return false; }
+      return true;
+    },
     symbolOf(name) { const m = markets[name]; return m ? m.symbol : null; },
     // The colour of each digit 0-9 on the Digit Circles right now (same ranking and tick window as the circles): green = most, blue = 2nd most, yellow = 2nd least, red = least, '' = in between.
     digitColors(nameOrSymbol) {
@@ -160,7 +169,7 @@
           if (sym && Array.isArray(msg.history.prices)) {
             const list = msg.history.prices.map((p,i) => ({price:Number(p), epoch:Number(msg.history.times?.[i] || 0)})).filter(x => Number.isFinite(x.price));
             const lastEpoch = list.length ? list[list.length - 1].epoch : 0, live = (state.tickHistory[sym] || []).filter(t => t.epoch > lastEpoch);
-            state.tickHistory[sym] = list.concat(live).slice(-MAX_TICKS);
+            state.tickHistory[sym] = list.concat(live).slice(-((state.deep || {})[sym] || MAX_TICKS));
             state.chartHistoryLoaded[sym] = true;
             if (sym === symbol()) { drawAllCharts(); updateDigitStats(); updateSignalSummary(); }
           }
@@ -218,7 +227,7 @@
     state.latest[sym] = {price, epoch:Number(tick.epoch || Date.now()/1000), pip:tick.pip_size};
     const arr = state.tickHistory[sym] || (state.tickHistory[sym] = []);
     arr.push({price, epoch:Number(tick.epoch || Date.now()/1000)});
-    if (arr.length > MAX_TICKS) arr.splice(0, arr.length - MAX_TICKS);
+    const cap = Object.entries(state.deep || {}).find(([sy]) => state.tickHistory[sy] === arr)?.[1] || MAX_TICKS; if (arr.length > cap) arr.splice(0, arr.length - cap);
     if (tickListeners.size) { const ev = { symbol: sym, price, epoch: Number(tick.epoch || Date.now() / 1000), digit: getDigit(price, tick.pip_size ?? info.decimals), pip: tick.pip_size ?? info.decimals }; tickListeners.forEach(fn => { try { fn(ev); } catch (_) {} }); }
     if (sym === symbol()) {
       const d = getDigit(price, tick.pip_size ?? info.decimals);
@@ -383,6 +392,26 @@
   window.addEventListener('itc:page-shown', () => { setTimeout(() => { try { updateDigitStats(); } catch (_) {} }, 120); });
   window.addEventListener('resize', () => { try { updateDigitStats(); } catch (_) {} });
   // ---- Strength bars + digit strings (below the digit circles) ----
+  // Update only what changed (text, widths, classes) instead of rebuilding the panel on every tick, so nothing blinks.
+  function patch(box, html) {
+    const t = document.createElement('template'); t.innerHTML = html;
+    (function walk(cur, next) {
+      const a = [...cur.childNodes], b = [...next.childNodes];
+      b.forEach((n, i) => {
+        const o = a[i];
+        if (!o) { cur.appendChild(n); return; }
+        if (o.nodeName !== n.nodeName) { cur.replaceChild(n, o); return; }
+        if (n.nodeType === 3) { if (o.nodeValue !== n.nodeValue) o.nodeValue = n.nodeValue; return; }
+        ['class', 'style'].forEach(k => {
+          if (k === 'style' && !n.hasAttribute('style')) return;   // keep colours added for the white theme
+          if (k === 'style') { const w = n.style.width, v = n.style.getPropertyValue('--n'); if (w && o.style.width !== w) o.style.width = w; if (v) o.style.setProperty('--n', v); return; }
+          const x = n.getAttribute(k) || ''; if ((o.getAttribute(k) || '') !== x) o.setAttribute(k, x);
+        });
+        walk(o, n);
+      });
+      a.slice(b.length).forEach(o => o.remove());
+    })(box, t.content);
+  }
   function renderStrength(digits) {
     const circles = $("#liveDigitPanel"); if (!circles) return;
     let box = document.getElementById('strengthPanel');
@@ -410,9 +439,9 @@
     const n = phone ? Math.max(6, Math.min(8, Math.floor(avail / 30))) : 30, last = digits.slice(-n);   // newest digits only, as many as fit
     const cells = last.map((x, i) => `<span class="${i === last.length - 1 ? 'new' : ''}">${x}</span>`).join('');
     const marks = last.map((x, i) => { const w = top.hit(x); return `<span class="${w ? 'g' : 'r'} ${i === last.length - 1 ? 'new' : ''}">${w ? top.k : bot.k}</span>`; }).join('');
-    box.innerHTML = `<div class="str-title">Strength <small>${total ? 'last ' + total + ' ticks · totals 100%' : 'waiting for ticks'}</small></div>` +
+    patch(box, `<div class="str-title">Strength <small>${total ? 'last ' + total + ' ticks · totals 100%' : 'waiting for ticks'}</small></div>` +
       row(top, a, dir === 'top-strong' ? 'strong' : (dir === 'even' ? 'tie' : 'weak')) + row(bot, b, dir === 'bot-strong' ? 'strong' : (dir === 'even' ? 'tie' : 'weak')) +
-      `<div class="str-strings"><div class="str-line"><span class="str-tag">Digits</span><div class="str-cells" style="--n:${n}">${cells || '<small>Waiting for ticks…</small>'}</div></div><div class="str-line"><span class="str-tag">${top.k}/${bot.k}</span><div class="str-cells marks" style="--n:${n}">${marks}</div></div></div>`;
+      `<div class="str-strings"><div class="str-line"><span class="str-tag">Digits</span><div class="str-cells" style="--n:${n}">${cells || '<small>Waiting for ticks…</small>'}</div></div><div class="str-line"><span class="str-tag">${top.k}/${bot.k}</span><div class="str-cells marks" style="--n:${n}">${marks}</div></div></div>`);
   }
   window.addEventListener('itc:analysis-choice', () => { try { updateDigitStats(); } catch (_) {} });
 

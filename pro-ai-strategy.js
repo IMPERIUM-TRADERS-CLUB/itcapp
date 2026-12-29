@@ -73,7 +73,7 @@
   }
   // How sure a market is to recover: the chance of at least ONE win in the martingale steps the stop loss still pays for.
   function recoveryConfidence(digits, nextStake, remaining, mult, lossRun = 0) {
-    let k = 0, cum = 0, st = nextStake; while (k < 10 && cum + st <= remaining + 1e-9) { cum += st; k++; if (lossRun + k < 2) st = Math.round(st * mult * 100) / 100; }   // the stake stays fixed from the third recovery
+    let k = 0, cum = 0, st = nextStake; while (k < 10 && cum + st <= remaining + 1e-9) { cum += st; k++; if (lossRun + k < 1) st = Math.round(st * mult * 100) / 100; }   // only the first recovery multiplies; after that the stake stays fixed
     const p = sideProb(digits); return { p, k, conf: k ? 1 - Math.pow(1 - p, k) : 0 };
   }
   window.ITC_PRO_STRATEGY = { recoveryPlan, sideProb, recoveryConfidence, leadingSide, MIN_SHARE, STAY_SHARE, WINDOW, SETUP, getDigitCounts, is1s, marketPref, evaluate, recoveryPattern };

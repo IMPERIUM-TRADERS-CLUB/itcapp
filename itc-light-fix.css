@@ -1,0 +1,373 @@
+
+/* ITC light theme repair (v268). Loaded after itc-design.css. Only touches the LIGHT theme (dark is unchanged), except the flag and the floating digit window. */
+
+/* ---- 1. plain digit circles: dark number on a white circle with a clear ring (was white on white) ----
+   The page rule "#page-signals #liveDigitPanel .digit-circle{color:#fff!important}" has two IDs, so these selectors carry two IDs as well. */
+html[data-theme="light"] #page-signals #liveDigitPanel .live-digit .digit-circle,
+html[data-theme="light"] #page-signals #digitCircleAnalysisPanel .live-digit .digit-circle,
+html[data-theme="light"] .live-digit .digit-circle{background:#fff!important;color:#1b1f22!important;border:3px solid #dfe2e6!important;box-shadow:0 1px 3px #3a2d0a22!important}
+html[data-theme="light"] #page-signals #liveDigitPanel .live-digit .digit-circle b,
+html[data-theme="light"] #page-signals #liveDigitPanel .live-digit .digit-circle em,
+html[data-theme="light"] .live-digit .digit-circle b,html[data-theme="light"] .live-digit .digit-circle em{color:inherit!important;opacity:1!important}
+html[data-theme="light"] #page-signals #liveDigitPanel .live-digit.rank-top .digit-circle,html[data-theme="light"] .live-digit.rank-top .digit-circle,html[data-theme="light"] .live-digit.digit-green .digit-circle{background:#16a34a!important;border-color:#0d7a37!important;color:#fff!important}
+html[data-theme="light"] #page-signals #liveDigitPanel .live-digit.rank-second .digit-circle,html[data-theme="light"] .live-digit.rank-second .digit-circle,html[data-theme="light"] .live-digit.digit-blue .digit-circle{background:#2563eb!important;border-color:#1a46b0!important;color:#fff!important}
+html[data-theme="light"] #page-signals #liveDigitPanel .live-digit.rank-bottom .digit-circle,html[data-theme="light"] .live-digit.rank-bottom .digit-circle,html[data-theme="light"] .live-digit.digit-red .digit-circle{background:#dc2626!important;border-color:#a51818!important;color:#fff!important}
+html[data-theme="light"] #page-signals #liveDigitPanel .live-digit.rank-second-bottom .digit-circle,html[data-theme="light"] .live-digit.rank-second-bottom .digit-circle,html[data-theme="light"] .live-digit.digit-yellow .digit-circle{background:#d97706!important;border-color:#a45a00!important;color:#fff!important}
+html[data-theme="light"] #page-signals #liveDigitPanel .live-digit.now .digit-circle,html[data-theme="light"] .live-digit.now .digit-circle{box-shadow:0 0 0 3px #1b1f22,0 6px 14px -4px #1b1f2255!important}
+html[data-theme="light"] #page-signals #liveDigitPanel .live-digit.now:not([class*="rank-"]) .digit-circle,html[data-theme="light"] .live-digit.now:not([class*="rank-"]) .digit-circle{background:#f5b800!important;border-color:#b88700!important;color:#1b1400!important}
+html[data-theme="light"] #digitCircleAnalysisPanel .live-digit{background:#fff!important;border-color:var(--l-line)!important}
+html[data-theme="light"] #digitCircleAnalysisPanel .live-digit-foot,html[data-theme="light"] .live-digit .dg-count,html[data-theme="light"] .live-digit .rank-label{color:var(--l-mute)!important}
+html[data-theme="light"] #digitCircleAnalysisPanel .analysis-mode{background:#fff!important;border-color:var(--l-line2)!important;color:var(--l-text)!important}
+html[data-theme="light"] #digitCircleAnalysisPanel .analysis-mode.active{background:#fff3cc!important;border-color:#d99a00!important;color:#6b4a00!important}
+html[data-theme="light"] #digitCircleAnalysisPanel .analysis-mode-summary,html[data-theme="light"] .analysis-mode-summary{background:var(--l-card2)!important;border-color:var(--l-line)!important;color:var(--l-text)!important}
+html[data-theme="light"] .analysis-view-chooser{background:var(--l-card)!important;border-color:var(--l-line)!important}
+html[data-theme="light"] .analysis-view-button{background:#fff!important;border-color:var(--l-line2)!important;color:var(--l-text)!important}
+html[data-theme="light"] .analysis-view-button.active{background:#fff3cc!important;border-color:#d99a00!important}
+html[data-theme="light"] .analysis-view-button small{color:var(--l-mute)!important}
+
+/* ---- 2. Dashboard hero and its buttons turn light ---- */
+html[data-theme="light"] .overview-hero,html[data-theme="light"] .hero-card{background:radial-gradient(ellipse at top right,#ffffff,#ffffff 62%)!important;border-color:#dfe2e6!important;box-shadow:var(--l-shadow)!important}
+html[data-theme="light"] .overview-hero:before{background:radial-gradient(ellipse at 50% 38%,#ffffff00,#ffffff55 78%)!important}
+html[data-theme="light"] .overview-content h1,html[data-theme="light"] .overview-tagline,html[data-theme="light"] .overview-copy{color:var(--l-text)!important;text-shadow:none!important}
+html[data-theme="light"] .overview-tagline span{color:var(--l-gold)!important}
+html[data-theme="light"] .overview-welcome{color:#8a5d00!important}
+html[data-theme="light"] .overview-copy,html[data-theme="light"] .overview-disclaimer{color:var(--l-mute)!important}
+html[data-theme="light"] .overview-button-secondary,html[data-theme="light"] .button.secondary,html[data-theme="light"] .button.guest-signup-button,html[data-theme="light"] a.guest-signup-button{background:#fff!important;border:1.5px solid #d99a00!important;color:#7a5200!important;box-shadow:0 2px 6px -3px #3a2d0a44}
+html[data-theme="light"] .overview-account{background:#fff!important;border-color:var(--l-line)!important;color:var(--l-text)!important}
+html[data-theme="light"] .overview-account small{color:var(--l-mute)!important}
+html[data-theme="light"] .dash-tile,html[data-theme="light"] .dash-bot-list,html[data-theme="light"] .dash-thead,html[data-theme="light"] .dash-partner,html[data-theme="light"] .dashboard-tool-card,html[data-theme="light"] .dashboard-quickstart>*{background:#fff!important;border-color:var(--l-line)!important;color:var(--l-text)!important}
+html[data-theme="light"] .dash-tile-lb,html[data-theme="light"] .dash-bots-title,html[data-theme="light"] .dash-partner p{color:var(--l-text)!important}
+html[data-theme="light"] .dash-partner small,html[data-theme="light"] .dash-thead span{color:var(--l-mute)!important}
+
+/* ---- 3. header: visible menu button, light balance box, round flag ---- */
+html[data-theme="light"] .mobile-menu{background:#fff!important;color:#6b4a00!important;border:1.5px solid #d99a00!important;box-shadow:0 2px 6px -3px #3a2d0a55}
+html[data-theme="light"] .mobile-menu:hover{background:#ffffff!important}
+html[data-theme="light"] .icon-button,html[data-theme="light"] #helpButton{background:#fff!important;color:#6b4a00!important;border:1.5px solid #dfe2e6!important}
+html[data-theme="light"] .account-balance-widget{background:#fff!important;border:1.5px solid #dfe2e6!important;box-shadow:0 2px 8px -4px #3a2d0a44!important;color:var(--l-text)!important}
+html[data-theme="light"] .account-balance-widget strong,html[data-theme="light"] .account-balance-widget #headerBalanceValue{color:var(--l-text)!important}
+html[data-theme="light"] .account-balance-widget small,html[data-theme="light"] .balance-caption,html[data-theme="light"] .balance-foot span{color:var(--l-mute)!important}
+html[data-theme="light"] .balance-mode-arrow{background:#fff!important;color:#6b4a00!important;border:1.5px solid #dfe2e6!important}
+html[data-theme="light"] .header-currency-control{background:#fff!important;border:1.5px solid #dfe2e6!important;color:#6b4a00!important}
+html[data-theme="light"] .header-currency-control select{background:transparent!important;border:0!important;color:#6b4a00!important}
+html[data-theme="light"] .demo-pill,html[data-theme="light"] .market-status-pill{background:#fff!important;border:1px solid var(--l-line2)!important;color:var(--l-text)!important}
+html[data-theme="light"] .top-avatar{border-color:#d99a00!important}
+html[data-theme="light"] .balance-reset{background:#ffffff!important;color:#6b4a00!important;border-color:#dfe2e6!important}
+html[data-theme="light"] .mode-badge:not(.real){background:#0e1830!important;color:#ffe08a!important}
+
+/* the flag/badge is a true circle in every theme (the 40px min-height on buttons was stretching it into an oval) */
+.mode-badge,#headerModeBadge,#heroBadge{box-sizing:border-box!important;aspect-ratio:1/1!important;min-height:0!important;height:24px!important;width:24px!important;min-width:24px!important;max-width:24px!important;max-height:24px!important;flex:0 0 24px!important;border-radius:50%!important;padding:0!important;overflow:hidden!important;align-self:center!important;line-height:1!important}
+.mode-badge img,#headerModeBadge img{width:100%!important;height:100%!important;border-radius:50%!important;object-fit:cover!important;display:block!important}
+.mode-badge.real{border:2px solid #e6c15a!important;background:#002868!important}
+html[data-theme="light"] .mode-badge.real{border-color:#d99a00!important}
+@media(max-width:700px){.mode-badge,#headerModeBadge{height:22px!important;width:22px!important;min-width:22px!important;max-width:22px!important;max-height:22px!important;flex-basis:22px!important}}
+.overview-account .mode-badge,#heroBadge{height:30px!important;width:30px!important;min-width:30px!important;max-width:30px!important;max-height:30px!important;flex-basis:30px!important}
+
+/* ---- 4. Analysis Tool, Free Bots and other cards that stayed dark ---- */
+html[data-theme="light"] .digit-hero,html[data-theme="light"] .strength-panel{background:var(--l-card)!important;background-image:none!important;border-color:var(--l-line)!important;color:var(--l-text)!important}
+html[data-theme="light"] .str-track{background:#ffffff!important}
+html[data-theme="light"] .at-chip,html[data-theme="light"] .asb-chip,html[data-theme="light"] .asb-toggle{background:#ffffff!important;border:1px solid #dfe2e6!important;color:#6b4a00!important}
+html[data-theme="light"] .mybots-switch{background:#ffffff!important;border-color:var(--l-line)!important}
+html[data-theme="light"] .mybots-tab{color:var(--l-mute)!important;background:transparent!important}
+html[data-theme="light"] .mybots-tab.active{background:#fff3cc!important;color:#6b4a00!important;border:1px solid #e0c46a!important}
+html[data-theme="light"] article.itc-bot{background:#fff!important;background-image:none!important;border:1px solid var(--l-line)!important;box-shadow:var(--l-shadow)!important;color:var(--l-text)!important}
+html[data-theme="light"] article.itc-bot span[class],html[data-theme="light"] article.itc-bot span:not([class]){background:#ffffff!important;color:#6b4a00!important;border:1px solid #dfe2e6!important}
+html[data-theme="light"] article.itc-bot h3,html[data-theme="light"] article.itc-bot strong{color:var(--l-text)!important}
+html[data-theme="light"] article.itc-bot p,html[data-theme="light"] article.itc-bot small{color:var(--l-mute)!important}
+
+/* ---- 5. Bot Builder run bar and bottom Run dock: the Speed switch was black on a white bar ---- */
+html[data-theme="light"] .dbot-runzone{background:#fff!important;border-top:0!important}
+html[data-theme="light"] #dbotRunSpeed,html[data-theme="light"] .dock-speed,html[data-theme="light"] body:not(.on-bulk) .bot-dock .dock-speed{background:#fff!important;border:1.5px solid #d6dadb!important;color:#30363b!important;filter:none!important}
+html[data-theme="light"] #dbotRunSpeed .dock-speed-text b,html[data-theme="light"] .dock-speed-text b,html[data-theme="light"] body:not(.on-bulk) .bot-dock .dock-speed-text b{color:#1b1f22!important}
+html[data-theme="light"] #dbotRunSpeed .dock-speed-text small,html[data-theme="light"] .dock-speed-text small{color:#8a6a0a!important}
+html[data-theme="light"] .dock-switch{background:#cfd5da!important}
+html[data-theme="light"] .dock-speed.is-fast .dock-switch{background:#d99a00!important}
+html[data-theme="light"] .dock-switch i{background:#fff!important;box-shadow:0 1px 3px #0004}
+html[data-theme="light"] body .bot-dock{background:#fff!important;border-top:0!important;box-shadow:none!important}
+html[data-theme="light"] .dock-board{background:#ffffff!important;border:1px solid #dfe2e6!important;color:#6b4a00!important}
+html[data-theme="light"] .dock-pause{color:#241500!important}
+html[data-theme="light"] .dbot-status{background:#fff!important;border:1px solid #d6dadb!important;color:#30363b!important}
+html[data-theme="light"] .dbot-sumfoot{background:#f2f3f4!important}
+html[data-theme="light"] .run-board{background:#fff!important;color:#1b2430!important;box-shadow:0 -8px 24px -10px #0003!important}
+html[data-theme="light"] .run-board-bar,html[data-theme="light"] .run-board-controls{background:#fff!important}
+html[data-theme="light"] .run-board-body{background:#fff!important;color:#1b2430!important}
+html[data-theme="light"] .run-board .dbot-stats strong,html[data-theme="light"] .run-board .dbot-hint{color:#1b2430!important}
+html[data-theme="light"] .dbot-tool{color:#30363b!important}
+html[data-theme="light"] .dbot-tool:hover{background:#eceff1!important}
+html[data-theme="light"] #dbotMenu{color:#30363b!important;border:1px solid #c9ced2!important;background:#fff!important}
+
+
+/* ================= floating Digit Circles window (Bot Builder) ================= */
+.itc-dwin{position:fixed;z-index:9000;width:min(318px,calc(100vw - 16px));left:12px;top:150px;border-radius:14px;overflow:hidden;
+  background:#0d1417;color:#f3f5f6;border:1.5px solid #d3a93b;box-shadow:0 18px 40px -12px #000d,0 2px 0 #ffffff10 inset;font-family:inherit}
+.itc-dwin[hidden]{display:none!important}
+.itc-dwin.is-dragging{box-shadow:0 26px 52px -12px #000f;opacity:.96}
+.dw-bar{display:flex;align-items:center;gap:8px;padding:0 6px 0 10px;height:42px;background:linear-gradient(180deg,#1b2428,#121a1d);border-bottom:1px solid #2a3940;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.itc-dwin.is-dragging .dw-bar{cursor:grabbing}
+.dw-grip{color:#8a7a4a;font-size:16px;line-height:1}
+.dw-bar b{flex:1;font-size:13px;font-weight:800;letter-spacing:.02em;color:#ffdc68}
+.dw-now{min-width:30px;height:30px;padding:0 6px;display:inline-flex;align-items:center;justify-content:center;border-radius:8px;background:#f5b800;color:#1b1400;font-size:18px;font-weight:900}
+.dw-x{width:34px;height:34px;min-height:0;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:9px;background:#2a1517;color:#ff8a92;font-size:16px;font-weight:800;cursor:pointer;line-height:1}
+.dw-x:hover{background:#3a1c1f}
+.dw-body{padding:10px 10px 8px}
+.dw-mkt{display:block;margin:0 0 9px}
+.dw-mkt span{display:block;font-size:10px;font-weight:800;letter-spacing:.08em;color:#c9a63c;margin-bottom:4px}
+.dw-mkt select{width:100%;min-height:38px;padding:0 8px;border-radius:9px;background:#0a1013;color:#f3f5f6;border:1.5px solid #3a4a52;font-size:13px}
+.dw-circles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px 6px;list-style:none;margin:0;padding:0}
+.dw-circles li{text-align:center}
+.dw-circles b{display:flex;align-items:center;justify-content:center;width:100%;max-width:44px;aspect-ratio:1/1;margin:0 auto 2px;border-radius:50%;background:#0a1013;color:#f3f5f6;border:3px solid #3a444a;font-size:17px;font-weight:800;box-sizing:border-box}
+.dw-circles small{display:block;font-size:9px;font-weight:700;color:#97a4aa;min-height:11px}
+.dw-circles .green b{background:#16a34a;border-color:#6ee79a;color:#fff}
+.dw-circles .blue b{background:#2563eb;border-color:#7fb0ff;color:#fff}
+.dw-circles .red b{background:#dc2626;border-color:#ff8f8f;color:#fff}
+.dw-circles .yellow b{background:#d97706;border-color:#ffc266;color:#fff}
+.dw-circles .now b{box-shadow:0 0 0 3px #f5b800,0 0 14px 2px #f5b80066;transform:scale(1.08)}
+.dw-circles li:not(.green):not(.blue):not(.red):not(.yellow).now b{background:#f5b800;border-color:#ffd75e;color:#1b1400}
+.dw-track{position:relative;height:11px;margin:6px 0 0}
+.dw-track span{position:absolute;left:0;top:0;width:0;height:0;border-left:7px solid transparent;border-right:7px solid transparent;border-bottom:10px solid #f5b800;transition:transform .15s}
+.dw-foot{margin:6px 0 0;font-size:10px;color:#97a4aa;text-align:center}
+
+/* light theme: a clean white card with a gold edge, dark numbers on plain circles */
+html[data-theme="light"] .itc-dwin{background:#fff;color:#1b1f22;border-color:#d99a00;box-shadow:0 18px 40px -14px #3a2d0a77}
+html[data-theme="light"] .dw-bar{background:linear-gradient(180deg,#ffffff,#ffffff);border-bottom:1px solid #dfe2e6}
+html[data-theme="light"] .dw-bar b{color:#6b4a00}
+html[data-theme="light"] .dw-grip{color:#b8943a}
+html[data-theme="light"] .dw-x{background:#fde8ea;color:#c22a36}
+html[data-theme="light"] .dw-mkt span{color:#8a5d00}
+html[data-theme="light"] .dw-mkt select{background:#fff!important;color:#1b1f22!important;border:1.5px solid #dfe2e6!important}
+html[data-theme="light"] .dw-circles b{background:#fff;color:#1b1f22;border-color:#dfe2e6}
+html[data-theme="light"] .dw-circles small,html[data-theme="light"] .dw-foot{color:#667078}
+html[data-theme="light"] .dw-circles .green b{background:#16a34a;border-color:#0d7a37;color:#fff}
+html[data-theme="light"] .dw-circles .blue b{background:#2563eb;border-color:#1a46b0;color:#fff}
+html[data-theme="light"] .dw-circles .red b{background:#dc2626;border-color:#a51818;color:#fff}
+html[data-theme="light"] .dw-circles .yellow b{background:#d97706;border-color:#a45a00;color:#fff}
+html[data-theme="light"] .dw-circles .now b{box-shadow:0 0 0 3px #1b1f22,0 4px 10px -2px #1b1f2255}
+html[data-theme="light"] .dw-circles li:not(.green):not(.blue):not(.red):not(.yellow).now b{background:#f5b800;border-color:#b88700;color:#1b1400}
+
+/* the button inside the toolbox (side menu) and the small toolbar icon */
+#page-botbuilder .dw-toolbox-btn{display:flex;align-items:center;gap:8px;width:calc(100% - 12px);margin:8px 6px 10px;padding:9px 10px;min-height:40px;border-radius:9px;border:1.5px solid #d99a00;background:#fff3cc;color:#6b4a00;font:700 12px/1.15 Inter,Arial,sans-serif;text-align:left;cursor:pointer;box-sizing:border-box}
+#page-botbuilder .dw-toolbox-btn:hover{background:#ffe9a8}
+#page-botbuilder .dw-toolbox-btn.is-on,#page-botbuilder .dbot-digits-btn.is-on{background:#ffd75e;border-color:#b87f00;color:#2a1d00}
+#page-botbuilder .dw-toolbox-btn .dbot-ico{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9}
+#page-botbuilder .dbot-digits-btn .dbot-ico{fill:none;stroke:currentColor;stroke-width:1.9}
+
+
+/* ---- 6. small chips and pills that stayed dark (SpeedBot, Bulk Trader, Deriv Trader) ---- */
+html[data-theme="light"] .live-pill,html[data-theme="light"] .sb-mode,html[data-theme="light"] .speedbot-live-panel span[class=""]{background:#ffffff!important;color:#6b4a00!important;border:1px solid #dfe2e6!important}
+html[data-theme="light"] .live-pill.wait{background:#ffffff!important;color:#8a5d00!important}
+html[data-theme="light"] #page-speedbot span:not([class]),html[data-theme="light"] #page-speedbot .sb-chip{background:#ffffff!important;color:var(--l-text)!important;border-color:var(--l-line)!important}
+html[data-theme="light"] .mt-sheet,html[data-theme="light"] .mt-header{background:#fff!important;color:var(--l-text)!important;border-color:var(--l-line)!important}
+html[data-theme="light"] .mt-select,html[data-theme="light"] .mt-box{background:#fff!important;border:1.5px solid var(--l-line2)!important;color:var(--l-text)!important}
+html[data-theme="light"] .mt-ico{background:#ffffff!important;color:#6b4a00!important}
+html[data-theme="light"] #mtBadge{background:#ffffff!important;color:#6b4a00!important}
+html[data-theme="light"] .mt-sheet *,html[data-theme="light"] .mt-select *,html[data-theme="light"] .mt-box *{color:inherit}
+
+html[data-theme="light"] .mt-stake,html[data-theme="light"] .mt-tp,html[data-theme="light"] .mt-sl{background:#fff!important;border:1.5px solid var(--l-line2)!important;color:var(--l-text)!important}
+
+/* ---- 7. light = WHITE (v269): plain white surfaces, black text, gold kept only on buttons and highlights ---- */
+html[data-theme="light"],html[data-theme="light"] body,html[data-theme="light"] main,html[data-theme="light"] .app-shell,html[data-theme="light"] .page,html[data-theme="light"] .topbar,html[data-theme="light"] .sidebar{background-color:#fff!important;background-image:none!important}
+html[data-theme="light"] .overview-hero,html[data-theme="light"] .hero-card{background:#fff!important;border:1px solid #e3e6ea!important;box-shadow:none!important}
+html[data-theme="light"] .overview-hero:before,html[data-theme="light"] .overview-hero:after{display:none!important}
+html[data-theme="light"] .overview-welcome,html[data-theme="light"] .overview-tagline,html[data-theme="light"] h1,html[data-theme="light"] h2,html[data-theme="light"] h3{color:#111418!important}
+html[data-theme="light"] .page *,html[data-theme="light"] .topbar *{text-shadow:none!important}
+
+/* every round icon button is a true circle (the 40px minimum button height was stretching them) */
+.site-refresh,.community-quick{box-sizing:border-box!important;width:30px!important;height:30px!important;min-width:30px!important;min-height:0!important;max-height:30px!important;flex:0 0 30px!important;aspect-ratio:1/1!important;border-radius:50%!important;padding:0!important}
+html[data-theme="light"] .site-refresh,html[data-theme="light"] .community-quick{background:#fff!important;border:1.5px solid #b98a00!important;color:#111418!important}
+html[data-theme="light"] #arrangeTabs{background:#fff!important;color:#111418!important;border:1.5px solid #cfd4da!important;box-shadow:none!important}
+html[data-theme="light"] .workspace-tabs,html[data-theme="light"] .workspace-switcher,html[data-theme="light"] .switcher-wrap{background:#fff!important;box-shadow:none!important}
+html[data-theme="light"] .switcher-tools{background:#fff!important;box-shadow:-10px 0 10px 2px #fff!important}
+html[data-theme="light"] .page.active::before,html[data-theme="light"] .page.active::after{display:none!important}
+html[data-theme="light"] .workspace-switcher .nav-link:not(.active),html[data-theme="light"] .workspace-switcher .nav-link:not(.active) *{color:#2b3036!important;opacity:1!important}
+html[data-theme="light"] .sidebar:not(.open){box-shadow:none!important}
+html[data-theme="light"] .workspace-switcher .nav-link:not(.active) svg,html[data-theme="light"] .workspace-switcher .nav-link:not(.active) svg *{stroke:#2b3036!important;opacity:1!important}
+html[data-theme="light"] .bot-dock .dock-status,html[data-theme="light"] .dock-status *{background-color:#fff!important;color:#111418!important}
+html[data-theme="light"] #page-signals #liveDigitPanel .live-digit:not([class*="rank-"]):not(.now) .digit-circle{border-color:#9aa1a9!important}
+html[data-theme="light"] .workspace-switcher .nav-link:not(.active) *{filter:brightness(0)!important;opacity:.82!important}
+html[data-theme="light"] .sidebar-close,html[data-theme="light"] #sidebarClose{background:#fff!important;color:#111418!important;border:1.5px solid #cfd4da!important}
+html[data-theme="light"] .workspace-switch:not(.active):not([aria-pressed="true"]),html[data-theme="light"] .workspace-switch:not(.active):not([aria-pressed="true"]) .ico,html[data-theme="light"] .workspace-switch:not(.active):not([aria-pressed="true"]) .ico *{color:#2b3036!important}
+html[data-theme="light"] body .bot-dock .dock-status{filter:none!important;background:#fff!important}
+
+/* v270 floating window: neutral digits are white with a black number, percentage inside, resizable */
+.itc-dwin{--dw:min(318px,calc(100vw - 16px));max-height:calc(100dvh - 12px)}
+.itc-dwin .dw-count select{min-height:36px}
+.itc-dwin .dw-circles b{flex-direction:column;max-width:none;line-height:1.05;font-size:calc(var(--dw) * .058);margin:0 auto}
+.itc-dwin .dw-circles small{font-size:max(8px,calc(var(--dw) * .027));color:inherit!important;min-height:0;font-weight:700}
+.itc-dwin .dw-circles li:not(.green):not(.blue):not(.red):not(.yellow) b{background:#fff!important;color:#000!important;border-color:#9aa1a9!important}
+.itc-dwin .dw-circles li.now b{box-shadow:0 0 0 3px #111,0 0 0 5px #fff}
+.itc-dwin .dw-track{height:18px;margin-top:8px}
+.itc-dwin .dw-track span{top:4px}
+html[data-theme="light"] .itc-dwin .dw-track span{border-bottom-color:#111}
+.dw-big{width:34px;height:34px;min-height:0;border:1px solid #8884;border-radius:9px;background:transparent;color:inherit;font-size:17px;cursor:pointer}
+html[data-theme="dark"] .dw-big{color:#fff}
+.dw-size{position:absolute;right:0;bottom:0;width:30px;height:30px;touch-action:none;cursor:nwse-resize;background:linear-gradient(135deg,transparent 55%,#8a9097 55% 62%,transparent 62% 72%,#8a9097 72% 79%,transparent 79%)}
+html[data-theme="light"] .mt-chart,html[data-theme="light"] .mt-chart canvas{background:#fff!important;filter:none!important}
+html[data-theme="light"] body .dock-speed .dock-switch,html[data-theme="light"] body #dbotRunSpeed .dock-switch{background:#aab1b8!important}
+html[data-theme="light"] body .dock-speed.is-fast .dock-switch,html[data-theme="light"] body #dbotRunSpeed.is-fast .dock-switch{background:#111418!important}
+html[data-theme="light"] .workspace-switch.active,html[data-theme="light"] .workspace-switch[aria-pressed="true"]{background:#e9ecef!important;box-shadow:inset 0 -3px 0 #111418!important}
+html[data-theme="light"] .help-card-icon{background:#fff!important;color:#111418!important;border:1px solid #cfd4da}
+
+/* v271: every row has its own lane for the cursor, and the cursor is gold in both themes */
+.itc-dwin .dw-circles{row-gap:4px;margin-top:4px}
+.itc-dwin .dw-circles li{position:relative;padding:3px 0 18px}
+.itc-dwin .dw-circles li.now::after{content:"";position:absolute;left:50%;bottom:2px;transform:translateX(-50%);border-left:9px solid transparent;border-right:9px solid transparent;border-bottom:12px solid #f5b800}
+.itc-dwin .dw-circles b{color-scheme:only light}
+html[data-theme="light"]{color-scheme:only light}
+html[data-theme="light"] .itc-dwin{background:#fff!important}
+
+/* v272: the big digit tile and the window's current-digit box take the digit's colour; plain digits are white with black */
+html body .big-digit,html body .big-digit[data-tone="n"],html body .itc-dwin .dw-now{background:#fff!important;color:#000!important;border:2px solid #9aa1a9!important;filter:none!important}
+html body .big-digit[data-tone="top"]{background:#16a34a!important;border-color:#0d7a37!important;color:#fff!important}
+html body .big-digit[data-tone="second"]{background:#2563eb!important;border-color:#1a46b0!important;color:#fff!important}
+html body .big-digit[data-tone="bottom"]{background:#dc2626!important;border-color:#a51818!important;color:#fff!important}
+html body .big-digit[data-tone="second-bottom"]{background:#d97706!important;border-color:#a45a00!important;color:#fff!important}
+html body .itc-dwin .dw-now.green{background:#16a34a!important;border-color:#0d7a37!important;color:#fff!important}
+html body .itc-dwin .dw-now.blue{background:#2563eb!important;border-color:#1a46b0!important;color:#fff!important}
+html body .itc-dwin .dw-now.red{background:#dc2626!important;border-color:#a51818!important;color:#fff!important}
+html body .itc-dwin .dw-now.yellow{background:#d97706!important;border-color:#a45a00!important;color:#fff!important}
+
+/* v272: no dividing line between the run panel arrow and the Run bar */
+html body .bot-dock,html body #page-botbuilder .dbot-runzone,html body #page-botbuilder .dbot-run-handle,html body .run-board-handle{border-top:0!important;border-bottom:0!important;box-shadow:none!important}
+html[data-theme="light"] body .bot-dock,html[data-theme="light"] body #page-botbuilder .dbot-runzone,html[data-theme="light"] body #page-botbuilder .dbot-run-handle,html[data-theme="light"] body .run-board-handle{background:#fff!important}
+
+/* v272: side menu button without a box around it in the white theme */
+html[data-theme="light"] body #menuToggle,html[data-theme="light"] body .mobile-menu{border:0!important;box-shadow:none!important;background:#fff!important;color:#111418!important;outline:0}
+/* the Speed switch stays dark in the dark theme (it was being flipped to white) */
+html[data-theme="dark"] body .bot-dock .dock-speed,html[data-theme="dark"] body #page-botbuilder #dbotRunSpeed{filter:none!important}
+html[data-theme="dark"] body .bot-dock .dock-speed{background:#07090a!important;border:1px solid #6b531a!important;color:#f3f5f6!important}
+html[data-theme="dark"] body .bot-dock .dock-speed b{color:#f3f5f6!important}
+html[data-theme="dark"] body .bot-dock .dock-speed.is-fast .dock-switch{background:#d99a00!important}
+html[data-theme="dark"] body #page-botbuilder #dbotRunSpeed{background:#fff!important;border:1px solid #c9ced2!important;color:#111418!important}
+html[data-theme="dark"] body #page-botbuilder #dbotRunSpeed b{color:#111418!important}
+
+/* v273: Aria chat, readable in the white theme */
+html[data-theme="light"] #ariaPanel{background:#fff!important;color:#111418!important;border:1px solid #cfd4da!important}
+html[data-theme="light"] #ariaPanel .ah{background:#f1f3f5!important;border-bottom:1px solid #d9dde2!important;color:#111418!important}
+html[data-theme="light"] #ariaPanel .ah b,html[data-theme="light"] #ariaPanel .ah small,html[data-theme="light"] #ariaPanel .ah button{color:#111418!important;opacity:1!important}
+html[data-theme="light"] #ariaMsgs{background:#fff!important}
+html[data-theme="light"] #ariaPanel .am.bot{background:#eef0f3!important;color:#111418!important;border:1px solid #d9dde2!important}
+html[data-theme="light"] #ariaPanel .am.bot *{color:#111418!important;opacity:1!important}
+html[data-theme="light"] #ariaPanel .am:not(.bot){background:#1f6feb!important;color:#fff!important;border:0!important}
+html[data-theme="light"] #ariaPanel .am:not(.bot) *{color:#fff!important}
+html[data-theme="light"] #ariaPanel form,html[data-theme="light"] #ariaChips{background:#fff!important}
+html[data-theme="light"] #ariaPanel form *:not(button),html[data-theme="light"] #ariaChips,html[data-theme="light"] #ariaChips *{color:#111418!important}
+html[data-theme="light"] #ariaInput{background:#fff!important;border:1.5px solid #9aa1a9!important;color:#111418!important}
+html[data-theme="light"] #ariaSend{background:#111418!important;color:#fff!important;opacity:1!important}
+
+html body.on-tv button.circle-ai-launcher#circleAILauncher{display:none!important}
+
+/* v273: no yellow shading on the digit under the cursor: it stays white with a black number; the gold pointer stays, without glow */
+html body #page-signals #liveDigitPanel .live-digit.now:not([class*="rank-"]) .digit-circle{background:#fff!important;border-color:#9aa1a9!important;color:#000!important}
+html body #page-signals #liveDigitPanel .live-digit.now:not([class*="rank-"]) .digit-circle *{color:#000!important}
+html[data-theme="dark"] body #page-signals #liveDigitPanel .live-digit.now .digit-circle{box-shadow:0 0 0 3px #fff!important}
+html[data-theme="light"] body #page-signals #liveDigitPanel .live-digit.now .digit-circle{box-shadow:0 0 0 3px #111418!important}
+html body #page-signals .digit-cursor{filter:none!important;color:#f5b800!important}
+html[data-theme="light"] body #page-signals #liveDigitPanel .live-digit.now:not([class*="rank-"]) .digit-circle{background:#fff!important;color:#000!important;border-color:#9aa1a9!important}
+
+/* v274: ITC AI button: a running clock. Dark face, spinning gold-to-teal rim, turning dial and two sweeping hands around "AI". */
+html body button.circle-ai-launcher#circleAILauncher{width:64px!important;height:64px!important;padding:0!important;border:0!important;border-radius:50%!important;background:transparent!important;opacity:1!important;overflow:visible!important;box-shadow:0 10px 22px -6px #000a,0 0 16px 1px #f5b80055!important;animation:none!important;isolation:isolate}
+html body button.circle-ai-launcher#circleAILauncher::before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(#f5b800,#fff1a8,#19e3c2,#0b0e14 62%,#f5b800);animation:itcSpin 2.4s linear infinite;z-index:0}
+html body button.circle-ai-launcher#circleAILauncher::after{content:"";position:absolute;inset:4px;border-radius:50%;background:radial-gradient(circle at 34% 28%,#232b3d,#0a0d14 70%);box-shadow:inset 0 0 0 1px #f5c84266,inset 0 0 12px #000;z-index:1}
+html body button.circle-ai-launcher#circleAILauncher .circle-ai-orbit{position:absolute!important;inset:0!important;width:auto!important;height:auto!important;margin:0!important;z-index:2;animation:none!important;transform:none!important;border:0!important;background:none!important}
+html body button.circle-ai-launcher#circleAILauncher .circle-ai-orbit::before,html body button.circle-ai-launcher#circleAILauncher .circle-ai-orbit::after{display:none!important}
+html body button.circle-ai-launcher#circleAILauncher svg.ci-clock{width:100%!important;height:100%!important;display:block}
+html body button.circle-ai-launcher#circleAILauncher .ci-dial,html body button.circle-ai-launcher#circleAILauncher .ci-min,html body button.circle-ai-launcher#circleAILauncher .ci-hour{transform-origin:32px 32px;transform-box:view-box}
+html body button.circle-ai-launcher#circleAILauncher .ci-dial{animation:itcSpin 14s linear infinite reverse}
+html body button.circle-ai-launcher#circleAILauncher .ci-min{animation:itcSpin 2.4s linear infinite}
+html body button.circle-ai-launcher#circleAILauncher .ci-hour{animation:itcSpin 9s linear infinite}
+html body button.circle-ai-launcher#circleAILauncher .ci-dial line{stroke:#f5c842!important;stroke-width:1.6;stroke-linecap:round}
+html body button.circle-ai-launcher#circleAILauncher .ci-min path{stroke:#19e3c2!important;stroke-width:2.4;stroke-linecap:round;fill:none}
+html body button.circle-ai-launcher#circleAILauncher .ci-min circle{fill:#19e3c2!important;stroke:none!important}
+html body button.circle-ai-launcher#circleAILauncher .ci-hour path{stroke:#ffffff!important;stroke-width:3;stroke-linecap:round;fill:none}
+html body button.circle-ai-launcher#circleAILauncher .ci-core{fill:#0a0d14!important;stroke:#f5c842!important;stroke-width:1.8}
+html body button.circle-ai-launcher#circleAILauncher .ci-ai{fill:#ffd75e!important;stroke:none!important;font:900 13px Inter,Arial,sans-serif;letter-spacing:.02em}
+html body button.circle-ai-launcher#circleAILauncher .circle-ai-label{display:none!important}
+html body button.circle-ai-launcher#circleAILauncher[aria-expanded="true"]{visibility:hidden}
+@keyframes itcSpin{to{transform:rotate(360deg)}}
+
+/* v274: the AI screens are white in the white theme */
+html[data-theme="light"] #circleAIDrawer,html[data-theme="light"] #circleAIDrawer *:not(img):not(.ai-card):not(.ai-card *):not(.switch):not(.switch *):not(.scan-radar):not(.scan-radar *){background-color:#fff!important;background-image:none!important;color:#111418!important;-webkit-text-fill-color:#111418!important;border-color:#d5d9de!important;text-shadow:none!important}
+html[data-theme="light"] #circleAIDrawer{border:1px solid #cfd4da!important;box-shadow:0 18px 50px -16px #0006!important}
+html[data-theme="light"] body #circleAIDrawer#circleAIDrawer#circleAIDrawer .circle-ai-contract.active,html[data-theme="light"] body #circleAIDrawer#circleAIDrawer#circleAIDrawer button.active,html[data-theme="light"] body #circleAIDrawer#circleAIDrawer#circleAIDrawer button.circle-ai-execute,html[data-theme="light"] body #circleAIDrawer#circleAIDrawer#circleAIDrawer button.circle-ai-scan{background:#111418!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border-color:#111418!important}
+html[data-theme="light"] body #circleAIDrawer#circleAIDrawer#circleAIDrawer button.active *,html[data-theme="light"] body #circleAIDrawer#circleAIDrawer#circleAIDrawer button.circle-ai-execute *,html[data-theme="light"] body #circleAIDrawer#circleAIDrawer#circleAIDrawer button.circle-ai-scan *{background:transparent!important;color:#fff!important;-webkit-text-fill-color:#fff!important}
+html[data-theme="light"] #circleAIDrawer .scan-radar{filter:none}
+
+/* v274: Aria: bigger picture, full-screen photo view, readable question cards */
+#ariaPanel .ah .av{width:78px!important;height:78px!important}
+body>#ariaLight{position:fixed!important;inset:0!important;z-index:100000!important;padding:8px 8px 34px!important;background:#000!important}
+body>#ariaLight img{width:100%!important;height:100%!important;max-width:100%;max-height:100%;object-fit:contain!important;border:0!important;box-shadow:none!important;border-radius:0!important;animation:none!important}
+html[data-theme="light"] body>#ariaLight{background:#fff!important}
+html[data-theme="light"] body>#ariaLight small{color:#111418!important}
+html[data-theme="light"] body #ariaChips,html[data-theme="light"] body #ariaChips .chipHead,html[data-theme="light"] body #ariaChips .chipGrid{background:#fff!important;color:#111418!important}
+html[data-theme="light"] body #ariaChips .chipHead *,html[data-theme="light"] body #ariaChips .chipTitle{color:#111418!important;-webkit-text-fill-color:#111418!important;opacity:1!important}
+html[data-theme="light"] body #ariaChips button.chipCard,html[data-theme="light"] body #ariaChips .chipGrid button{background:#f1f3f5!important;background-image:none!important;border:1.5px solid #b7bec6!important;color:#111418!important;-webkit-text-fill-color:#111418!important;opacity:1!important}
+html[data-theme="light"] body #ariaChips .chipGrid button *{background:transparent!important;color:#111418!important;-webkit-text-fill-color:#111418!important;opacity:1!important}
+
+/* v275: every AI scan / run button is gold in both themes; the chosen AI next to Back is emerald */
+html body #circleAIDrawer#circleAIDrawer#circleAIDrawer#circleAIDrawer button.circle-ai-scan:not(.itc-keep),html body #circleAIDrawer#circleAIDrawer#circleAIDrawer#circleAIDrawer button.circle-ai-execute:not(.itc-keep),html body #circleAIDrawer#circleAIDrawer#circleAIDrawer#circleAIDrawer button#proScan:not(.itc-keep){background:linear-gradient(135deg,#fff0a6,#ffcf33 45%,#e29f00)!important;color:#231600!important;-webkit-text-fill-color:#231600!important;border:1px solid #c98f00!important;box-shadow:0 6px 16px -8px #a86f00!important;opacity:1!important}
+html body #circleAIDrawer#circleAIDrawer#circleAIDrawer#circleAIDrawer button.circle-ai-scan:not(.itc-keep) *,html body #circleAIDrawer#circleAIDrawer#circleAIDrawer#circleAIDrawer button.circle-ai-execute:not(.itc-keep) *,html body #circleAIDrawer#circleAIDrawer#circleAIDrawer#circleAIDrawer button#proScan:not(.itc-keep) *{background:transparent!important;color:#231600!important;-webkit-text-fill-color:#231600!important}
+html body #circleAIDrawer#circleAIDrawer#circleAIDrawer#circleAIDrawer .pro-ai-tabs button.active[data-pro-tab]:not(.itc-keep){background:linear-gradient(135deg,#19c37d,#0b8f8a)!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border:0!important;box-shadow:0 6px 16px -8px #0b8f8a!important;opacity:1!important}
+html body #circleAIDrawer#circleAIDrawer#circleAIDrawer#circleAIDrawer .pro-ai-tabs button.active[data-pro-tab]:not(.itc-keep) *{background-color:transparent!important;color:#fff!important;-webkit-text-fill-color:#fff!important}
+html[data-theme="light"] body #circleAIDrawer#circleAIDrawer#circleAIDrawer#circleAIDrawer button.circle-ai-scan:not(.itc-keep),html[data-theme="light"] body #circleAIDrawer#circleAIDrawer#circleAIDrawer#circleAIDrawer button.circle-ai-execute:not(.itc-keep),html[data-theme="light"] body #circleAIDrawer#circleAIDrawer#circleAIDrawer#circleAIDrawer button#proScan:not(.itc-keep){background:linear-gradient(135deg,#fff0a6,#ffcf33 45%,#e29f00)!important;color:#231600!important;-webkit-text-fill-color:#231600!important;border:1px solid #c98f00!important;box-shadow:0 6px 16px -8px #a86f00!important;opacity:1!important}
+html[data-theme="light"] body #circleAIDrawer#circleAIDrawer#circleAIDrawer#circleAIDrawer button.circle-ai-scan:not(.itc-keep) *,html[data-theme="light"] body #circleAIDrawer#circleAIDrawer#circleAIDrawer#circleAIDrawer button.circle-ai-execute:not(.itc-keep) *,html[data-theme="light"] body #circleAIDrawer#circleAIDrawer#circleAIDrawer#circleAIDrawer button#proScan:not(.itc-keep) *{background:transparent!important;color:#231600!important;-webkit-text-fill-color:#231600!important}
+html[data-theme="light"] body #circleAIDrawer#circleAIDrawer#circleAIDrawer#circleAIDrawer .pro-ai-tabs button.active[data-pro-tab]:not(.itc-keep){background:linear-gradient(135deg,#19c37d,#0b8f8a)!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border:0!important;box-shadow:0 6px 16px -8px #0b8f8a!important;opacity:1!important}
+html[data-theme="light"] body #circleAIDrawer#circleAIDrawer#circleAIDrawer#circleAIDrawer .pro-ai-tabs button.active[data-pro-tab]:not(.itc-keep) *{background-color:transparent!important;color:#fff!important;-webkit-text-fill-color:#fff!important}
+
+/* v275: strength panel stays steady and readable */
+.strength-panel .str-row,.strength-panel .str-row *{animation:none!important}
+html[data-theme="light"] body .strength-panel .str-label b,html[data-theme="light"] body .strength-panel .str-pct,html[data-theme="light"] body .strength-panel .str-title,html[data-theme="light"] body .strength-panel .str-cells:not(.marks) span{color:#111418!important;-webkit-text-fill-color:#111418!important}
+html[data-theme="light"] body .strength-panel .str-title small,html[data-theme="light"] body .strength-panel .str-label small,html[data-theme="light"] body .strength-panel .str-tag{color:#4a5158!important;-webkit-text-fill-color:#4a5158!important}
+html[data-theme="light"] body .strength-panel .str-label em{background:#111418!important;color:#fff!important;-webkit-text-fill-color:#fff!important}
+html[data-theme="light"] body .strength-panel .str-track{background:#e6e9ed!important}
+html[data-theme="light"] body .strength-panel .str-cells:not(.marks) span{background:#eef0f3!important}
+html[data-theme="light"] body .strength-panel .str-cells.marks span.g{background:#d7f5e4!important;color:#0a7a3f!important;-webkit-text-fill-color:#0a7a3f!important}
+html[data-theme="light"] body .strength-panel .str-cells.marks span.r{background:#fde0e0!important;color:#b81f1f!important;-webkit-text-fill-color:#b81f1f!important}
+
+/* v275: Auto trades follows the white theme */
+html[data-theme="light"] body .at-box .at-card{background:#fff!important;border:1px solid #cfd4da!important;color:#111418!important}
+html[data-theme="light"] body .at-box .at-card *:not(.at-start):not(.at-stop):not(option){color:#111418!important;-webkit-text-fill-color:#111418!important}
+html[data-theme="light"] body .at-box .at-follow,html[data-theme="light"] body .at-box .at-preview,html[data-theme="light"] body .at-box .at-status{background:#f1f3f5!important}
+html[data-theme="light"] body .at-box .at-preview.bad,html[data-theme="light"] body .at-box .at-status.err{background:#fde0e0!important}
+html[data-theme="light"] body .at-box .at-card input,html[data-theme="light"] body .at-box .at-card select,html[data-theme="light"] body .at-box .at-card button:not(.at-start):not(.at-stop):not(.on){background:#fff!important;border:1px solid #aab1b8!important}
+html[data-theme="light"] body .at-box .at-card button.on{background:#1fa65c!important;border-color:#1fa65c!important;color:#fff!important;-webkit-text-fill-color:#fff!important}
+html[data-theme="light"] body .at-box .at-card .at-start{color:#04210f!important;-webkit-text-fill-color:#04210f!important}
+html[data-theme="light"] body .at-box .at-card .at-stop{color:#fff!important;-webkit-text-fill-color:#fff!important}
+html[data-theme="light"] body #page-signals #strengthPanel .str-label em{background:#111418!important;color:#fff!important;-webkit-text-fill-color:#fff!important;padding:2px 8px!important;border-radius:99px!important}
+.strength-panel .str-cells small{grid-column:1/-1}
+
+/* v276: ITC AI clock centre glows luminous green and shifts colour smoothly; hands and "AI" are dark so they stay sharp */
+html body button.circle-ai-launcher#circleAILauncher::after{background:radial-gradient(circle at 34% 28%,#f4ffe8,#5dff9b 40%,#00e37a 68%,#00b86b)!important;box-shadow:inset 0 0 0 1px #ffffffaa,inset 0 0 10px #00804d88!important;animation:itcHue 7s linear infinite}
+html body button.circle-ai-launcher#circleAILauncher .ci-dial line{stroke:#052b1a!important}
+html body button.circle-ai-launcher#circleAILauncher .ci-min path{stroke:#052b1a!important}
+html body button.circle-ai-launcher#circleAILauncher .ci-min circle{fill:#052b1a!important}
+html body button.circle-ai-launcher#circleAILauncher .ci-hour path{stroke:#ffffff!important}
+html body button.circle-ai-launcher#circleAILauncher .ci-core{fill:#ffffffd9!important;stroke:#052b1a!important}
+html body button.circle-ai-launcher#circleAILauncher .ci-ai{fill:#04140c!important}
+@keyframes itcHue{from{filter:hue-rotate(0deg)}to{filter:hue-rotate(360deg)}}
+
+/* v276: Bot Forge button and the Risk Calculator's first line, clearly readable in the white theme */
+html[data-theme="light"] body #page-freebots #openBotForge#openBotForge{background:#fff!important;background-image:none!important;border:2px solid #0b8f8a!important;box-shadow:0 8px 22px -14px #0b8f8a!important;color:#111418!important;filter:none!important;opacity:1!important}
+html[data-theme="light"] body #page-freebots #openBotForge#openBotForge .forge-launch-copy *{background:transparent!important;color:#111418!important;-webkit-text-fill-color:#111418!important;opacity:1!important}
+html[data-theme="light"] body #page-freebots #openBotForge#openBotForge .forge-launch-copy em{color:#067a62!important;-webkit-text-fill-color:#067a62!important}
+html[data-theme="light"] body #page-freebots #openBotForge#openBotForge .forge-launch-mark{background:linear-gradient(135deg,#19c37d,#0b8f8a)!important;color:#fff!important;border:0!important}
+html[data-theme="light"] body #page-freebots #openBotForge#openBotForge .forge-launch-mark *,html[data-theme="light"] body #page-freebots #openBotForge#openBotForge .forge-launch-arrow{color:#fff!important;-webkit-text-fill-color:#fff!important}
+html[data-theme="light"] body #page-freebots #openBotForge#openBotForge .forge-launch-arrow{background:#0b8f8a!important;border:0!important;border-radius:50%}
+html[data-theme="light"] body #page-riskcalc .notice-bar.notice-bar{background:#fff!important;background-image:none!important;border:1.5px solid #c7ccd2!important;filter:none!important;opacity:1!important}
+html[data-theme="light"] body #page-riskcalc .notice-bar.notice-bar *{background:transparent!important;color:#111418!important;-webkit-text-fill-color:#111418!important;opacity:1!important}
+
+/* v277: duplicate button and the two-window layout */
+.itc-dwin .dw-bar{gap:5px}
+.itc-dwin .dw-bar b{white-space:nowrap;min-width:0;overflow:hidden}
+.itc-dwin .dw-role{font-style:normal;font-size:10px;font-weight:800;padding:2px 6px;border-radius:99px;border:1px solid currentColor;margin-left:2px}
+.itc-dwin.is-bot .dw-role{background:#0b8f8a;border-color:#0b8f8a;color:#fff;-webkit-text-fill-color:#fff}
+.itc-dwin .dw-bar button{flex:none;width:32px;height:32px}
+.dw-dup{min-height:0;padding:0;border:1px solid #8886;border-radius:9px;background:transparent;color:inherit;font-size:17px;cursor:pointer}
+html[data-theme="dark"] .dw-dup{color:#fff}
+.dw-dup:disabled{opacity:.75;cursor:default}
+.itc-dwin .dw-picks{display:grid;grid-template-columns:1.45fr 1fr;gap:6px}
+.itc-dwin .dw-picks select{min-width:0}
+.itc-dwin .dw-body{padding-bottom:6px}
+.itc-dwin .dw-circles li{padding-bottom:16px}
+
+/* v277: on open, the ITC AI button sits about one inch above Aria */
+html body button.circle-ai-launcher#circleAILauncher{right:8px!important;bottom:calc(182px + env(safe-area-inset-bottom,0px))!important}
+html body.has-dock button.circle-ai-launcher#circleAILauncher,html body.on-builder button.circle-ai-launcher#circleAILauncher{bottom:calc(262px + env(safe-area-inset-bottom,0px))!important}

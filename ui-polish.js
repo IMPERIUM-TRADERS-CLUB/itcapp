@@ -18,12 +18,12 @@
 
   // 2) Keep the two round helpers apart (about one inch). Only while the ITC AI button has not been dragged by you.
   (function () {
-    const KEY = 'itc_ai_launcher_pos'; let timer = null;
+    let timer = null;
     function arrange() {
       const a = document.getElementById('ariaLauncher'), c = document.getElementById('circleAILauncher'); if (!a || !c) return;
-      try { if (localStorage.getItem(KEY)) return; } catch (_) {}   // you moved it yourself: respect that spot
+      if (c.dataset.moved) return;   // you dragged it: leave it there until the app is opened again
       const ar = a.getBoundingClientRect(); if (!ar.width || getComputedStyle(c).display === 'none') return;
-      const gap = window.innerWidth >= 900 ? 96 : 28;   // 96px is one inch on a screen; closer on phones
+      const gap = 96;   // one inch on a screen
       const w = c.offsetWidth || 46, h = c.offsetHeight || 46;
       let left = ar.left + (ar.width - w) / 2, top = ar.top - gap - h;
       if (top < 4) top = 4;

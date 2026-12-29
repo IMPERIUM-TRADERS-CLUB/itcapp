@@ -1911,29 +1911,11 @@ body:not(.on-bulk) .bot-dock .dock-run b{font-size:16px!important;font-weight:70
 #page-signals #liveDigitPanel .live-digit.now:not([class*="rank-"]) .digit-circle{background:#f5b800!important;border-color:#ffd75e!important;color:#000!important}
 #page-signals #liveDigitPanel .live-digit.now:not([class*="rank-"]) .digit-circle *{color:#000!important}
 /* v253: small digit circles on Bot Builder */
-.bb-digits{padding:6px 8px;color:inherit}
-.bb-digits select{display:block;margin:0 auto 6px;max-width:100%;font-size:13px;padding:3px 8px;border-radius:6px;background:transparent;color:inherit;border:1px solid #8886}
-.bb-digits ol{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;list-style:none;margin:0 auto;padding:0;max-width:460px}
-.bb-digits li{text-align:center;font-size:9px}
-.bb-digits b{display:flex;align-items:center;justify-content:center;aspect-ratio:1;border-radius:50%;font-size:13px;border:2px solid #8886;margin-bottom:2px}
-.bb-digits .green b{background:#16a34a}.bb-digits .blue b{background:#2563eb}.bb-digits .red b{background:#dc2626}.bb-digits .yellow b{background:#d97706}
-.bb-digits .green b,.bb-digits .blue b,.bb-digits .red b,.bb-digits .yellow b{color:#fff}
-.bb-digits .now b{border-color:currentColor;box-shadow:0 0 0 2px #f5b800}
-.bb-digits li:not([class*="green"]):not(.blue):not(.red):not(.yellow).now b{background:#f5b800;color:#000}
 
 /* v254: percentage inside each circle, moving cursor underneath */
-.bb-digits b{flex-direction:column;line-height:1.05;margin:0}
-.bb-digits i{font-style:normal}
-.bb-digits small{font-size:8px;font-weight:600;letter-spacing:-.2px}
-.bb-track{position:relative;max-width:460px;height:11px;margin:4px auto 0}
-.bb-track span{position:absolute;left:0;top:0;width:0;height:0;border-left:7px solid transparent;border-right:7px solid transparent;border-bottom:10px solid #f5b800;transition:transform .15s}
 
 /* v255: current digit tile beside the market picker */
-.bb-top{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:6px}
-.bb-top select{margin:0;min-width:0}
-.bb-now{flex:none;width:38px;height:38px;display:flex;align-items:center;justify-content:center;background:#fff;color:#000;border:2px solid #777;border-radius:6px;font-size:24px;font-weight:800}
 /* v255: Bulk Trader digits filled with their rank colour, like the digit circles */
 #page-bulktrader #tbPies .tb-pie.ranked{background:var(--c)!important;border-color:var(--c)!important}
 #page-bulktrader #tbPies .tb-pie.ranked::before{display:none}
 #page-bulktrader #tbPies .tb-pie.ranked b,#page-bulktrader #tbPies .tb-pie.ranked span{color:#fff!important}
-html[data-theme="dark"] .bb-now{filter:invert(1) hue-rotate(180deg)}

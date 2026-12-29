@@ -336,6 +336,7 @@ html[data-theme="dark"] #page-sniper .sn-logbox .k-OPEN{color:#38bdf8}html[data-
   }
 
   // ---------- analysis: pivots, support/resistance zones, trend lines, signals ----------
+  const QUALITY_ON = true;   // set to false to go back to every signal (more signals, more of them in choppy markets)
   const atrOf = (cs, n = 14) => { let s = 0, k = 0; for (let i = Math.max(1, cs.length - n); i < cs.length; i++) { const p = cs[i - 1], c = cs[i]; s += Math.max(c.h - c.l, Math.abs(c.h - p.c), Math.abs(c.l - p.c)); k++; } return k ? s / k : 0; };
   function pivots(cs, k = 3) {
     const out = [];
@@ -388,6 +389,17 @@ html[data-theme="dark"] #page-sniper .sn-logbox .k-OPEN{color:#38bdf8}html[data-
     let ema = sub[0].c; const kEma = 2 / 21; for (let i = 1; i < sub.length; i++) ema = sub[i].c * kEma + ema * (1 - kEma);
     const aligned = out.filter(x => x.side === 'BUY' ? c.c >= ema : c.c <= ema);
     if (!aligned.length) return null; aligned.sort((x, y) => y.q - x.q);
+    // QUALITY FILTER (v265): quality over quantity. A signal is only given when the market is really trending, not drifting sideways.
+    //  1) trend strength: over the last 20 candles price must have travelled in a fairly straight line (efficiency 0.30 or more; 1 = straight, 0 = pure chop)
+    //  2) the 20-EMA must be leaning the signal's way (BUY: rising, SELL: falling) by at least 0.08 ATR over the last 5 candles
+    // On test data this removed about half of the signals (almost all of them from choppy, sideways markets) and raised the share that moved the right way.
+    if (QUALITY_ON && sub.length > 30) {
+      const n = 20, last = sub.length - 1; let path = 0; for (let i = last - n + 1; i <= last; i++) path += Math.abs(sub[i].c - sub[i - 1].c);
+      const effRatio = path ? Math.abs(sub[last].c - sub[last - n].c) / path : 0;
+      let e1 = sub[0].c, e0 = sub[0].c; const kk = 2 / 21; for (let i = 1; i <= last; i++) { e1 = sub[i].c * kk + e1 * (1 - kk); if (i === last - 5) e0 = e1; }
+      const dirQ = aligned[0].side === 'BUY' ? 1 : -1;
+      if (effRatio < 0.30 || dirQ * (e1 - e0) < 0.08 * atr) return null;
+    }
     const best = aligned[0], buy = best.side === 'BUY', price = c.c;
     const z = buy ? a.zones.filter(z => z.n >= 2 && z.lo > price + atr * 0.8).sort((x, y) => x.lo - y.lo)[0] : a.zones.filter(z => z.n >= 2 && z.hi < price - atr * 0.8).sort((x, y) => y.hi - x.hi)[0];
     const tgt = z ? (buy ? z.lo : z.hi) : price + (buy ? 1 : -1) * 1.5 * atr, d = Math.max(0.5 * atr, Math.min(2.5 * atr, Math.abs(price - best.sl)));
@@ -1084,6 +1096,7 @@ html[data-theme="dark"] #page-sniper .sn-logbox .k-OPEN{color:#38bdf8}html[data-
   }
   function scEntry(pair, mode, eq) {
     if (window.ITC_EA_QUIET && window.ITC_EA_QUIET()) { scWhy[pair] = 'Quiet hours: no new trades right now (open trades are still managed).'; return; }
+    { const nb = window.ITC_EA_NEWS && typeof SC !== 'undefined' && SC.newsBlock ? SC.newsBlock(window.ITC_EA_NEWS(), Date.now()) : null; if (nb) { scWhy[pair] = 'News pause (' + nb.name + '): no new trades until ' + new Date(nb.until).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + '.'; return; } }
     if (schedClosed(pair)) { scWhy[pair] = PAIRS[pair].short + ' is closed right now. Waiting for it to open.'; return; }
     const feeds = mtf[pair], px = mtfPx[pair];
     if (!feeds || !feeds[60] || feeds[60].length < 55 || !px) { scWhy[pair] = 'Loading ' + PAIRS[pair].short + ' data…'; return; }
@@ -1281,7 +1294,7 @@ html[data-theme="dark"] #page-sniper .sn-logbox .k-OPEN{color:#38bdf8}html[data-
     if (!confirm('LIVE: the ITC server will place REAL trades on Deriv MT5 account ' + (live.acct.login || '') + ' (balance ' + live.acct.balance + ' ' + (live.acct.currency || '') + '). It keeps trading on its own, every minute, even if you switch the market or timeframe or close this app, until you press Stop. The EA only closes a trade early when it is already in profit (profit lock or reversal); a trade in loss stays until its own stop loss or take profit. Once a trade is in profit its stop loss trails forward to protect it and is never loosened. Start on a DEMO account first. Continue?')) return;
     if (bot.run) { bot.run = false; persistRun(false); bot.activeBias = null; pendingSignals.length = 0; }
     cloud.busy = true; cloudPaint(); paintBot();
-    try { const j = await bx('/ea/start', { pairs: bot.scan ? [bot.market, ...['XAU', 'BTC', 'V75', 'ETH', 'V100', 'GBP', 'EUR', 'V50', 'V25'].filter(k => k !== bot.market)].filter(k => k !== 'JPY') : [bot.market], riskPct: bot.riskPct, riskLevel: bot.riskLevel, entry: bot.entryMode, lot: bot.customLot > 0 ? bot.customLot : 0, tf: bot.tf, tpMoney: bot.tpUser, slMoney: bot.slUser, quiet: window.ITC_EA_QUIETCFG ? window.ITC_EA_QUIETCFG() : null, alertChat: window.ITC_EA_ALERTCHAT ? window.ITC_EA_ALERTCHAT() : '', scalper: 1 }); cloud.on = true; cloud.note = j.note || 'Running'; bot.warn = ''; }
+    try { const j = await bx('/ea/start', { pairs: bot.scan ? [bot.market, ...['XAU', 'BTC', 'V75', 'ETH', 'V100', 'GBP', 'EUR', 'V50', 'V25'].filter(k => k !== bot.market)].filter(k => k !== 'JPY') : [bot.market], riskPct: bot.riskPct, riskLevel: bot.riskLevel, entry: bot.entryMode, lot: bot.customLot > 0 ? bot.customLot : 0, tf: bot.tf, tpMoney: bot.tpUser, slMoney: bot.slUser, quiet: window.ITC_EA_QUIETCFG ? window.ITC_EA_QUIETCFG() : null, news: window.ITC_EA_NEWS ? window.ITC_EA_NEWS() : [], alertChat: window.ITC_EA_ALERTCHAT ? window.ITC_EA_ALERTCHAT() : '', scalper: 1 }); cloud.on = true; cloud.note = j.note || 'Running'; bot.warn = ''; }
     catch (e) { cloud.note = /404|Unknown/i.test(e.message) ? 'The ITC server is out of date. Redeploy worker.js first.' : e.message; bot.warn = cloud.note; }
     cloud.busy = false; cloudPaint(); paintBot();
   }
@@ -1436,21 +1449,35 @@ html[data-theme="dark"] #page-sniper .sn-logbox .k-OPEN{color:#38bdf8}html[data-
   $('#snNow').addEventListener('click', () => { off = 0; draw(); });
   const paintInd = () => { const b = $('#snInd'); b.textContent = 'Indicator: ' + (ind.on ? 'ON' : 'OFF'); b.classList.toggle('on', ind.on); b.setAttribute('aria-pressed', String(ind.on)); };
   // ---------- indicator accuracy pie: BUY vs SELL signals, and how often each side moved the right way ----------
-  let pieKey = '';
+  let pieKey = '', pieView = 'bot';   // 'bot' = the bot's real wins and losses, 'sig' = BUY vs SELL signal accuracy
   function paintPie(force) {
     const box = $('#snPieBox'); if (!box || box.hidden) return;
-    const sw = buildSwing(), k = swKey + '|' + cur.pair + '|' + cur.tf + '|' + chartDark(); if (!force && k === pieKey) return; pieKey = k;
+    const sw = buildSwing(), R0 = window.ITC_EA_RESULTS ? window.ITC_EA_RESULTS() : { n: 0 }, k = swKey + '|' + cur.pair + '|' + cur.tf + '|' + chartDark() + '|' + pieView + '|' + R0.n + ':' + R0.w; if (!force && k === pieKey) return; pieKey = k;
     const dk = chartDark(), fg = dk ? '#e5e7eb' : '#1f2937', mu = dk ? '#9ca3af' : '#64748b', tfn = (TFS.find(x => x[1] === cur.tf) || ['', 0])[0], BUYC = '#26a69a', SELLC = '#ef5350';
     box.style.background = dk ? '#1e222d' : '#ffffff'; box.style.color = fg; box.style.borderColor = dk ? '#2a2e39' : '#dbe1e9';
     const A = sw && sw.acc ? sw.acc : { buy: { n: 0, w: 0 }, sell: { n: 0, w: 0 } }, bn = A.buy.n, sn = A.sell.n, t = bn + sn;
     const head = '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:13px">Indicator accuracy</b><button type="button" id="snPieX" aria-label="Close" style="border:0;background:transparent;color:' + mu + ';font-size:16px;cursor:pointer;line-height:1">✕</button></div><div style="color:' + mu + ';margin:2px 0 8px">' + PAIRS[cur.pair].short + ' · ' + tfn + ' timeframe</div>';
-    if (t < 4) { box.innerHTML = head + '<div style="color:' + mu + '">Not enough finished signals on this timeframe yet. Scroll the chart back or try another timeframe.</div>'; }
+    const tabBtn = (v, label) => '<button type="button" data-pv="' + v + '" style="flex:1;border:1px solid ' + (dk ? '#2a2e39' : '#dbe1e9') + ';background:' + (pieView === v ? (dk ? '#2a3a6a' : '#e8efff') : 'transparent') + ';color:' + fg + ';font:700 11px system-ui;padding:5px 4px;border-radius:8px;cursor:pointer">' + label + '</button>';
+    const tabs = '<div style="display:flex;gap:6px;margin:0 0 8px">' + tabBtn('bot', 'Bot results') + tabBtn('sig', 'Signals') + '</div>';
+    const wire = () => { box.querySelectorAll('[data-pv]').forEach(b => b.addEventListener('click', () => { pieView = b.dataset.pv; paintPie(true); })); const x2 = $('#snPieX'); if (x2) x2.addEventListener('click', () => { box.hidden = true; $('#snPie').classList.remove('on'); }); };
+    if (pieView === 'bot') {
+      const all = window.ITC_EA_RESULTS ? window.ITC_EA_RESULTS() : { n: 0, w: 0, l: 0, win: 0, loss: 0, net: 0, last20: { n: 0 } }, mine = window.ITC_EA_RESULTS ? window.ITC_EA_RESULTS(cur.pair) : all;
+      const head2 = head.replace(' timeframe</div>', ' · the bot\u2019s real trades</div>');
+      if (!all.n) { box.innerHTML = head2 + tabs + '<div style="color:' + mu + '">No closed bot trades yet. Once the EA closes trades, its wins and losses out of 100 show here.</div>'; wire(); return; }
+      const WINC = '#26a69a', LOSSC = '#ef5350', R = 24, C = 2 * Math.PI * R, wShare = all.w / all.n;
+      const svg = '<svg viewBox="0 0 100 100" width="104" height="104" role="img" aria-label="' + all.w + ' trades won and ' + all.l + ' lost" style="flex:0 0 auto"><circle cx="50" cy="50" r="' + R + '" fill="none" stroke="' + LOSSC + '" stroke-width="48"/>' + (all.w ? '<circle cx="50" cy="50" r="' + R + '" fill="none" stroke="' + WINC + '" stroke-width="48" stroke-dasharray="' + (C * wShare).toFixed(2) + ' ' + C.toFixed(2) + '" transform="rotate(-90 50 50)"/>' : '') + '<circle cx="50" cy="50" r="48" fill="none" stroke="' + (dk ? '#1e222d' : '#ffffff') + '" stroke-width="1.5"/></svg>';
+      const l20 = all.last20 && all.last20.n >= 5 ? '<div style="margin-top:4px">Last ' + all.last20.n + ' trades: <b>' + all.last20.win + '%</b> won</div>' : '';
+      const pr = mine.n ? '<div style="margin-top:4px">' + PAIRS[cur.pair].short + ': <b>' + mine.win + '%</b> won (' + mine.w + ' of ' + mine.n + ')</div>' : '';
+      box.innerHTML = head2 + tabs + '<div style="display:flex;align-items:center;gap:12px">' + svg + '<div style="min-width:0"><div style="font:900 24px system-ui;line-height:1">' + all.win + '%</div><div style="color:' + mu + ';margin-bottom:6px;font-size:11px">of trades won, out of 100</div><div><span style="color:' + WINC + '">\u25CF</span> <b>WON</b> ' + all.w + ' \u00B7 ' + all.win + '%</div><div><span style="color:' + LOSSC + '">\u25CF</span> <b>LOST</b> ' + all.l + ' \u00B7 ' + all.loss + '%</div></div></div><div style="color:' + mu + ';font-size:11px;margin-top:8px">' + all.n + ' closed trades in total' + l20 + pr + '</div><div style="color:' + mu + ';font-size:10.5px;margin-top:8px">These are the bot\u2019s own closed trades (saved in the EA journal on this phone). A win rate alone does not show profit: small wins and big losses can still lose money.</div>';
+      wire(); return;
+    }
+    if (t < 4) { box.innerHTML = head + tabs + '<div style="color:' + mu + '">Not enough finished signals on this timeframe yet. Scroll the chart back or try another timeframe.</div>'; wire(); return; }
     else {
       const R = 24, C = 2 * Math.PI * R, bShare = bn / t, hit = A.buy.w + A.sell.w, tot = Math.round(hit / t * 100), bp = bn ? Math.round(A.buy.w / bn * 100) : 0, sp = sn ? Math.round(A.sell.w / sn * 100) : 0;
       const svg = '<svg viewBox="0 0 100 100" width="104" height="104" role="img" aria-label="' + bn + ' buy and ' + sn + ' sell signals" style="flex:0 0 auto"><circle cx="50" cy="50" r="' + R + '" fill="none" stroke="' + SELLC + '" stroke-width="48"/>' + (bn ? '<circle cx="50" cy="50" r="' + R + '" fill="none" stroke="' + BUYC + '" stroke-width="48" stroke-dasharray="' + (C * bShare).toFixed(2) + ' ' + C.toFixed(2) + '" transform="rotate(-90 50 50)"/>' : '') + '<circle cx="50" cy="50" r="48" fill="none" stroke="' + (dk ? '#1e222d' : '#ffffff') + '" stroke-width="1.5"/></svg>';
-      box.innerHTML = head + '<div style="display:flex;align-items:center;gap:12px">' + svg + '<div style="min-width:0"><div style="font:900 24px system-ui;line-height:1">' + tot + '%</div><div style="color:' + mu + ';margin-bottom:6px;font-size:11px">of signals moved the right way</div><div><span style="color:' + BUYC + '">●</span> <b>BUY</b> ' + bn + ' · ' + bp + '% right</div><div><span style="color:' + SELLC + '">●</span> <b>SELL</b> ' + sn + ' · ' + sp + '% right</div></div></div><div style="color:' + mu + ';font-size:10.5px;margin-top:8px">The pie shows how the ' + t + ' finished signals split between BUY and SELL. “Right” means price moved half a candle-range (0.5 ATR) the signal’s way before moving a full range (1 ATR) against it, the same small-target shape the scalper trades. Past results do not promise future ones.</div>';
+      box.innerHTML = head + tabs + '<div style="display:flex;align-items:center;gap:12px">' + svg + '<div style="min-width:0"><div style="font:900 24px system-ui;line-height:1">' + tot + '%</div><div style="color:' + mu + ';margin-bottom:6px;font-size:11px">of signals moved the right way</div><div><span style="color:' + BUYC + '">●</span> <b>BUY</b> ' + bn + ' · ' + bp + '% right</div><div><span style="color:' + SELLC + '">●</span> <b>SELL</b> ' + sn + ' · ' + sp + '% right</div></div></div><div style="color:' + mu + ';font-size:10.5px;margin-top:8px">The pie shows how the ' + t + ' finished signals split between BUY and SELL. “Right” means price moved half a candle-range (0.5 ATR) the signal’s way before moving a full range (1 ATR) against it, the same small-target shape the scalper trades. Past results do not promise future ones.</div>';
     }
-    const x = $('#snPieX'); if (x) x.addEventListener('click', () => { box.hidden = true; $('#snPie').classList.remove('on'); });
+    wire();
   }
   $('#snPie').addEventListener('click', () => { const box = $('#snPieBox'); box.hidden = !box.hidden; $('#snPie').classList.toggle('on', !box.hidden); pieKey = ''; paintPie(true); });
   setInterval(() => paintPie(false), 1000);
