@@ -15,7 +15,8 @@
 
   // ---------------- stored data ----------------
   let journal = load(JK, []); if (!Array.isArray(journal)) journal = [];
-  const cfg = Object.assign({ notify: false, tg: '', quiet: { on: false, from: '22:00', to: '06:00' } }, load(AK, {}));
+  const cfg = Object.assign({ notify: false, tg: '', quiet: { on: false, from: '22:00', to: '06:00' }, news: [] }, load(AK, {}));
+  if (!Array.isArray(cfg.news)) cfg.news = [];
   cfg.quiet = Object.assign({ on: false, from: '22:00', to: '06:00' }, cfg.quiet || {});
   const seen = new Set(journal.map(j => j.key));
   const persistJ = () => { if (journal.length > MAXJ) journal = journal.slice(-MAXJ); save(JK, journal); };
@@ -25,6 +26,8 @@
   const mins = hhmm => { const p = String(hhmm || '0:0').split(':').map(Number); return (p[0] || 0) * 60 + (p[1] || 0); };
   const quietNow = (d = new Date()) => { const q = cfg.quiet; if (!q.on) return false; const n = d.getHours() * 60 + d.getMinutes(), a = mins(q.from), b = mins(q.to); if (a === b) return false; return a < b ? n >= a && n < b : n >= a || n < b; };
   window.ITC_EA_QUIET = () => quietNow();
+  // News pause (NFP, FOMC, CPI ...): typed in by the person. Past events are dropped; the rest go to the bot and to the 24/7 server.
+  window.ITC_EA_NEWS = () => cfg.news.filter(e => e && e.at && e.at + (Number(e.after) || 15) * 60000 > Date.now()).slice(0, 20).map(e => ({ name: String(e.name || 'News').slice(0, 30), at: e.at, before: Number(e.before) || 15, after: Number(e.after) || 15 }));
   window.ITC_EA_QUIETCFG = () => cfg.quiet.on ? { from: mins(cfg.quiet.from), to: mins(cfg.quiet.to), tz: -new Date().getTimezoneOffset() } : null;
   window.ITC_EA_ALERTCHAT = () => String(cfg.tg || '').trim();
 
@@ -245,7 +248,8 @@
     const perm = 'Notification' in window ? Notification.permission : 'unsupported', q = cfg.quiet;
     body.innerHTML = '<div class="eaTog"><div><b>Phone / browser alerts</b><div class="eaNote" style="margin:2px 0">Trade opened, take profit, stop loss, loss closed. ' + (perm === 'denied' ? 'Notifications are blocked in your browser settings.' : perm === 'unsupported' ? 'This browser does not support notifications. In-app messages still show.' : 'Works while the app is open or in the background.') + '</div></div><input type="checkbox" id="alOn"' + (cfg.notify && perm === 'granted' ? ' checked' : '') + '></div>'
       + '<div class="eaTog" style="display:block"><b>Telegram alerts for the 24/7 server</b><div class="eaNote" style="margin:2px 0">The server runs while your phone is off, so it can message you on Telegram. Open Telegram, start the ITC bot, then send your numeric chat ID here (get it from @userinfobot). Leave empty to turn off.</div><div class="eaRow"><label style="flex:1 1 100%">Telegram chat ID<input id="alTg" inputmode="numeric" placeholder="e.g. 123456789" value="' + esc(cfg.tg) + '" maxlength="24"></label></div><div class="eaNote">Applies the next time you press Run 24/7.</div></div>'
-      + '<div class="eaTog" style="display:block"><div style="display:flex;justify-content:space-between;align-items:center"><b>Quiet hours</b><input type="checkbox" id="qhOn"' + (q.on ? ' checked' : '') + '></div><div class="eaNote" style="margin:2px 0">No new trades in this window (your local time). Open trades are still managed, so their take profit and stop loss keep working.</div><div class="eaRow"><label>From<input type="time" id="qhFrom" value="' + esc(q.from) + '"></label><label>To<input type="time" id="qhTo" value="' + esc(q.to) + '"></label></div><div class="eaNote" id="qhState"></div></div>';
+      + '<div class="eaTog" style="display:block"><div style="display:flex;justify-content:space-between;align-items:center"><b>Quiet hours</b><input type="checkbox" id="qhOn"' + (q.on ? ' checked' : '') + '></div><div class="eaNote" style="margin:2px 0">No new trades in this window (your local time). Open trades are still managed, so their take profit and stop loss keep working.</div><div class="eaRow"><label>From<input type="time" id="qhFrom" value="' + esc(q.from) + '"></label><label>To<input type="time" id="qhTo" value="' + esc(q.to) + '"></label></div><div class="eaNote" id="qhState"></div></div>'
+      + '<div class="eaTog" style="display:block"><b>News pause (NFP, FOMC, CPI ...)</b><div class="eaNote" style="margin:2px 0">Big news makes price jump and signals unreliable. Add an event and the bot opens no new trades from before it until after it (your local time). Open trades are still managed. Check the exact date and time of each release yourself, they change.</div><div class="eaRow"><label style="flex:1 1 100%">Event<select id="nwName"><option>NFP</option><option>FOMC</option><option>CPI</option><option>Other</option></select></label></div><div class="eaRow"><label>Date<input type="date" id="nwDate"></label><label>Time<input type="time" id="nwTime" value="15:30"></label></div><div class="eaRow"><label>Pause before (min)<input type="number" id="nwBefore" value="15" min="0" max="240" inputmode="numeric"></label><label>Pause after (min)<input type="number" id="nwAfter" value="30" min="0" max="240" inputmode="numeric"></label></div><div class="eaRow"><button class="eaBtn" id="nwAdd" type="button">Add event</button></div><div id="nwList"></div><div class="eaNote" id="nwState"></div></div>';
     const state = () => { const el = $('#qhState', body); if (el) el.textContent = q.on ? (quietNow() ? 'Quiet hours are active now: no new trades.' : 'Not in quiet hours right now: the bot can trade.') : 'Quiet hours are off.'; };
     state();
     $('#alOn', body).addEventListener('change', async e => {
@@ -258,9 +262,28 @@
     $('#qhOn', body).addEventListener('change', e => { q.on = e.target.checked; persistC(); state(); });
     $('#qhFrom', body).addEventListener('change', e => { q.from = e.target.value || '22:00'; persistC(); state(); });
     $('#qhTo', body).addEventListener('change', e => { q.to = e.target.value || '06:00'; persistC(); state(); });
+    const nwDraw = () => {
+      cfg.news = cfg.news.filter(e => e && e.at && e.at + (Number(e.after) || 15) * 60000 > Date.now()).sort((a, b) => a.at - b.at); persistC();
+      const L = $('#nwList', body); if (!L) return;
+      L.innerHTML = cfg.news.map((e, i) => '<div class="eaRow" style="align-items:center;justify-content:space-between;margin:4px 0"><span><b>' + esc(e.name) + '</b> · ' + new Date(e.at).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' · pause ' + (Number(e.before) || 15) + ' min before, ' + (Number(e.after) || 15) + ' after</span><button class="eaBtn alt" type="button" data-nw="' + i + '">Remove</button></div>').join('');
+      L.querySelectorAll('[data-nw]').forEach(b => b.addEventListener('click', () => { cfg.news.splice(Number(b.dataset.nw), 1); persistC(); nwDraw(); }));
+      const st = $('#nwState', body), now = Date.now(), act = cfg.news.find(e => now >= e.at - (Number(e.before) || 15) * 60000 && now <= e.at + (Number(e.after) || 15) * 60000);
+      if (st) st.textContent = act ? 'News pause is active now (' + act.name + '): no new trades.' : cfg.news.length ? 'Next pause: ' + cfg.news[0].name + '.' : 'No events added.';
+    };
+    $('#nwAdd', body).addEventListener('click', () => {
+      const name = $('#nwName', body).value, d = $('#nwDate', body).value, t = $('#nwTime', body).value || '15:30';
+      if (!d) { toast('Pick the date of the event first.'); return; }
+      const at = new Date(d + 'T' + t).getTime(); if (!Number.isFinite(at)) { toast('That date or time is not valid.'); return; }
+      if (at < Date.now() - 3600000) { toast('That event is already in the past.'); return; }
+      cfg.news.push({ name, at, before: Math.min(240, Math.max(0, Number($('#nwBefore', body).value) || 0)), after: Math.min(240, Math.max(0, Number($('#nwAfter', body).value) || 0)) }); persistC(); nwDraw(); toast(name + ' added. The bot will stay out around it.');
+    });
+    nwDraw();
   }
 
   // ---------------- wire the Tools button ----------------
   document.addEventListener('click', e => { if (e.target.closest('#eaToolsBtn')) open(); });
+  window.ITC_EA_RESULTS = function (pair) {   // the bot's own closed trades: wins and losses out of 100, for all pairs or one pair
+    const list = pair ? journal.filter(j => j.pair === pair) : journal, r = sum(list); return { n: r.n, w: r.w, l: r.l, win: r.win, loss: r.n ? 100 - r.win : 0, net: r.net, last20: sum(list.slice(-20)) };
+  };
   window.ITC_EA_TOOLS = { open, journal: () => journal.slice() };
 })();

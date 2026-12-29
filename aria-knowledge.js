@@ -1125,7 +1125,7 @@ window.ITC_ARIA_EXTRA = [
 "recovery stake",
 "increase stake after loss"
 ],
-"a": "**Martingale** raises your stake after a loss so one win can recover the losses. It can work in short streaks but grows stakes fast, and a long losing streak can wipe your balance. Use it with a **stop loss** you can afford. On Pro AI the multiplier is 2 for the first two recoveries, then the stake stays fixed from the third one, and the toggle turns it on or off.",
+"a": "**Martingale** raises your stake after a loss so one win can recover the losses. It can work in short streaks but grows stakes fast, and a long losing streak can wipe your balance. Use it with a **stop loss** you can afford. On Pro AI the stake doubles once on the first loss (for example 1 then 2) and stays there until a recovery win, and the toggle turns it on or off.",
 "next": [
 "martingale",
 "tpsl",

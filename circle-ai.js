@@ -329,7 +329,7 @@
   setContract('overunder');
 })();
 
-// ---- Drag the ITC AI round button anywhere on the screen. A tap still opens the panel; the spot is remembered. ----
+// ---- Drag the ITC AI round button anywhere on the screen. A tap still opens the panel. ----
 (function () {
   const btn = document.getElementById('circleAILauncher'); if (!btn) return;
   const KEY = 'itc_ai_launcher_pos';
@@ -339,9 +339,6 @@
     left = clamp(left, 4, window.innerWidth - btn.offsetWidth - 4); top = clamp(top, 4, window.innerHeight - btn.offsetHeight - 4);
     btn.style.setProperty('left', left + 'px', 'important'); btn.style.setProperty('top', top + 'px', 'important');
     btn.style.setProperty('right', 'auto', 'important'); btn.style.setProperty('bottom', 'auto', 'important');
-  }
-  function restore() {
-    try { const p = JSON.parse(localStorage.getItem(KEY) || 'null'); if (p && Number.isFinite(p.fx) && Number.isFinite(p.fy)) place(p.fx * (window.innerWidth - btn.offsetWidth), p.fy * (window.innerHeight - btn.offsetHeight)); } catch (_) {}
   }
   btn.addEventListener('pointerdown', e => {
     if (e.button > 0) return; const r = btn.getBoundingClientRect();
@@ -355,9 +352,11 @@
   });
   function end() {
     if (!dragging) return; dragging = false; btn.classList.remove('dragging');
-    if (moved) { const r = btn.getBoundingClientRect(); try { localStorage.setItem(KEY, JSON.stringify({ fx: r.left / Math.max(1, window.innerWidth - btn.offsetWidth), fy: r.top / Math.max(1, window.innerHeight - btn.offsetHeight) })); } catch (_) {} }
+    if (moved) btn.dataset.moved = '1';
   }
   btn.addEventListener('pointerup', end); btn.addEventListener('pointercancel', end);
   btn.addEventListener('click', e => { if (moved) { e.stopImmediatePropagation(); e.preventDefault(); moved = false; } }, true);   // a drag must not also open the panel
-  window.addEventListener('resize', restore); restore();
+  // No saved spot: every time the app opens it starts in its own place above Aria. A drag lasts until you leave.
+  try { localStorage.removeItem(KEY); } catch (_) {}
+  window.addEventListener('resize', () => { if (btn.style.left) { const r = btn.getBoundingClientRect(); place(r.left, r.top); } });
 })();

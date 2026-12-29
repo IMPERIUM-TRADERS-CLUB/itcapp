@@ -252,6 +252,7 @@
     + '<div id="ariaMsgs" aria-live="polite"></div><div id="ariaChips"></div><div id="ariaLight" role="dialog" aria-label="Photo"><img alt="' + NAME + '"><small>Tap anywhere to close</small></div>'
     + '<form id="ariaForm" autocomplete="off"><input id="ariaInput" type="text" maxlength="200" placeholder="Ask about the website\u2026 bots, markets, deposits" aria-label="Your question"><button id="ariaSend" type="submit">Send</button></form>';
   document.body.appendChild(launcher); document.body.appendChild(panel);
+  document.body.appendChild(document.getElementById('ariaLight'));   // the photo opens over the whole screen
   const $ = id => document.getElementById(id), msgs = $('ariaMsgs'), chips = $('ariaChips'), input = $('ariaInput'), send = $('ariaSend');
 
   // ---------- rotating profile ----------
