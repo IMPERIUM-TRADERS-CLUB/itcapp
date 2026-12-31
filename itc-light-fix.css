@@ -530,3 +530,75 @@ html[data-theme="light"] body .pro-ask > div{background:#fff;color:#111418;borde
 .pro-ask p{margin:0 0 14px;font-size:13.5px;line-height:1.5}
 html body .pro-ask.pro-ask button.pro-ask-go,html body .pro-ask.pro-ask button.pro-ask-stop{display:block;width:100%;min-height:44px;margin-top:8px;border-radius:10px;border:0;font:800 14px system-ui;cursor:pointer;background:#2962ff!important;color:#fff!important;-webkit-text-fill-color:#fff!important}
 html body .pro-ask.pro-ask button.pro-ask-stop{background:#d32f3a!important}
+
+/* v284: dashboard without boxes around the bot names, the 3 dots and the four import tiles */
+html body #page-dashboard .dash-cell,html body #page-dashboard .dash-kebab,html body #page-dashboard [data-go],html body #page-dashboard [data-go] *:not(svg):not(svg *){border:0!important;box-shadow:none!important;outline:0!important}
+html[data-theme="light"] body #page-dashboard .dash-kebab,html[data-theme="light"] body #page-dashboard .dash-name,html[data-theme="light"] body #page-dashboard [data-go]{background:transparent!important}
+
+/* v284: no square around the currency picker */
+html body .header-currency-control,html body .header-currency-control:focus,html body .header-currency-control:focus-within,html body #headerCurrency,html body #headerCurrency:focus,html body #headerCurrency:focus-visible{outline:0!important;box-shadow:none!important;-webkit-tap-highlight-color:transparent}
+html body #headerCurrency,html body #headerCurrency:focus{border:0!important}
+
+/* v284: the Fast switch is gold in the white theme, like the dark one */
+html[data-theme="light"] body .dock-speed.is-fast .dock-switch.dock-switch,html[data-theme="light"] body #dbotRunSpeed.is-fast .dock-switch.dock-switch,html[data-theme="light"] body #page-botbuilder #dbotRunSpeed.is-fast .dock-switch.dock-switch{background:linear-gradient(135deg,#ffe27a,#f5b800)!important}
+html[data-theme="light"] body .dock-speed.is-fast .dock-switch.dock-switch i{background:#fff!important}
+
+/* v284: the run panel arrows are plain, with no box, and sit on the right on a computer */
+html body #runBoardHandle#runBoardHandle,html body #page-botbuilder #dbotRunOpen#dbotRunOpen#dbotRunOpen,html body #page-botbuilder #dbotRunClose#dbotRunClose#dbotRunClose{border:0!important;box-shadow:none!important;outline:0!important}
+@media(min-width:761px){
+  html body #runBoardHandle#runBoardHandle:not(.hidden){position:fixed!important;left:auto!important;right:6px!important;top:222px!important;bottom:auto!important;width:34px!important;height:52px!important;min-height:0!important;padding:0!important;display:flex!important;align-items:center;justify-content:center;background:transparent!important;font-size:0!important;transform:none!important;z-index:40}
+  html body #runBoardHandle#runBoardHandle > *{display:none!important}
+  html body #runBoardHandle#runBoardHandle::before{content:""!important;display:block!important;width:12px!important;height:12px!important;margin-left:5px;border:0 solid currentColor!important;border-width:0 3px 3px 0!important;background:none!important;transform:rotate(135deg)!important;color:#30363b}
+  html[data-theme="dark"] body #runBoardHandle#runBoardHandle::before{color:#e8ecef}
+}
+
+/* v284: the digit you picked is ringed on the Digit Circles and in the floating window */
+#page-signals #liveDigitPanel[data-pick="0"] > .live-digit:nth-child(1) .digit-circle,.itc-dwin .dw-circles[data-pick="0"] > li:nth-child(1) b{outline:3px dashed #2962ff!important;outline-offset:3px}
+#page-signals #liveDigitPanel[data-pick="1"] > .live-digit:nth-child(2) .digit-circle,.itc-dwin .dw-circles[data-pick="1"] > li:nth-child(2) b{outline:3px dashed #2962ff!important;outline-offset:3px}
+#page-signals #liveDigitPanel[data-pick="2"] > .live-digit:nth-child(3) .digit-circle,.itc-dwin .dw-circles[data-pick="2"] > li:nth-child(3) b{outline:3px dashed #2962ff!important;outline-offset:3px}
+#page-signals #liveDigitPanel[data-pick="3"] > .live-digit:nth-child(4) .digit-circle,.itc-dwin .dw-circles[data-pick="3"] > li:nth-child(4) b{outline:3px dashed #2962ff!important;outline-offset:3px}
+#page-signals #liveDigitPanel[data-pick="4"] > .live-digit:nth-child(5) .digit-circle,.itc-dwin .dw-circles[data-pick="4"] > li:nth-child(5) b{outline:3px dashed #2962ff!important;outline-offset:3px}
+#page-signals #liveDigitPanel[data-pick="5"] > .live-digit:nth-child(6) .digit-circle,.itc-dwin .dw-circles[data-pick="5"] > li:nth-child(6) b{outline:3px dashed #2962ff!important;outline-offset:3px}
+#page-signals #liveDigitPanel[data-pick="6"] > .live-digit:nth-child(7) .digit-circle,.itc-dwin .dw-circles[data-pick="6"] > li:nth-child(7) b{outline:3px dashed #2962ff!important;outline-offset:3px}
+#page-signals #liveDigitPanel[data-pick="7"] > .live-digit:nth-child(8) .digit-circle,.itc-dwin .dw-circles[data-pick="7"] > li:nth-child(8) b{outline:3px dashed #2962ff!important;outline-offset:3px}
+#page-signals #liveDigitPanel[data-pick="8"] > .live-digit:nth-child(9) .digit-circle,.itc-dwin .dw-circles[data-pick="8"] > li:nth-child(9) b{outline:3px dashed #2962ff!important;outline-offset:3px}
+#page-signals #liveDigitPanel[data-pick="9"] > .live-digit:nth-child(10) .digit-circle,.itc-dwin .dw-circles[data-pick="9"] > li:nth-child(10) b{outline:3px dashed #2962ff!important;outline-offset:3px}
+
+/* v284: delete list, undo / redo and the split chart's tools */
+#page-sniper #snPop{max-height:min(70vh,430px);overflow-y:auto}
+#page-sniper .sn-undo{display:flex;gap:6px}
+#page-sniper .sn-undo button{flex:1;text-align:center}
+#page-sniper .sn-drlist{display:flex;flex-direction:column;gap:4px;margin-top:6px;border-top:1px solid #8b93a244;padding-top:6px}
+#page-sniper .sn-drlist b{font-size:10.5px;opacity:.75}
+#page-sniper .sp-tools{display:flex;flex-wrap:wrap;gap:5px;padding:7px 12px;border-bottom:1px solid #8b93a233;align-items:center}
+html body #page-sniper .sp-tools button{min-width:32px;height:30px;min-height:0;padding:0 7px;border-radius:8px;border:1px solid #c3c9d0;background:#fff;color:#111418;font:700 12px system-ui;cursor:pointer}
+html body #page-sniper .sp-tools button.on{background:#2962ff;border-color:#2962ff;color:#fff}
+html body #page-sniper .sp-tools button.sp-dot,html body #page-sniper .sp-tools button.sp-dot.on{min-width:22px;width:22px;height:22px;padding:0;border-radius:50%;background:var(--pen);border:3px solid #fff;box-shadow:0 0 0 1px #9aa1a9}
+html body #page-sniper .sp-tools button.sp-dot.on{box-shadow:0 0 0 3px #111418}
+html[data-theme="light"] body #page-dashboard [data-go] span,html[data-theme="light"] body #page-dashboard [data-go] i,html[data-theme="light"] body #page-dashboard [data-go] div{background:transparent!important;background-image:none!important}
+
+/* v285: Login is gold and Sign Up is green, in both themes */
+html body #headerLoginButton#headerLoginButton{background:linear-gradient(135deg,#ffe27a,#f5b800 55%,#d99a00)!important;color:#231600!important;-webkit-text-fill-color:#231600!important;border:1px solid #c98f00!important;box-shadow:none!important}
+html body a.guest-signup-button.guest-signup-button{background:linear-gradient(135deg,#1fc46b,#0f8a4b)!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border:1px solid #0a6b39!important;box-shadow:none!important}
+
+/* v285: tap targets in the floating window */
+.itc-dwin .dw-circles li{cursor:pointer}
+#page-signals #liveDigitPanel > .live-digit{cursor:pointer}
+.itc-dwin.is-bot .dw-split p span{cursor:pointer;padding:2px 7px;border-radius:99px;border:1px solid #8b93a255}
+.itc-dwin.is-bot .dw-split p span.chosen{background:#2962ff;border-color:#2962ff;color:#fff;-webkit-text-fill-color:#fff}
+
+/* v285: chart window: clean toolbar, candle clock and full screen */
+#page-sniper .sn-wrap{position:relative}
+#page-sniper .sn-top{flex-wrap:wrap;gap:6px}
+#page-sniper .sn-top .sn-mkt{flex:1 1 150px;min-width:0}
+#page-sniper .sn-tools{display:flex;gap:4px;padding:3px;border-radius:12px;background:#8b93a214;margin-left:auto}
+#page-sniper .sn-left{position:absolute;right:12px;font:700 11px system-ui;font-variant-numeric:tabular-nums;color:#7b8494;pointer-events:none}
+body.sn-fulling{overflow:hidden}
+#page-sniper .sn-wrap.sn-full{position:fixed!important;inset:0!important;z-index:9500!important;border-radius:0!important;margin:0!important;display:flex;flex-direction:column;background:#131722;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html[data-theme="light"] #page-sniper .sn-wrap.sn-full{background:#fff}
+#page-sniper .sn-wrap.sn-full #snCanvas{flex:1 1 auto!important;height:100%!important;min-height:0!important}
+body.sn-fulling .circle-ai-launcher,body.sn-fulling #ariaLauncher{display:none!important}
+html body a.guest-signup-button.guest-signup-button:not(#_a):not(#_b){background:linear-gradient(135deg,#1fc46b,#0f8a4b)!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border:1px solid #0a6b39!important}
+#page-sniper .sn-bar button{white-space:nowrap}
+@media(max-width:600px){#page-sniper .sn-bar{gap:5px!important;padding-left:8px!important;padding-right:8px!important}html body #page-sniper .sn-bar button{font-size:10.5px!important;padding:0 8px!important;min-width:32px!important}}
+@media(max-width:600px){#page-sniper .sn-bar{flex-wrap:wrap!important}html body #page-sniper .sn-bar button{flex:0 0 auto!important;width:auto!important;overflow:visible!important}}

@@ -517,14 +517,20 @@ html[data-theme="dark"] #page-sniper .sn-logbox .k-OPEN{color:#38bdf8}html[data-
   const segDist = (px, py, ax, ay, bx, by) => { const dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy; let u = L ? ((px - ax) * dx + (py - ay) * dy) / L : 0; u = Math.max(0, Math.min(1, u)); return Math.hypot(px - (ax + u * dx), py - (ay + u * dy)); };
   let drPair = '', drList = [];
   const getDr = () => { if (drPair !== cur.pair) { drPair = cur.pair; try { drList = JSON.parse(localStorage.getItem(LS + '.dr.' + cur.pair) || '[]'); } catch (_) { drList = []; } if (!Array.isArray(drList)) drList = []; selId = null; } return drList; };
-  const saveDr = () => { try { localStorage.setItem(LS + '.dr.' + cur.pair, JSON.stringify(drList.slice(-60))); } catch (_) {} };
+  const saveDr = () => { if (window.ITC_DRAW) window.ITC_DRAW.save(cur.pair, drList); };
+  const undoDr = back => { if (!window.ITC_DRAW) return; const l = window.ITC_DRAW.step(cur.pair, back); if (l) { drPair = cur.pair; drList = l; selId = null; draw(); } };
+  window.addEventListener('itc:drawings', e => { if (e.detail === cur.pair) { drPair = ''; getDr(); draw(); } });
   const addDrawing = d => { getDr(); d.id = Date.now() + Math.random(); drList.push(d); selId = d.id; saveDr(); };
   const FIBS = [[0, '#787b86'], [0.236, '#f23645'], [0.382, '#ff9800'], [0.5, '#4caf50'], [0.618, '#089981'], [0.786, '#00bcd4'], [1, '#787b86']];
+  function rub(l) { getDr(); drList = window.ITC_DRAW ? window.ITC_DRAW.erase(drList, l, q => ({ x: FX(q.t), y: FY(q.p) }), 13, hitDrawing) : drList; draw(); }
   function hitDrawing(l) {
     const D = getDr(); if (l.x > frame.cw || l.y < frame.padT || l.y > frame.H - frame.padB) return null;   // only taps on the plot area can pick a drawing
     for (let i = D.length - 1; i >= 0; i--) {
       const d = D[i];
       if (d.k === 'h') { if (Math.abs(FY(d.p) - l.y) < 10) return d.id; continue; }
+      if (d.k === 'v') { if (Math.abs(FX(d.t) - l.x) < 10) return d.id; continue; }
+      if (d.k === 'text') { const x = FX(d.a.t), y = FY(d.a.p); if (l.x >= x - 8 && l.x <= x + 8 + d.s.length * 8 && Math.abs(l.y - y) < 14) return d.id; continue; }
+      if (d.k === 'ray' || d.k === 'arrow') { const x = FX(d.a.t), y = FY(d.a.p), x2 = FX(d.b.t), y2 = FY(d.b.p), k = d.k === 'ray' ? 200 : 1; if (segDist(l.x, l.y, x, y, x + (x2 - x) * k, y + (y2 - y) * k) < 10) return d.id; continue; }
       if (d.k === 'pen') { if (d.pts.some(q => Math.hypot(FX(q.t) - l.x, FY(q.p) - l.y) < 14)) return d.id; continue; }
       const ax = FX(d.a.t), ay = FY(d.a.p), bx = FX(d.b.t), by = FY(d.b.p);
       if (d.k === 'tl') { if (segDist(l.x, l.y, ax, ay, bx, by) < 10) return d.id; }
@@ -668,7 +674,18 @@ html[data-theme="dark"] #page-sniper .sn-logbox .k-OPEN{color:#38bdf8}html[data-
       const one = (d, sel, ghost) => {
         if (d.k === 'pen') { ctx.save(); ctx.strokeStyle = ctx.fillStyle = d.c || '#2962ff'; ctx.lineWidth = sel ? 3.4 : 2.4; ctx.lineCap = ctx.lineJoin = 'round'; ctx.beginPath(); d.pts.forEach((q, i) => { const x = FX(q.t), y = Y(q.p); if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); }); if (d.pts.length === 1) ctx.lineTo(FX(d.pts[0].t) + .1, Y(d.pts[0].p)); ctx.stroke(); ctx.restore(); return; }
         ctx.save(); if (ghost) ctx.globalAlpha = .6; ctx.lineWidth = sel ? 2.4 : 1.7; ctx.strokeStyle = '#2962ff'; ctx.fillStyle = '#2962ff';
-        if (d.k === 'h') { const y = Math.round(Y(d.p)) + .5; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(cw, y); ctx.stroke(); tags.push({ y, p: d.p }); }
+        if (d.k === 'v') { const x = Math.round(FX(d.t)) + .5; ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, H - padB); ctx.stroke(); }
+        else if (d.k === 'text') { const x = FX(d.a.t), y = Y(d.a.p); ctx.font = '700 12px system-ui'; ctx.textAlign = 'left'; const wd = ctx.measureText(d.s).width; ctx.globalAlpha = .12; ctx.fillRect(x - 5, y - 11, wd + 10, 22); ctx.globalAlpha = 1; ctx.fillText(d.s, x, y + 1); if (sel) ctx.strokeRect(x - 5, y - 11, wd + 10, 22); }
+        else if (d.k === 'ray' || d.k === 'arrow' || d.k === 'measure') {
+          const ax = FX(d.a.t), ay = Y(d.a.p), bx = FX(d.b.t), by = Y(d.b.p), ang = Math.atan2(by - ay, bx - ax);
+          if (d.k === 'measure') {
+            const up = d.b.p >= d.a.p, col = up ? '#089981' : '#f23645', diff = d.b.p - d.a.p, label = (diff >= 0 ? '+' : '') + diff.toFixed(dec) + '  (' + (diff >= 0 ? '+' : '') + (diff / d.a.p * 100).toFixed(2) + '%)  ' + Math.round(Math.abs(d.b.t - d.a.t) / cur.tf) + ' bars';
+            ctx.fillStyle = col; ctx.globalAlpha = .13; ctx.fillRect(Math.min(ax, bx), Math.min(ay, by), Math.abs(bx - ax), Math.abs(by - ay)); ctx.globalAlpha = 1; ctx.font = '800 11px system-ui'; ctx.textAlign = 'center'; const wd = ctx.measureText(label).width, lx = (ax + bx) / 2, ly = up ? Math.min(ay, by) - 13 : Math.max(ay, by) + 13; ctx.fillRect(lx - wd / 2 - 7, ly - 10, wd + 14, 20); ctx.fillStyle = '#fff'; ctx.fillText(label, lx, ly + 1); ctx.strokeStyle = col;
+          }
+          const far = d.k === 'ray' ? 4000 : 0; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx + Math.cos(ang) * far, by + Math.sin(ang) * far); ctx.stroke();
+          if (d.k !== 'ray') { ctx.beginPath(); ctx.moveTo(bx - 10 * Math.cos(ang - .45), by - 10 * Math.sin(ang - .45)); ctx.lineTo(bx, by); ctx.lineTo(bx - 10 * Math.cos(ang + .45), by - 10 * Math.sin(ang + .45)); ctx.stroke(); }
+        }
+        else if (d.k === 'h') { const y = Math.round(Y(d.p)) + .5; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(cw, y); ctx.stroke(); tags.push({ y, p: d.p }); }
         else {
           const ax = FX(d.a.t), ay = Y(d.a.p), bx = FX(d.b.t), by = Y(d.b.p);
           if (d.k === 'tl') { ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke(); }
@@ -765,6 +782,13 @@ html[data-theme="dark"] #page-sniper .sn-logbox .k-OPEN{color:#38bdf8}html[data-
   const isLive = () => bot.mode === 'live';
   const liveSym = pair => PAIRS[pair || cur.pair].mt5;
   const specNow = (pair=cur.pair) => { const d=PAIRS[pair], l=LOTS[pair], v=isLive() && (live.specs[pair] || (pair===cur.pair?live.spec:null)); const jpyPx = d.jpy ? Math.max(1, mtfPx[pair] || ((pair === cur.pair ? candles : ((typeof scanData !== 'undefined' && scanData[pair] && scanData[pair].candles) || [])).slice(-1)[0] || {}).c || 150) : 1; return { size:((v&&v.contractSize)||d.size) / jpyPx, min:(v&&v.minVolume)||l.min, step:(v&&v.volumeStep)||l.step, max:(v&&v.maxVolume)||100 }; };
+  // The practice account is remembered on this browser: it carries on from where you left it.
+  const PAPER = LS + '.paper';
+  try { const p = JSON.parse(localStorage.getItem(PAPER) || 'null'); if (p && Number.isFinite(p.bal) && p.bal >= 0) { bot.bal = p.bal; bot.pnl = Number(p.pnl) || 0; bot.w = Number(p.w) || 0; bot.l = Number(p.l) || 0; if (Array.isArray(p.pos) && p.pos.every(x => x && x.pair && Number.isFinite(x.entry))) { bot.pos = p.pos; bot.id = Number(p.id) || bot.id; } } } catch (_) {}
+  const savePaper = () => { try { if (bot.mode !== 'live') localStorage.setItem(PAPER, JSON.stringify({ bal: bot.bal, pnl: bot.pnl, w: bot.w, l: bot.l, id: bot.id, pos: bot.pos })); } catch (_) {} };
+  const showPaper = () => { const i = document.getElementById('bBal'); if (i && document.activeElement !== i) { const v = String(Math.round(bot.bal * 100) / 100); if (i.value !== v) i.value = v; } };
+  setInterval(() => { savePaper(); showPaper(); }, 1000);
+  window.addEventListener('pagehide', savePaper); document.addEventListener('visibilitychange', () => { if (document.hidden) savePaper(); });
   const balance = () => (isLive() ? (live.acct ? Number(live.acct.balance) : 0) : bot.bal);
   const equityNow = () => (isLive() ? (live.acct ? Number(live.acct.equity) : 0) : bot.bal + bot.pos.reduce((a, p) => a + p.pnl, 0));
   const positions = () => (isLive() ? live.pos : bot.pos);
@@ -1266,7 +1290,7 @@ html[data-theme="dark"] #page-sniper .sn-logbox .k-OPEN{color:#38bdf8}html[data-
   $('#bAdapt').addEventListener('change',()=>{bot.adapt=$('#bAdapt').checked;saveAdapt();paintBot();});
   $('#bMix').addEventListener('change',()=>{bot.mix=$('#bMix').checked;saveAdapt();paintBot();});
   $('#bScan').addEventListener('change',()=>{if(cloud.on){$('#bScan').checked=bot.scan;return;}bot.scan=$('#bScan').checked;saveBot();if(bot.run){if(isLive())Object.keys(PAIRS).forEach(loadSpec);startMtf();scQueueAll(true);}paintBot();});
-  $('#bBal').addEventListener('change',()=>{const v=Number($('#bBal').value);if(v>=10&&!bot.pos.length)bot.bal=v;paintBot();});
+  $('#bBal').addEventListener('change',()=>{const v=Number($('#bBal').value);if(v>=10&&!bot.pos.length){bot.bal=v;bot.pnl=0;bot.w=0;bot.l=0;savePaper();}paintBot();});
   $('#bRun').addEventListener('click',()=>{
     if(cloud.on){bot.warn='The EA is already running on the ITC server. It keeps trading until you press Stop.';paintBot();return;}
     if(isLive()){   // Live: the server runs the EA, so it does not depend on this app, the chart market or the chart timeframe
@@ -1274,7 +1298,7 @@ html[data-theme="dark"] #page-sniper .sn-logbox .k-OPEN{color:#38bdf8}html[data-
       if(!live.ok||!live.acct){bot.warn='Live MT5 is not connected. Connect your Deriv MT5 account first (Connect MT5 below), or switch to Practice.';paintBot();return;}
       loadSpec(bot.market);cloudStart(true);return;
     }
-    const v=Number($('#bBal').value);if(!bot.pos.length&&v>=10)bot.bal=v;
+    showPaper();
     if(!resumingNow){bot.since=Math.floor(Date.now()/1000);bot.instDone={};saveBot();}bot.run=true;bot.resumed=resumingNow;persistRun(true);bot.warn='';bot.note='';bot.fails=0;bot.inflight=0;bot.last=0;reversing=false;scanRot=0;pendingSignals.length=0;bot.lastSignals={};scReset();
     logEv('START','Practice scalper · '+(bot.scan?'all markets':PAIRS[bot.market].short)+' · ' + tfLab() + ' · equity '+money(equityNow()).replace('+',''));
     startMtf();scQueueAll(true);paintBot();
@@ -1495,11 +1519,11 @@ html[data-theme="dark"] #page-sniper .sn-logbox .k-OPEN{color:#38bdf8}html[data-
   const pop = $('#snPop'), hint = $('#snHint'); let popKind = '';
   const setHint = t => { hint.textContent = t || ''; hint.style.display = t ? 'block' : 'none'; };
   const closePop = () => { pop.hidden = true; popKind = ''; };
-  const setTool = t => { tool = t; pend = null; dg = null; cv.style.touchAction = t === 'cursor' ? 'pan-y' : 'none'; $('#snBtnDraw').classList.toggle('on', t !== 'cursor'); setHint(t === 'cursor' ? '' : t === 'h' ? 'Tap the chart to place the line' : t === 'pen' ? 'Draw with your finger. Pick Cursor to stop.' : 'Tap the first point, then the second (or drag)'); draw(); };
-  const TOOLS = [['cursor', '↖  Cursor / select'], ['pen', '✏️  Pencil'], ['tl', '╱  Trend line'], ['h', '━  Horizontal line'], ['rect', '▭  Rectangle'], ['fib', '≣  Fib retracement']];
+  const setTool = t => { tool = t; pend = null; dg = null; cv.style.touchAction = t === 'cursor' ? 'pan-y' : 'none'; $('#snBtnDraw').classList.toggle('on', t !== 'cursor'); setHint(t === 'cursor' ? '' : t === 'h' || t === 'v' ? 'Tap the chart to place the line' : t === 'text' ? 'Tap where the note goes' : t === 'pen' ? 'Draw with your finger. Pick Cursor to stop.' : 'Tap the first point, then the second (or drag)'); draw(); };
+  const TOOLS = [['cursor', '↖  Cursor / select'], ['pen', '✏️  Pencil'], ['erase', '⌫  Eraser'], ['ray', '↗  Ray'], ['arrow', '➚  Arrow'], ['v', '┃  Vertical line'], ['measure', '📏  Measure'], ['text', 'T  Text note'], ['tl', '╱  Trend line'], ['h', '━  Horizontal line'], ['rect', '▭  Rectangle'], ['fib', '≣  Fib retracement']];
   function fillPop() {
     let h = '';
-    if (popKind === 'draw') h = TOOLS.map(t => '<button type="button" data-tool="' + t[0] + '" class="' + (tool === t[0] ? 'on' : '') + '">' + t[1] + '</button>').join('') + '<div class="sn-pens" role="group" aria-label="Pencil colour">' + PENS.map(c => '<button type="button" data-pen="' + c[0] + '" aria-label="' + c[1] + ' pencil" title="' + c[1] + '" style="--pen:' + c[0] + '"' + (penColor === c[0] ? ' class="on"' : '') + '></button>').join('') + '</div><button type="button" data-act="del">🗑  ' + (selId ? 'Delete selected' : 'Delete drawings') + '</button>';
+    if (popKind === 'draw') h = TOOLS.map(t => '<button type="button" data-tool="' + t[0] + '" class="' + (tool === t[0] ? 'on' : '') + '">' + t[1] + '</button>').join('') + '<div class="sn-pens" role="group" aria-label="Pencil colour">' + PENS.map(c => '<button type="button" data-pen="' + c[0] + '" aria-label="' + c[1] + ' pencil" title="' + c[1] + '" style="--pen:' + c[0] + '"' + (penColor === c[0] ? ' class="on"' : '') + '></button>').join('') + '</div><div class="sn-undo"><button type="button" data-act="undo">↶ Undo</button><button type="button" data-act="redo">↷ Redo</button></div>' + (window.ITC_DRAW ? window.ITC_DRAW.list(getDr()) : '');
     else if (popKind === 'style') h = STYLES.map(t => '<button type="button" data-style="' + t[0] + '" class="' + (cstyle === t[0] ? 'on' : '') + '">' + t[1] + '</button>').join('');
     else if (popKind === 'fx') h = '<label><input type="checkbox" data-ov="swing"' + (ind.on ? ' checked' : '') + '> Swing signals · BUY / SELL</label><label><input type="checkbox" data-ov="ema20"' + (ov.ema20 ? ' checked' : '') + '> EMA 20 (green)</label><label><input type="checkbox" data-ov="ema50"' + (ov.ema50 ? ' checked' : '') + '> EMA 50 (blue)</label>' + '<div class="snSwk" style="padding:6px 4px 2px;font-size:12px;opacity:.9">Swing speed (faster = earlier, more false signals)</div>' + [['Fast', 1], ['Normal', 1.5], ['Slow', 2]].map(a => '<button type="button" data-swk="' + a[1] + '" class="' + (SWK === a[1] ? 'on' : '') + '">' + a[0] + '</button>').join('');
     pop.innerHTML = h;
@@ -1514,7 +1538,12 @@ html[data-theme="dark"] #page-sniper .sn-logbox .k-OPEN{color:#38bdf8}html[data-
     if (sk) { SWK = parseFloat(sk.dataset.swk) || 1.5; try { localStorage.setItem(LS + '.swk', String(SWK)); } catch (_) {} swKey = ''; fillPop(); paintInfo(); draw(); }
     else if (t) { setTool(t.dataset.tool); closePop(); }
     else if (st) { cstyle = st.dataset.style; try { localStorage.setItem(LS + '.style', cstyle); } catch (_) {} closePop(); draw(); }
-    else if (ac) { getDr(); if (selId) { drList = drList.filter(d => d.id !== selId); drPair = cur.pair; selId = null; saveDr(); } else if (drList.length && confirm('Remove all drawings on this market?')) { drList = []; saveDr(); } closePop(); draw(); }
+    else if (ac) {
+      const act = ac.dataset.act; getDr();
+      if (act === 'undo' || act === 'redo') undoDr(act === 'undo');
+      else if (act === 'del' && ac.dataset.id) { drList = drList.filter(d => String(d.id) !== ac.dataset.id); selId = null; saveDr(); closePop(); draw(); }
+      else if (act === 'delall' && drList.length && confirm('Delete every drawing on this market?')) { drList = []; saveDr(); closePop(); draw(); }
+    }
   });
   pop.addEventListener('change', e => {
     const k = e.target && e.target.dataset && e.target.dataset.ov; if (!k) return;
@@ -1529,14 +1558,15 @@ html[data-theme="dark"] #page-sniper .sn-logbox .k-OPEN{color:#38bdf8}html[data-
     const local = e => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
     cv.addEventListener('pointerdown', e => {
       cv.setPointerCapture(e.pointerId); ptr.set(e.pointerId, { x: e.clientX, y: e.clientY }); moved = false;
-      if (ptr.size === 1 && tool !== 'cursor') { const l = local(e); if (l.x < frame.cw && l.y > frame.padT && l.y < frame.H - frame.padB && candles.length) { dg = { p0: pointAt(l), l0: l, moved: false }; if (tool === 'pen') dg.pen = [dg.p0]; return; } }
+      if (ptr.size === 1 && tool !== 'cursor') { const l = local(e); if (l.x < frame.cw && l.y > frame.padT && l.y < frame.H - frame.padB && candles.length) { dg = { p0: pointAt(l), l0: l, moved: false }; if (tool === 'pen') dg.pen = [dg.p0]; if (tool === 'erase') { dg.erase = true; rub(l); } return; } }
       if (ptr.size === 1) pan = { x: e.clientX, off }; else if (ptr.size === 2) { const [a, b] = [...ptr.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, zoom }; pan = null; hover = null; dg = null; }
     });
     cv.addEventListener('pointermove', e => {
       if (!ptr.has(e.pointerId)) { if (e.pointerType === 'mouse') { hover = local(e); draw(); } return; }
       ptr.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (dg && dg.erase && ptr.size === 1) { const l = local(e); rub(l); return; }
       if (dg && dg.pen && ptr.size === 1) { const l = local(e); if (Math.hypot(l.x - dg.l0.x, l.y - dg.l0.y) > 2) { dg.pen.push(pointAt(l)); dg.l0 = l; draw(); } return; }
-      if (dg && ptr.size === 1) { const l = local(e); if (Math.hypot(l.x - dg.l0.x, l.y - dg.l0.y) > 6) dg.moved = true; hover = l; if (dg.moved && !pend && tool !== 'h') pend = dg.p0; draw(); return; }
+      if (dg && ptr.size === 1) { const l = local(e); if (Math.hypot(l.x - dg.l0.x, l.y - dg.l0.y) > 6) dg.moved = true; hover = l; if (dg.moved && !pend && !['h', 'v', 'text'].includes(tool)) pend = dg.p0; draw(); return; }
       if (ptr.size >= 2 && pinch) { const [a, b] = [...ptr.values()]; zoom = Math.max(15, Math.min(300, pinch.zoom * pinch.d / (Math.hypot(a.x - b.x, a.y - b.y) || 1))); moved = true; draw(); return; }
       if (pan) { const dx = e.clientX - pan.x; if (Math.abs(dx) > 4) moved = true; if (moved) { hover = null; off = Math.max(0, Math.min(Math.max(0, candles.length - 10), Math.round(pan.off + dx / geo().bw))); } else hover = local(e); draw(); }
     });
@@ -1544,8 +1574,11 @@ html[data-theme="dark"] #page-sniper .sn-logbox .k-OPEN{color:#38bdf8}html[data-
       const wasOne = ptr.size === 1; ptr.delete(e.pointerId);
       if (dg) {
         const g = dg; dg = null; const l = local(e), p1 = pointAt(l);
+        if (g.erase) { saveDr(); draw(); return; }   // one undo step per rub
         if (g.pen) { addDrawing({ k: 'pen', c: penColor, pts: g.pen }); selId = null; draw(); return; }   // the pencil stays in your hand
         if (tool === 'h') { addDrawing({ k: 'h', p: p1.p }); setTool('cursor'); }
+        else if (tool === 'v') { addDrawing({ k: 'v', t: p1.t }); setTool('cursor'); }
+        else if (tool === 'text') { const note = (window.prompt('Write your note') || '').trim().slice(0, 60); if (note) addDrawing({ k: 'text', s: note, a: p1 }); setTool('cursor'); }
         else if (g.moved) { addDrawing({ k: tool, a: g.p0, b: p1 }); setTool('cursor'); }
         else if (!pend) { pend = g.p0; setHint('Now tap the second point'); }
         else { addDrawing({ k: tool, a: pend, b: g.p0 }); setTool('cursor'); }
@@ -1558,10 +1591,26 @@ html[data-theme="dark"] #page-sniper .sn-logbox .k-OPEN{color:#38bdf8}html[data-
     cv.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') { hover = null; draw(); } });
   }
   if (window.ResizeObserver) new ResizeObserver(() => draw()).observe(cv);
+  // full screen, save a picture, and the time left on the current candle
+  {
+    const wrap = cv.closest('.sn-wrap'), side = $('#snSide');
+    const btn = (id, label, title, fn) => { const b = document.createElement('button'); b.type = 'button'; b.id = id; b.textContent = label; b.title = title; b.setAttribute('aria-label', title); b.addEventListener('click', fn); side.appendChild(b); return b; };
+    const full = on => { wrap.classList.toggle('sn-full', on); document.body.classList.toggle('sn-fulling', on); const b = $('#snBtnFull'); if (b) { b.textContent = on ? '✕' : '⛶'; b.classList.toggle('on', on); } draw(); };
+    btn('snBtnShot', '📷', 'Save a picture of the chart', () => { const out = document.createElement('canvas'); out.width = cv.width; out.height = cv.height; const g = out.getContext('2d'); g.fillStyle = chartDark() ? '#131722' : '#ffffff'; g.fillRect(0, 0, out.width, out.height); g.drawImage(cv, 0, 0); const a = document.createElement('a'); a.download = 'ITC-' + cur.pair + '-' + Date.now() + '.png'; a.href = out.toDataURL('image/png'); a.click(); });
+    btn('snBtnFull', '⛶', 'Full screen', () => full(!wrap.classList.contains('sn-full')));
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && wrap.classList.contains('sn-full')) full(false); });
+    const left = document.createElement('span'); left.className = 'sn-left'; left.setAttribute('aria-label', 'Time left on this candle'); wrap.appendChild(left);
+    setInterval(() => {
+      const last = candles[candles.length - 1], tfs = $('#snTfs'); if (!last) { left.hidden = true; return; }
+      const s2 = Math.max(0, Math.round(last.t + cur.tf - Date.now() / 1000)); left.hidden = s2 > cur.tf;
+      const hh = Math.floor(s2 / 3600), mm = Math.floor(s2 % 3600 / 60), ss = s2 % 60, p = v => String(v).padStart(2, '0');
+      left.textContent = 'Candle closes in ' + (hh ? hh + ':' : '') + p(mm) + ':' + p(ss); left.style.top = (tfs.offsetTop + (tfs.offsetHeight - left.offsetHeight) / 2) + 'px';
+    }, 500);
+  }
 
   // connect the first time the tab is opened
   const boot = () => { if (started || !page.classList.contains('active')) { if (started && page.classList.contains('active')) { draw(); paintInfo(); } return; } started = true; connect(); setTimeout(() => { draw(); paintInfo(); }, 50); };
   window.addEventListener('itc:page-shown', boot); boot();
   window.ITC_SNIPER = { analyze: () => A, signals: () => [...sigs.values()] };
-  window.ITC_EA_API = { PAIRS, SC, WS_URL, bot, specNow, scInfo: () => scInfo, mapC, tfName: tf => SC.TF_NAME[tf] || '' };
+  window.ITC_EA_API = { swk: () => SWK, PAIRS, SC, WS_URL, bot, specNow, scInfo: () => scInfo, mapC, tfName: tf => SC.TF_NAME[tf] || '' };
 })();

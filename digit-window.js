@@ -46,7 +46,14 @@
     const ticks = el.querySelector('.dw-ticks');
     ticks.value = String((anSel() && Number(anSel().value)) || saved().ticks || 1000);
     ticks.addEventListener('change', () => { const n = Number(ticks.value); save({ ticks: n }); shareTicks(n); wins.forEach(o => { o.el.querySelector('.dw-ticks').value = String(n); }); paint(); });
-    el.querySelector('.dw-pick').addEventListener('change', () => paint());
+    el.querySelector('.dw-pick').addEventListener('change', e => { paint(); e.target.closest('.itc-dwin').querySelector('.dw-circles').dataset.pick = e.target.value; if (isMain(w)) window.dispatchEvent(new CustomEvent('itc:window-digit', { detail: Number(e.target.value) })); });
+    el.querySelector('.dw-bars').addEventListener('click', e => {
+      const lab = e.target.closest('p span'); if (!lab || !isMain(w)) return;
+      const bar = lab.closest('.dw-split'), i = [...bar.parentElement.children].indexOf(bar), right = lab === bar.querySelectorAll('p span')[1];
+      const map = [['overunder', 'over', 'under'], ['evenodd', 'even', 'odd'], ['matchesdiffers', 'matches', 'differs']][i];
+      window.dispatchEvent(new CustomEvent('itc:window-side', { detail: [map[0], right ? map[2] : map[1]] }));
+      w.el.querySelectorAll('.dw-split p span').forEach(x => x.classList.toggle('chosen', x === lab));
+    });
     el.addEventListener('pointerdown', () => { wins.forEach(o => { o.el.style.zIndex = o === w ? 9001 : 9000; }); });
 
     const bar = el.querySelector('.dw-bar');
@@ -223,5 +230,6 @@
   }
   addToolbarButton(); addToolboxButton();
   new MutationObserver(addToolboxButton).observe(page, { childList: true, subtree: true });   // the toolbox appears (and is rebuilt) after Blockly loads
+  window.ITC_DIGIT_PAINT = paint;
   window.ITC_DIGIT_WIN = { open, close, toggle, duplicate };
 })();

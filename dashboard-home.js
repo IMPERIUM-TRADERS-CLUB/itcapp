@@ -48,6 +48,7 @@
   function paint() {
     const box = $('dashBotList'); if (!box) return;
     box.replaceChildren();
+    rows.sort((a, b) => b.at - a.at);   // the bot you used or changed last is on top
     if (!rows.length) { const p = document.createElement('p'); p.className = 'dash-empty'; p.textContent = 'No bot loaded yet. Load one in the Bot Builder and it will show here.'; box.appendChild(p); return; }
     rows.forEach((r, i) => {
       const [k, label] = statusOf(r), row = document.createElement('div'); row.className = 'dash-trow' + (r.id === currentId ? ' is-current' : ''); row.dataset.i = String(i);
@@ -66,20 +67,39 @@
     currentId = d.id;
     const i = rows.findIndex(x => x.id === d.id);
     if (i >= 0) { rows[i].at = Date.now(); rows[i].name = d.name || rows[i].name; } else rows.push({ id: d.id, name: d.name, at: Date.now(), own: !isSite(d.id) && d.id !== '__forge' });
-    while (rows.length > MAX) rows.shift();
+    rows.sort((a, b) => b.at - a.at); rows.length = Math.min(rows.length, MAX);
     save(); paint();
   }
   function onEdited(e) {
     const id = (e && e.detail && e.detail.id) || currentId, r = rows.find(x => x.id === id); if (!r) return;
-    r.at = Date.now();
-    if (!r.edited) { r.edited = true; paint(); } else paintTimes();
+    r.at = Date.now(); r.edited = true; save(); paint();
+    clearTimeout(keepTimer); keepTimer = setTimeout(() => keep(id), 900);
   }
   function onSaved(e) {   // the edited bot was saved to My Bots: it becomes one of the person's own (Local) bots
     const d = e && e.detail; if (!d || !d.id) return;
     rows.forEach(r => { r.edited = false; });
     if (!rows.some(x => x.id === d.id)) rows.push({ id: d.id, name: d.name, at: Date.now(), own: true });
-    while (rows.length > MAX) rows.shift();
+    rows.sort((a, b) => b.at - a.at); rows.length = Math.min(rows.length, MAX);
     save(); paint();
+  }
+  // The values you changed (market, stake, take profit, stop loss…) are kept, so the bot opens the way you left it.
+  let keepTimer = 0;
+  const XML = id => 'itc.dash.xml.' + id;
+  const workspace = () => { try { return window.ITC_BLOCKLY && window.ITC_BLOCKLY.getWorkspace(); } catch (_) { return null; } };
+  function keep(id) { const ws = workspace(); if (!ws || id !== currentId) return; try { localStorage.setItem(XML(id), window.Blockly.Xml.domToText(window.Blockly.Xml.workspaceToDom(ws))); } catch (_) {} }
+  function openBot(r) {
+    let text = null; try { text = localStorage.getItem(XML(r.id)); } catch (_) {}
+    const same = r.id === currentId && r.edited;   // its changes are already on the canvas
+    openBuilder(); if (same) return;
+    try { window.ITC_APP.loadBot(r.id); } catch (_) {}
+    if (!text) return;
+    let tries = 0;
+    const apply = () => {
+      const ws = workspace();
+      if (!ws || !window.Blockly || !ws.getAllBlocks(false).length) { if (++tries < 40) setTimeout(apply, 300); return; }
+      try { const dom = (window.Blockly.utils.xml || window.Blockly.Xml).textToDom(text); ws.clear(); window.Blockly.Xml.domToWorkspace(dom, ws); window.ITC_BLOCKLY.resize(); } catch (_) {}
+    };
+    setTimeout(apply, 900);
   }
   const closeMenus = () => document.querySelectorAll('#dashBotList .dash-menu').forEach(m => { m.hidden = true; });
   const openBuilder = () => { try { window.ITC_APP && window.ITC_APP.openBuilder(); } catch (_) {} };
@@ -96,7 +116,7 @@
     const r = rows[Number(row.dataset.i)]; if (!r) return;
     if (b.dataset.act === 'menu') { const m = row.querySelector('.dash-menu'), was = !m.hidden; closeMenus(); m.hidden = was; return; }
     closeMenus();
-    if (b.dataset.act === 'open') openBuilder();
+    if (b.dataset.act === 'open') openBot(r);
     else if (b.dataset.act === 'save') { openBuilder(); setTimeout(() => { const s = $('blocklyDownload'); if (s) s.click(); }, 250); }
     else if (b.dataset.act === 'del') {
       if (r.own) {   // the person's own bot (imported / saved / built) is deleted from My Bots. A bot that comes with the website is never deleted, only taken off this list.

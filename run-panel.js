@@ -10,11 +10,17 @@
   if (cards.length >= 6) { ['sumStake', null, 'sumRuns', 'sumLost', 'sumWon', 'sumPL'].forEach((id, i) => { if (id && !cards[i].id && !cards[i].querySelector('#' + id)) cards[i].id = id; }); cards[1].id = 'sumPayout'; }
   const setText = (id, t) => { const el = document.getElementById(id); if (el) { const inner = el.querySelector('span'); (inner || el).textContent = t; } };
   const money = v => Number(v).toFixed(2);
+  // Amounts follow the currency picked in the top bar (contracts are priced in USD).
+  const fxOn = c => !!window.ITC_FX && (c || 'USD') === 'USD';
+  const fxText = (v, c, sign, unit) => (sign && v > 0 ? '+' : '') + money(fxOn(c) ? v * window.ITC_FX.rate : v) + (unit ? ' ' + (fxOn(c) ? 'KES' : c) : '');
+  const fxSpan = (v, c, sign) => '<span data-fxv="' + v + '" data-fxc="' + c + '" data-fxs="' + (sign ? 1 : 0) + '">' + fxText(v, c, sign, true) + '</span>';
+  const fxSet = (el, v, sign, unit) => { el.dataset.fxv = v; el.dataset.fxc = S.cur; el.dataset.fxs = sign ? 1 : 0; el.dataset.fxu = unit ? 1 : 0; el.textContent = fxText(v, S.cur, sign, unit); };
+  window.addEventListener('itc:currency', () => document.querySelectorAll('[data-fxv]').forEach(el => { const t = fxText(Number(el.dataset.fxv), el.dataset.fxc, el.dataset.fxs === '1', el.dataset.fxu !== '0'); if (el.textContent !== t) el.textContent = t; }));
   const paint = () => {
-    setText('sumStake', money(S.stake)); setText('sumRuns', String(S.runs)); setText('sumLost', String(S.lost)); setText('sumWon', String(S.won));
-    const p = document.getElementById('sumPayout'); if (p) p.textContent = money(S.payout) + ' ' + S.cur;
-    const pl = document.getElementById('sumPL'); if (pl) { pl.textContent = (S.profit > 0 ? '+' : '') + money(S.profit) + ' ' + S.cur; pl.style.color = S.profit > 0 ? '#16a34a' : S.profit < 0 ? '#dc2626' : ''; }
-    const st = document.getElementById('sumStake'); if (st && st.tagName !== 'SPAN') st.textContent = money(S.stake) + ' ' + S.cur;
+    { const k = document.getElementById('sumStake'); if (k) fxSet(k, S.stake, false, k.tagName !== 'SPAN'); } setText('sumRuns', String(S.runs)); setText('sumLost', String(S.lost)); setText('sumWon', String(S.won));
+    const p = document.getElementById('sumPayout'); if (p) fxSet(p, S.payout, false, true);
+    const pl = document.getElementById('sumPL'); if (pl) { fxSet(pl, S.profit, true, true); pl.style.color = S.profit > 0 ? '#16a34a' : S.profit < 0 ? '#dc2626' : ''; }
+    const st = document.getElementById('sumStake'); if (st && st.tagName !== 'SPAN') fxSet(st, S.stake, false, true);
   };
   // Transactions pane: Type | Entry/Exit spot | Buy price and P/L (same layout as Deriv Bot), no account/market wording.
   const pane = panel.querySelector('[data-run-pane="transactions"]');
@@ -80,7 +86,7 @@
     const i = info(d), tr = document.createElement('div'); tr.className = 'tx-row';
     tr.innerHTML = typeHtml(i) +
       '<div class="tx-spots"><span class="tx-line"><i class="tx-dot in"></i>' + spot(d.entryTick, 'in') + '</span><span class="tx-line"><i class="tx-dot out"></i>' + spot(null, 'out') + '</span></div>' +
-      '<div class="tx-money"><span class="tx-buy">' + money(d.price || 0) + ' ' + S.cur + '</span><span class="tx-pl">Open</span></div>' +
+      '<div class="tx-money"><span class="tx-buy">' + fxSpan(d.price || 0, S.cur) + '</span><span class="tx-pl">Open</span></div>' +
       '<div class="tx-detail">' + tm(d.time) + ' · ID ' + (d.id || '') + (d.ref ? ' · Ref ' + d.ref : '') + '</div>';
     body.prepend(tr); rows.set(d.id, tr); empty.style.display = 'none';
     recs.unshift({ id: d.id, time: d.time, type: i.name, buy: d.price || 0, cur: S.cur, entry: '', exit: '', pl: '' });
@@ -92,7 +98,7 @@
     if (d.won) S.won++; else S.lost++;
     S.profit = Math.round((S.profit + (d.profit || 0)) * 100) / 100; S.payout = Math.round((S.payout + (d.sell || 0)) * 100) / 100;
     const r = recs.find(x => x.id === d.id); if (r) { r.entry = d.entryTick ?? ''; r.exit = d.exitTick ?? ''; r.pl = d.profit; }
-    if (tr) { if (d.entryTick !== undefined) setSpot(tr, 'in', d.entryTick); if (d.exitTick !== undefined) setSpot(tr, 'out', d.exitTick); const pl = tr.querySelector('.tx-pl'); pl.textContent = (d.profit >= 0 ? '+' : '') + money(d.profit || 0) + ' ' + S.cur; pl.className = 'tx-pl ' + (d.won ? 'g' : 'r'); tr.classList.add(d.won ? 'won' : 'lost'); }
+    if (tr) { if (d.entryTick !== undefined) setSpot(tr, 'in', d.entryTick); if (d.exitTick !== undefined) setSpot(tr, 'out', d.exitTick); const pl = tr.querySelector('.tx-pl'); pl.innerHTML = fxSpan(d.profit || 0, S.cur, true); pl.className = 'tx-pl ' + (d.won ? 'g' : 'r'); tr.classList.add(d.won ? 'won' : 'lost'); }
     paint();
   });
   // Late entry/exit spots (fetched just after the contract settles)
@@ -127,10 +133,10 @@
     const chips = L.hist.slice(0, 12).map(w => '<i class="sum-chip ' + (w === null ? 'op' : w ? 'w' : 'l') + '">' + (w === null ? '•' : w ? 'W' : 'L') + '</i>').join('');
     let card = '<div class="sum-wait">' + (run ? 'Waiting for the first trade…' : 'No trades yet.') + '</div>';
     if (L.last) {
-      const x = L.last, pl = x.profit === null ? 'Open' : (x.profit >= 0 ? '+' : '') + money(x.profit) + ' ' + S.cur;
+      const x = L.last, pl = x.profit === null ? 'Open' : fxSpan(x.profit, S.cur, true);
       card = '<div class="tx-row sum-card ' + (x.profit === null ? '' : x.won ? 'won' : 'lost') + '">' + typeHtml(x.i) +
         '<div class="tx-spots"><span class="tx-line"><i class="tx-dot in"></i>' + (x.entry ? x.entry.slice(0, -1) + '<u class="tx-u">' + x.entry.slice(-1) + '</u>' : '…') + '</span><span class="tx-line"><i class="tx-dot out"></i>' + (x.exit ? x.exit.slice(0, -1) + '<u class="tx-u">' + x.exit.slice(-1) + '</u>' : (x.profit === null ? '…' : '-')) + '</span></div>' +
-        '<div class="tx-money"><span class="tx-buy">' + money(x.price) + ' ' + S.cur + '</span><span class="tx-pl ' + (x.profit === null ? '' : x.won ? 'g' : 'r') + '">' + pl + '</span></div></div>';
+        '<div class="tx-money"><span class="tx-buy">' + fxSpan(x.price, S.cur) + '</span><span class="tx-pl ' + (x.profit === null ? '' : x.won ? 'g' : 'r') + '">' + pl + '</span></div></div>';
     }
     liveBox.innerHTML = '<div class="sum-top">' + pill + '<span class="sum-chips">' + chips + '</span></div><div class="sum-label">Latest contract</div>' + card;
   };
