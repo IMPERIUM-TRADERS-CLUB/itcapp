@@ -29,6 +29,7 @@
   async function render() {
     if (!balanceValue || !note) return;
     widget?.classList.toggle('real-mode', state.mode === 'real');
+    (async () => { const rate = state.currency === 'KES' ? await getUsdKes() : null; window.ITC_FX = rate && state.currency === 'KES' ? { rate } : null; window.dispatchEvent(new Event('itc:currency')); })();
     const modeName = $('headerModeName'); if (modeName) modeName.textContent = state.mode === 'real' ? 'Real' : 'Demo';
     const badge = $('headerModeBadge');
     if (badge) {

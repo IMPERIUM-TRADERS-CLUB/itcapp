@@ -1324,6 +1324,25 @@
     if (t.type !== 'math_number') return false;
     return setField(t, 'NUM', String(value));
   }
+  const varName = b => { try { return String(b.getField('VAR').getText()).trim().toLowerCase(); } catch (_) { return ''; } };
+  const valueBlock = (b, name) => { const i = b.getInput(name); return i && i.connection && i.connection.targetBlock(); };
+  const predSets = blocks => blocks.filter(b => b.type === 'variables_set' && varName(b) === 'prediction');
+  // A bot that picks its own digit (random), or buys different contracts in different branches, ignores what you tap.
+  function ownProgram(blocks) {
+    if (predSets(blocks).some(b => { const v = valueBlock(b, 'VALUE'); return v && v.type === 'math_random_int' && b.getRootBlock().type === 'trade_definition'; })) return true;
+    const codes = new Set(blocks.filter(b => b.type === 'purchase').map(b => b.getFieldValue('PURCHASE_LIST')));
+    return codes.size > 1;
+  }
+  // Your digit goes into the bot: its Prediction box, its starting Prediction, and the "after a win" Prediction.
+  // Recovery digits (set after a loss) and random-digit bots are not touched.
+  function writePrediction(ws, blocks, n) {
+    const sets = predSets(blocks), start = sets.filter(b => b.getRootBlock().type === 'trade_definition');
+    blocks.forEach(b => { if (b.type !== 'trade_definition_tradeoptions') return; const v = valueBlock(b, 'PREDICTION'); if (!v || v.type === 'math_number') setBlockNumber(ws, b, 'PREDICTION', n); });
+    if (ownProgram(blocks)) return;
+    const first = start.map(b => valueBlock(b, 'VALUE')).find(v => v && v.type === 'math_number'), old = first ? Number(first.getFieldValue('NUM')) : null;
+    start.forEach(b => { const v = valueBlock(b, 'VALUE'); if (v && v.type === 'math_number') setBlockNumber(ws, b, 'VALUE', n); });
+    if (old !== null) sets.filter(b => b.getRootBlock().type !== 'trade_definition').forEach(b => { const v = valueBlock(b, 'VALUE'); if (v && v.type === 'math_number' && Number(v.getFieldValue('NUM')) === old) setBlockNumber(ws, b, 'VALUE', n); });
+  }
   function applyToBuilder(notify) {
     const ws = window.ITC_BLOCKLY?.getWorkspace(); let changed = 0;
     if (pending.name) { const sel = $('#marketSelect'); if (sel && [...sel.options].some(o => o.value === pending.name || o.textContent.trim() === pending.name)) sel.value = pending.name; }
@@ -1331,16 +1350,13 @@
     if (ws) {
       const blocks = ws.getAllBlocks(false), code = SIDE_CODE[pending.side];
       if (pending.symbol) blocks.forEach(b => { if (setField(b, 'SYMBOL_LIST', pending.symbol)) changed++; if (setField(b, 'SYMBOL', pending.symbol)) changed++; });
-      if (pending.mode) {
+      if (pending.mode && !ownProgram(blocks)) {   // a bot with its own programming is left as it is
         blocks.forEach(b => { if (setField(b, 'TRADETYPECAT_LIST', 'digits')) changed++; if (setField(b, 'TRADETYPE_LIST', pending.mode)) changed++; }); // pass 1: trade type
         if (code) {
           blocks.forEach(b => { if (setField(b, 'TYPE_LIST', code)) changed++; });     // pass 2: the one contract picked (not "both")
           blocks.forEach(b => { if (setField(b, 'PURCHASE_LIST', code)) changed++; }); // pass 3: purchase follows
         }
-        if (HAS_BARRIER[pending.mode] && Number.isInteger(pending.barrier)) blocks.forEach(b => {
-          if (b.type === 'trade_definition_tradeoptions' && setBlockNumber(ws, b, 'PREDICTION', pending.barrier)) changed++;
-          if (b.type === 'variables_set' && b.getFieldValue('VAR') === 'Prediction' && b.getRootBlock().type === 'trade_definition' && setBlockNumber(ws, b, 'VALUE', pending.barrier)) changed++;
-        });
+        if (HAS_BARRIER[pending.mode] && Number.isInteger(pending.barrier)) writePrediction(ws, blocks, pending.barrier);
       }
     }
     if (notify && changed && $('#page-signals').classList.contains('active')) showToast('Your bot now uses this market and contract.');

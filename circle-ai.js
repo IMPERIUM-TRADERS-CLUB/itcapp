@@ -266,7 +266,7 @@
       st.className = 'circle-ai-status success';
       st.textContent = 'Trading ' + pick.market + ' \u00B7 ' + pick.entry + ' \u00B7 net ' + (net >= 0 ? '+' : '') + net.toFixed(2) + ' (TP ' + pick.tp + ' / SL ' + pick.sl + ') \u00B7 W' + wins + ' L' + losses;
       const eo = pick.side === 'even' || pick.side === 'odd', recSide = eo ? (pick.side === 'even' ? 'odd' : 'even') : pick.side;
-      const useAlt = eo && alt && pick.martingale, tradeSide = useAlt ? altSide : recSide;
+      const useAlt = eo && inRec && pick.martingale && !!altSide, tradeSide = useAlt ? altSide : recSide;   // Even / Odd recovery alternates
       const useRec = inRec && pick.martingale && (eo || pick.recovery !== undefined);   // after a loss the recovery trade goes in on the very next tick: no entry wait of any kind
       if (!useRec && pick.entryDigit !== undefined) {   // Matches: wait for the entry digit, then trade the prediction digit on the next tick
         st.className = 'circle-ai-status success'; st.textContent = 'Waiting for entry digit ' + pick.entryDigit + ' on ' + pick.market + ' \u00B7 will trade Matches ' + pick.target + ' \u00B7 net ' + (net >= 0 ? '+' : '') + net.toFixed(2) + ' \u00B7 W' + wins + ' L' + losses;
@@ -301,8 +301,9 @@
       else if (p < 0) {
         losses++; if (pick.martingale) { stake = R2(stake * (pick.multiplier || 2)); inRec = true; }
         if (eo && pick.martingale) {
-          if (useAlt) altSide = altSide === 'even' ? 'odd' : 'even';                      // alternating: Even, Odd, Even, Odd ... until a win
-          else if (useRec && ++recFails >= 3) { alt = true; altSide = pick.side; }        // 3 losses in a row on the switched side: the market is staying on the original side, so start alternating from it
+          // Recovery alternates Even, Odd, Even, Odd ... until a win. The first side is the one leading in the last 15 ticks.
+          if (useAlt) altSide = altSide === 'even' ? 'odd' : 'even';
+          else { const last15 = ((window.ITC_MARKET_DATA.getTicks(pick.symbol, 15)) || []).map(t => t.digit), evens = last15.filter(d => d % 2 === 0).length; altSide = evens * 2 === last15.length ? (pick.side === 'even' ? 'odd' : 'even') : evens * 2 > last15.length ? 'even' : 'odd'; }
         }
       }
       if (net >= pick.tp) { stopAuto('Take profit reached. Net +' + net.toFixed(2), 'win'); return; }
