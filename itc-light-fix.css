@@ -287,7 +287,7 @@ html body button.circle-ai-launcher#circleAILauncher[aria-expanded="true"]{visib
 /* v274: the AI screens are white in the white theme */
 html[data-theme="light"] #circleAIDrawer,html[data-theme="light"] #circleAIDrawer *:not(img):not(.ai-card):not(.ai-card *):not(.switch):not(.switch *):not(.scan-radar):not(.scan-radar *){background-color:#fff!important;background-image:none!important;color:#111418!important;-webkit-text-fill-color:#111418!important;border-color:#d5d9de!important;text-shadow:none!important}
 html[data-theme="light"] #circleAIDrawer{border:1px solid #cfd4da!important;box-shadow:0 18px 50px -16px #0006!important}
-html[data-theme="light"] body #circleAIDrawer#circleAIDrawer#circleAIDrawer .circle-ai-contract.active,html[data-theme="light"] body #circleAIDrawer#circleAIDrawer#circleAIDrawer button.active,html[data-theme="light"] body #circleAIDrawer#circleAIDrawer#circleAIDrawer button.circle-ai-execute,html[data-theme="light"] body #circleAIDrawer#circleAIDrawer#circleAIDrawer button.circle-ai-scan{background:#111418!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border-color:#111418!important}
+html[data-theme="light"] body #circleAIDrawer#circleAIDrawer#circleAIDrawer .circle-ai-contract.active,html[data-theme="light"] body #circleAIDrawer#circleAIDrawer#circleAIDrawer button.active,html[data-theme="light"] body #circleAIDrawer#circleAIDrawer#circleAIDrawer button.circle-ai-execute,html[data-theme="light"] body #circleAIDrawer#circleAIDrawer#circleAIDrawer button.circle-ai-scan{background:#2962ff!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border-color:#2962ff!important}
 html[data-theme="light"] body #circleAIDrawer#circleAIDrawer#circleAIDrawer button.active *,html[data-theme="light"] body #circleAIDrawer#circleAIDrawer#circleAIDrawer button.circle-ai-execute *,html[data-theme="light"] body #circleAIDrawer#circleAIDrawer#circleAIDrawer button.circle-ai-scan *{background:transparent!important;color:#fff!important;-webkit-text-fill-color:#fff!important}
 html[data-theme="light"] #circleAIDrawer .scan-radar{filter:none}
 
@@ -305,11 +305,11 @@ html[data-theme="light"] body #ariaChips .chipGrid button *{background:transpare
 /* v275: every AI scan / run button is gold in both themes; the chosen AI next to Back is emerald */
 html body #circleAIDrawer#circleAIDrawer#circleAIDrawer#circleAIDrawer button.circle-ai-scan:not(.itc-keep),html body #circleAIDrawer#circleAIDrawer#circleAIDrawer#circleAIDrawer button.circle-ai-execute:not(.itc-keep),html body #circleAIDrawer#circleAIDrawer#circleAIDrawer#circleAIDrawer button#proScan:not(.itc-keep){background:linear-gradient(135deg,#fff0a6,#ffcf33 45%,#e29f00)!important;color:#231600!important;-webkit-text-fill-color:#231600!important;border:1px solid #c98f00!important;box-shadow:0 6px 16px -8px #a86f00!important;opacity:1!important}
 html body #circleAIDrawer#circleAIDrawer#circleAIDrawer#circleAIDrawer button.circle-ai-scan:not(.itc-keep) *,html body #circleAIDrawer#circleAIDrawer#circleAIDrawer#circleAIDrawer button.circle-ai-execute:not(.itc-keep) *,html body #circleAIDrawer#circleAIDrawer#circleAIDrawer#circleAIDrawer button#proScan:not(.itc-keep) *{background:transparent!important;color:#231600!important;-webkit-text-fill-color:#231600!important}
-html body #circleAIDrawer#circleAIDrawer#circleAIDrawer#circleAIDrawer .pro-ai-tabs button.active[data-pro-tab]:not(.itc-keep){background:linear-gradient(135deg,#19c37d,#0b8f8a)!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border:0!important;box-shadow:0 6px 16px -8px #0b8f8a!important;opacity:1!important}
+html body #circleAIDrawer#circleAIDrawer#circleAIDrawer#circleAIDrawer .pro-ai-tabs button.active[data-pro-tab]:not(.itc-keep){background:#2962ff!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border:0!important;box-shadow:0 6px 16px -8px #2962ff!important;opacity:1!important}
 html body #circleAIDrawer#circleAIDrawer#circleAIDrawer#circleAIDrawer .pro-ai-tabs button.active[data-pro-tab]:not(.itc-keep) *{background-color:transparent!important;color:#fff!important;-webkit-text-fill-color:#fff!important}
 html[data-theme="light"] body #circleAIDrawer#circleAIDrawer#circleAIDrawer#circleAIDrawer button.circle-ai-scan:not(.itc-keep),html[data-theme="light"] body #circleAIDrawer#circleAIDrawer#circleAIDrawer#circleAIDrawer button.circle-ai-execute:not(.itc-keep),html[data-theme="light"] body #circleAIDrawer#circleAIDrawer#circleAIDrawer#circleAIDrawer button#proScan:not(.itc-keep){background:linear-gradient(135deg,#fff0a6,#ffcf33 45%,#e29f00)!important;color:#231600!important;-webkit-text-fill-color:#231600!important;border:1px solid #c98f00!important;box-shadow:0 6px 16px -8px #a86f00!important;opacity:1!important}
 html[data-theme="light"] body #circleAIDrawer#circleAIDrawer#circleAIDrawer#circleAIDrawer button.circle-ai-scan:not(.itc-keep) *,html[data-theme="light"] body #circleAIDrawer#circleAIDrawer#circleAIDrawer#circleAIDrawer button.circle-ai-execute:not(.itc-keep) *,html[data-theme="light"] body #circleAIDrawer#circleAIDrawer#circleAIDrawer#circleAIDrawer button#proScan:not(.itc-keep) *{background:transparent!important;color:#231600!important;-webkit-text-fill-color:#231600!important}
-html[data-theme="light"] body #circleAIDrawer#circleAIDrawer#circleAIDrawer#circleAIDrawer .pro-ai-tabs button.active[data-pro-tab]:not(.itc-keep){background:linear-gradient(135deg,#19c37d,#0b8f8a)!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border:0!important;box-shadow:0 6px 16px -8px #0b8f8a!important;opacity:1!important}
+html[data-theme="light"] body #circleAIDrawer#circleAIDrawer#circleAIDrawer#circleAIDrawer .pro-ai-tabs button.active[data-pro-tab]:not(.itc-keep){background:#2962ff!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border:0!important;box-shadow:0 6px 16px -8px #2962ff!important;opacity:1!important}
 html[data-theme="light"] body #circleAIDrawer#circleAIDrawer#circleAIDrawer#circleAIDrawer .pro-ai-tabs button.active[data-pro-tab]:not(.itc-keep) *{background-color:transparent!important;color:#fff!important;-webkit-text-fill-color:#fff!important}
 
 /* v275: strength panel stays steady and readable */
@@ -328,7 +328,7 @@ html[data-theme="light"] body .at-box .at-card *:not(.at-start):not(.at-stop):no
 html[data-theme="light"] body .at-box .at-follow,html[data-theme="light"] body .at-box .at-preview,html[data-theme="light"] body .at-box .at-status{background:#f1f3f5!important}
 html[data-theme="light"] body .at-box .at-preview.bad,html[data-theme="light"] body .at-box .at-status.err{background:#fde0e0!important}
 html[data-theme="light"] body .at-box .at-card input,html[data-theme="light"] body .at-box .at-card select,html[data-theme="light"] body .at-box .at-card button:not(.at-start):not(.at-stop):not(.on){background:#fff!important;border:1px solid #aab1b8!important}
-html[data-theme="light"] body .at-box .at-card button.on{background:#1fa65c!important;border-color:#1fa65c!important;color:#fff!important;-webkit-text-fill-color:#fff!important}
+html[data-theme="light"] body .at-box .at-card button.on{background:#2962ff!important;border-color:#2962ff!important;color:#fff!important;-webkit-text-fill-color:#fff!important}
 html[data-theme="light"] body .at-box .at-card .at-start{color:#04210f!important;-webkit-text-fill-color:#04210f!important}
 html[data-theme="light"] body .at-box .at-card .at-stop{color:#fff!important;-webkit-text-fill-color:#fff!important}
 html[data-theme="light"] body #page-signals #strengthPanel .str-label em{background:#111418!important;color:#fff!important;-webkit-text-fill-color:#fff!important;padding:2px 8px!important;border-radius:99px!important}
@@ -371,3 +371,162 @@ html[data-theme="dark"] .dw-dup{color:#fff}
 /* v277: on open, the ITC AI button sits about one inch above Aria */
 html body button.circle-ai-launcher#circleAILauncher{right:8px!important;bottom:calc(182px + env(safe-area-inset-bottom,0px))!important}
 html body.has-dock button.circle-ai-launcher#circleAILauncher,html body.on-builder button.circle-ai-launcher#circleAILauncher{bottom:calc(262px + env(safe-area-inset-bottom,0px))!important}
+
+/* v278: every button can be told apart in the white theme */
+html[data-theme="light"] body [data-lt="go"]:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e){background:#0f8a4b!important;background-image:none!important;color:#ffffff!important;-webkit-text-fill-color:#ffffff!important;border:1.5px solid #0a6b39!important;box-shadow:0 2px 6px -2px #0004!important;opacity:1!important;text-shadow:none!important}
+html[data-theme="light"] body [data-lt="go"]:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e) *:not(img){background-color:transparent!important;color:#ffffff!important;-webkit-text-fill-color:#ffffff!important;opacity:1!important}
+html[data-theme="light"] body [data-lt="stop"]:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e){background:#d32f3a!important;background-image:none!important;color:#ffffff!important;-webkit-text-fill-color:#ffffff!important;border:1.5px solid #a81f29!important;box-shadow:0 2px 6px -2px #0004!important;opacity:1!important;text-shadow:none!important}
+html[data-theme="light"] body [data-lt="stop"]:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e) *:not(img){background-color:transparent!important;color:#ffffff!important;-webkit-text-fill-color:#ffffff!important;opacity:1!important}
+html[data-theme="light"] body [data-lt="alt"]:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e){background:#ffffff!important;background-image:none!important;color:#111418!important;-webkit-text-fill-color:#111418!important;border:1.5px solid #c3c9d0!important;box-shadow:0 2px 6px -2px #0004!important;opacity:1!important;text-shadow:none!important}
+html[data-theme="light"] body [data-lt="alt"]:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e) *:not(img){background-color:transparent!important;color:#111418!important;-webkit-text-fill-color:#111418!important;opacity:1!important}
+html[data-theme="light"] body [data-lt="on"]:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e){background:#2962ff!important;background-image:none!important;color:#ffffff!important;-webkit-text-fill-color:#ffffff!important;border:1.5px solid #2962ff!important;box-shadow:0 2px 6px -2px #0004!important;opacity:1!important;text-shadow:none!important}
+html[data-theme="light"] body [data-lt="on"]:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e) *:not(img){background-color:transparent!important;color:#ffffff!important;-webkit-text-fill-color:#ffffff!important;opacity:1!important}
+html[data-theme="light"] body [data-lt="icon"]:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e){background:#ffffff!important;background-image:none!important;color:#111418!important;-webkit-text-fill-color:#111418!important;border:1.5px solid #c3c9d0!important;box-shadow:0 2px 6px -2px #0004!important;opacity:1!important;text-shadow:none!important}
+html[data-theme="light"] body [data-lt="icon"]:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e) *:not(img){background-color:transparent!important;color:#111418!important;-webkit-text-fill-color:#111418!important;opacity:1!important}
+html[data-theme="light"] body [data-lt="go"]:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):disabled{opacity:.55!important}
+html[data-theme="light"] body [data-lt="stop"]:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):disabled{opacity:.55!important}
+html[data-theme="light"] body [data-lt="alt"]:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):disabled{opacity:.55!important}
+html[data-theme="light"] body [data-lt="icon"]:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):disabled{opacity:.55!important}
+
+/* v278: SpeedBot digits, green = your side, red = the other side */
+html body #page-speedbot #speedBotDigitStrip span.sbg,html body #page-speedbot #sbBig[data-tone="sbg"],html body #page-speedbot #speedBotLastDigit[data-tone="sbg"],html body #page-speedbot #sbTickPrice b.sbg{background:#16a34a!important;background-image:none!important;border-color:#0d7a37!important;color:#fff!important;-webkit-text-fill-color:#fff!important}
+html body #page-speedbot #speedBotDigitStrip span.sbr,html body #page-speedbot #sbBig[data-tone="sbr"],html body #page-speedbot #speedBotLastDigit[data-tone="sbr"],html body #page-speedbot #sbTickPrice b.sbr{background:#dc2626!important;background-image:none!important;border-color:#a51818!important;color:#fff!important;-webkit-text-fill-color:#fff!important}
+html body #page-speedbot #speedBotDigitStrip span,html body #page-speedbot #sbTickPrice b,html body #page-speedbot #speedBotLastDigit{border-radius:6px;padding:0 5px}
+
+/* v279: Bulk Trader. With a prediction digit: 4 boxes on top, then the current tick centred just above the digit circles */
+#page-bulktrader .tb-mid #tbPredictWrap select{width:100%;text-align:center}
+#page-bulktrader .tb-mid #tbPredictWrap label{display:block}
+#page-bulktrader .tb-mid #tbPredictWrap:not(.hidden) ~ .tb-current{grid-column:1/-1;justify-self:center;margin-top:4px}
+
+/* v279: passcode screen in the white theme: white all round, bluish keys, blue dots as you type */
+html[data-theme="light"] body #itcLock,html[data-theme="light"] body #itcPassModal{background:#fff!important;backdrop-filter:none!important;filter:none!important}
+html[data-theme="light"] body .itc-pass-card{background:#fff!important;border:1px solid #d9dde2!important;box-shadow:0 14px 40px -20px #0004!important;filter:none!important}
+html[data-theme="light"] body .itc-pass-card h2{color:#111418!important;-webkit-text-fill-color:#111418!important}
+html[data-theme="light"] body .itc-pass-card p{color:#4a5158!important;-webkit-text-fill-color:#4a5158!important}
+html[data-theme="light"] body .itc-pass-card p.err{color:#c62833!important;-webkit-text-fill-color:#c62833!important}
+html[data-theme="light"] body .itc-pass-card .itc-dots i{background:#fff!important;border:2px solid #3566d6!important}
+html[data-theme="light"] body .itc-pass-card .itc-dots i.on{background:#2563eb!important;border-color:#2563eb!important}
+html[data-theme="light"] body .itc-pass-card .itc-pad button{background:#e3ecff!important;border:1.5px solid #3566d6!important;color:#0f2f73!important;-webkit-text-fill-color:#0f2f73!important}
+html[data-theme="light"] body .itc-pass-card .itc-pad button:active{background:#2563eb!important;color:#fff!important;-webkit-text-fill-color:#fff!important}
+html[data-theme="light"] body .itc-pass-card .itc-pass-links button{background:transparent!important;border:0!important;color:#0f2f73!important;-webkit-text-fill-color:#0f2f73!important}
+
+/* v279: Bot Builder's panel arrow looks exactly like the Analysis Tool one: plain white, no line */
+html[data-theme="light"] body #page-botbuilder #dbotRunOpen,html[data-theme="light"] body #page-botbuilder .dbot-run-handle{background:#fff!important;border:0!important;box-shadow:none!important;outline:0!important}
+/* v279: room for the moving triangle above the circles; the warning sign stays a yellow triangle */
+#page-bulktrader .tb-pies{padding-top:16px!important}
+html[data-theme="light"] body .risk-chip{background:#fff!important;border:1px solid #d9dde2!important;color:#d99a00!important;-webkit-text-fill-color:#d99a00!important}
+/* v280: the open panel's chevron is a plain arrow, no box or colour */
+html[data-theme="light"] body #page-botbuilder #dbotRunClose#dbotRunClose{background:#fff!important;border:0!important;box-shadow:none!important;outline:0!important}
+
+/* v281: no flash when a button changes */
+html[data-theme="light"] body button, html[data-theme="light"] body [role="tab"]{transition:none!important}
+
+/* v281: run panel tabs as they were (red underline, no blue); "What's this?" is a plain link */
+html[data-theme="light"] body #page-botbuilder .dbot-run-tabs button{background:#fff!important;border:0!important;border-bottom:2.5px solid transparent!important;box-shadow:none!important;color:#40464b!important;-webkit-text-fill-color:#40464b!important}
+html[data-theme="light"] body #page-botbuilder .dbot-run-tabs button.active{color:#111418!important;-webkit-text-fill-color:#111418!important;font-weight:700!important;border-bottom-color:#ff444f!important}
+html body #page-botbuilder #dbotWhats,html body .dbot-whats{border:0!important;background:transparent!important;box-shadow:none!important;outline:0!important;padding:0!important;min-height:0!important;text-decoration:underline dotted!important}
+
+/* v281: on a computer the run panel arrow is a clean V */
+@media(min-width:761px){
+  html body #page-botbuilder #dbotRunClose#dbotRunClose,html body #page-botbuilder #dbotRunOpen#dbotRunOpen{font-size:0!important;color:transparent!important;border:0!important;box-shadow:none!important;background:transparent!important}
+  html body #page-botbuilder #dbotRunClose#dbotRunClose::before,html body #page-botbuilder #dbotRunOpen#dbotRunOpen::before{content:""!important;display:block!important;width:13px!important;height:13px!important;margin:auto!important;background:none!important;border:0 solid #30363b!important;border-width:0 3px 3px 0!important;border-radius:2px!important}
+  html body #page-botbuilder #dbotRunClose#dbotRunClose::before{transform:rotate(-45deg)!important}
+  html body #page-botbuilder #dbotRunOpen#dbotRunOpen::before{transform:rotate(135deg)!important}
+  html body #page-botbuilder #dbotRunClose#dbotRunClose::after,html body #page-botbuilder #dbotRunOpen#dbotRunOpen::after{content:none!important}
+  html[data-theme="dark"] body #page-botbuilder #dbotRunClose#dbotRunClose::before,html[data-theme="dark"] body #page-botbuilder #dbotRunOpen#dbotRunOpen::before{border-color:#30363b!important}
+}
+
+/* v281: Copy Trading / Competition and the ITC EA choices: selected is blue, the rest white */
+html[data-theme="light"] body #page-sniper .sn-riskbtns button.sn-chip#_x:not(#_y),html[data-theme="light"] body #page-sniper .sn-riskbtns button:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f){background:#fff!important;background-image:none!important;color:#111418!important;-webkit-text-fill-color:#111418!important;border:1.5px solid #c3c9d0!important;box-shadow:none!important}
+html[data-theme="light"] body #page-sniper .sn-riskbtns button.on:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f){background:#2962ff!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border-color:#2962ff!important}
+
+/* v281: pencil colours */
+#page-sniper .sn-pens{display:flex;gap:8px;justify-content:center;padding:6px 4px}
+html body #page-sniper #snPop .sn-pens button:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f){width:28px!important;height:28px!important;min-width:28px!important;min-height:0!important;padding:0!important;border-radius:50%!important;background:var(--pen)!important;border:3px solid #fff!important;box-shadow:0 0 0 1px #9aa1a9!important}
+html body #page-sniper #snPop .sn-pens button.on:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f){box-shadow:0 0 0 3px #111418!important}
+
+/* v281: floating window: digit box, streak and the three percentage bars */
+.itc-dwin .dw-picks{grid-template-columns:1.6fr 1.15fr .7fr}
+.itc-dwin .dw-streak{display:flex;gap:2px;justify-content:center;min-height:19px;margin:0 0 6px;overflow:hidden}
+.itc-dwin .dw-streak span{flex:1;max-width:20px;height:19px;line-height:17px;text-align:center;font-size:11px;font-weight:800;border-radius:5px;border:1px solid #9aa1a9;background:#fff;color:#000;box-sizing:border-box}
+.itc-dwin .dw-streak span:last-child{box-shadow:0 0 0 2px #f5b800}
+.itc-dwin .dw-streak .green{background:#16a34a;border-color:#16a34a;color:#fff}.itc-dwin .dw-streak .blue{background:#2563eb;border-color:#2563eb;color:#fff}
+.itc-dwin .dw-streak .red{background:#dc2626;border-color:#dc2626;color:#fff}.itc-dwin .dw-streak .yellow{background:#d97706;border-color:#d97706;color:#fff}
+.itc-dwin .dw-split{margin:0 0 5px}
+.itc-dwin .dw-split p{display:flex;justify-content:space-between;margin:0 0 2px;font-size:10.5px;font-weight:800;white-space:pre}
+.itc-dwin .dw-split i{display:flex;height:7px;border-radius:99px;overflow:hidden;background:#aab1b8}
+.itc-dwin .dw-split i b{background:#16a34a;transition:width .2s}.itc-dwin .dw-split i u{flex:1;text-decoration:none}.itc-dwin .dw-split i s{background:#dc2626;transition:width .2s;text-decoration:none}
+.itc-dwin .dw-circles li{padding-bottom:14px}
+html[data-theme="light"] body .cp-seg-btn:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f),html[data-theme="light"] body .comp-tab:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f){background:#fff!important;background-image:none!important;color:#111418!important;-webkit-text-fill-color:#111418!important;border:1.5px solid #c3c9d0!important;box-shadow:none!important;transition:none!important}
+html[data-theme="light"] body .cp-seg-btn.on:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f),html[data-theme="light"] body .comp-tab.on:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f),html[data-theme="light"] body .comp-tab.active:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f){background:#2962ff!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border-color:#2962ff!important}
+html[data-theme="light"] body .cp-seg-btn:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f) *,html[data-theme="light"] body .comp-tab:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f) *{background:transparent!important;color:inherit!important;-webkit-text-fill-color:inherit!important}
+html[data-theme="light"] body .cp-seg{background:#fff!important;border:1px solid #d9dde2!important;box-shadow:none!important}
+@media(min-width:761px){
+  html body #page-botbuilder #dbotRunClose#dbotRunClose#dbotRunClose,html body #page-botbuilder #dbotRunOpen#dbotRunOpen#dbotRunOpen{width:30px!important;height:52px!important;min-height:0!important;align-items:center!important;justify-content:center!important;background:#fff!important;border:1.5px solid #c3c9d0!important;border-radius:10px!important;box-shadow:0 4px 12px -4px #0005!important}
+  html body #page-botbuilder #dbotRunClose#dbotRunClose#dbotRunClose::before,html body #page-botbuilder #dbotRunOpen#dbotRunOpen#dbotRunOpen::before{width:11px!important;height:11px!important}
+  html body #page-botbuilder #dbotRunClose#dbotRunClose#dbotRunClose::before{margin:0 4px 0 0!important}
+  html body #page-botbuilder #dbotRunOpen#dbotRunOpen#dbotRunOpen::before{margin:0 0 0 4px!important}
+}
+@media(min-width:761px){html body #page-botbuilder #dbotRunOpen#dbotRunOpen#dbotRunOpen{top:64px!important;bottom:auto!important;transform:none!important}}
+
+/* v282: one timeframe button with a drop-down, and a cleaner chart window */
+#page-sniper .sn-tfs{position:relative;overflow:visible!important;z-index:6;padding:6px 10px}
+#page-sniper .sn-tfbtn{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:0 14px;border-radius:9px;border:1px solid #c3c9d0;background:transparent;color:inherit;font:700 12.5px system-ui;cursor:pointer}
+#page-sniper .sn-tfbtn b{color:#2962ff;font-size:14px}
+#page-sniper .sn-tfmenu{position:absolute;left:10px;top:44px;display:grid;grid-template-columns:repeat(4,minmax(58px,1fr));gap:6px;padding:10px;border-radius:12px;background:#fff;border:1px solid #c3c9d0;box-shadow:0 18px 40px -14px #0007}
+#page-sniper .sn-tfmenu[hidden]{display:none}
+html body #page-sniper .sn-tfmenu button{min-height:34px;border-radius:8px;border:1px solid #d4dbe5;background:#fff;color:#111418;font:700 12px system-ui}
+html body #page-sniper .sn-tfmenu button.on{background:#2962ff;border-color:#2962ff;color:#fff}
+#page-sniper .sn-wrap{border-radius:14px!important;box-shadow:0 1px 2px #0f172a14,0 18px 44px -22px #0f172a55!important}
+#page-sniper .sn-top{border-bottom:1px solid #8b93a233;padding:10px 12px}
+#page-sniper .sn-tfs{border-bottom:1px solid #8b93a233}
+#page-sniper .sn-bar{background:#8b93a20d}
+
+/* v282: split view on a PC or laptop */
+#snBtnSplit{display:none}
+@media(min-width:900px){#snBtnSplit{display:inline-block}}
+#page-sniper .sp-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:stretch}
+#page-sniper .sp-pane{display:flex;flex-direction:column;border:1px solid #dbe1e9;border-radius:14px;overflow:hidden;background:#131722;min-height:420px}
+html[data-theme="light"] #page-sniper .sp-pane{background:#fff}
+#page-sniper .sp-top{display:flex;gap:8px;padding:10px 12px;border-bottom:1px solid #8b93a233}
+#page-sniper .sp-top select{min-height:36px;border-radius:9px;border:1px solid #c3c9d0;padding:0 8px;font:700 12.5px system-ui;background:#fff;color:#111418}
+#page-sniper .sp-mkt{flex:1;min-width:0}
+#page-sniper .sp-x{width:36px;border-radius:9px;border:1px solid #c3c9d0;background:#fff;color:#111418;cursor:pointer}
+#page-sniper .sp-body{position:relative;flex:1;min-height:340px}
+#page-sniper .sp-body canvas{position:absolute;inset:0;width:100%;height:100%}
+#page-sniper .sp-msg{position:absolute;left:12px;top:12px;font-size:12px;color:#7b8494}
+
+/* v282: journal Clear button without a box */
+html body #clearLog,html body .dbot-journal-head button{border:0!important;background:transparent!important;box-shadow:none!important;outline:0!important}
+
+/* v283: the same colours on the Analysis Tool and the floating window */
+html body #page-signals #liveDigitPanel .live-digit.rank-top .digit-circle{background:#16a34a!important;border-color:#0d7a37!important;color:#fff!important}
+html body #page-signals #liveDigitPanel .live-digit.rank-second .digit-circle{background:#2563eb!important;border-color:#1a46b0!important;color:#fff!important}
+html body #page-signals #liveDigitPanel .live-digit.rank-bottom .digit-circle{background:#dc2626!important;border-color:#a51818!important;color:#fff!important}
+html body #page-signals #liveDigitPanel .live-digit.rank-second-bottom .digit-circle{background:#d97706!important;border-color:#a45a00!important;color:#fff!important}
+html body #page-signals #liveDigitPanel .live-digit[class*="rank-"] .digit-circle *{color:#fff!important}
+
+/* v283: dark theme, a digit with no colour code stays black, also under the cursor (the big tile stays white) */
+html[data-theme="dark"] body #page-signals #liveDigitPanel .live-digit:not([class*="rank-"]) .digit-circle{background:#000!important;border-color:#6b737b!important}
+html[data-theme="dark"] body #page-signals #liveDigitPanel .live-digit:not([class*="rank-"]) .digit-circle,html[data-theme="dark"] body #page-signals #liveDigitPanel .live-digit:not([class*="rank-"]) .digit-circle *{color:#fff!important}
+html[data-theme="dark"] body .itc-dwin.itc-dwin .dw-circles li:not(.green):not(.blue):not(.red):not(.yellow) b{background:#000!important;color:#fff!important;border-color:#6b737b!important}
+html[data-theme="dark"] body .itc-dwin.itc-dwin .dw-streak span:not(.green):not(.blue):not(.red):not(.yellow){background:#000!important;color:#fff!important;border-color:#6b737b!important}
+
+/* v283: Bulk Trader bottom row, three equal boxes */
+html body #page-bulktrader .tb-row3,html body #page-bulktrader .tb-row3.four{grid-template-columns:repeat(3,minmax(0,1fr))!important;align-items:end}
+html body #page-bulktrader .tb-row3 > *{width:100%!important;min-width:0!important;margin:0!important}
+html body #page-bulktrader .tb-row3 label{white-space:nowrap;font-size:10px!important}
+html body #page-bulktrader .tb-row3 input,html body #page-bulktrader .tb-row3 select{width:100%!important;height:44px!important;min-height:44px!important;box-sizing:border-box!important;text-align:center}
+
+/* v283: the warning sign is yellow in every theme */
+html body .risk-chip.risk-chip,html[data-theme="light"] body .risk-chip.risk-chip{background:#ffd400!important;border:1px solid #c9a400!important;color:#111!important;-webkit-text-fill-color:#111!important}
+html body .risk-chip.risk-chip *{color:#111!important;-webkit-text-fill-color:#111!important}
+
+/* v283: Pro AI's "carry on or stop?" box */
+.pro-ask{position:fixed;inset:0;z-index:100001;display:flex;align-items:center;justify-content:center;padding:18px;background:#000a}
+html body .pro-ask > div{width:min(340px,100%);padding:18px;border-radius:16px;background:#111821;color:#f4f6f8;border:1px solid #33404f;text-align:center}
+html[data-theme="light"] body .pro-ask > div{background:#fff;color:#111418;border-color:#d9dde2}
+.pro-ask h3{margin:0 0 8px;font-size:18px;color:inherit}
+.pro-ask p{margin:0 0 14px;font-size:13.5px;line-height:1.5}
+html body .pro-ask.pro-ask button.pro-ask-go,html body .pro-ask.pro-ask button.pro-ask-stop{display:block;width:100%;min-height:44px;margin-top:8px;border-radius:10px;border:0;font:800 14px system-ui;cursor:pointer;background:#2962ff!important;color:#fff!important;-webkit-text-fill-color:#fff!important}
+html body .pro-ask.pro-ask button.pro-ask-stop{background:#d32f3a!important}

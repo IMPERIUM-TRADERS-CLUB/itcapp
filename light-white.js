@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   const root = document.documentElement, done = new Map();
-  const KEEP = /openBotForge|notice-bar|itc-keep|itcSpin|digit-cursor|circle-ai|\.am\.|\.am$|big-digit|dw-now|li\.now::after|dock-switch|knob|-track|blockly|run-board|dbot-|qs-overlay|backdrop|yellow|rank-second-bottom|orange|flag|mode-badge|splash|loader|boot|license|aria|circle-ai|ci-|cai-fab|pro-ai-fab|logo/i;
+  const KEEP = /pro-ask|sn-tfmenu|sp-pane|cp-seg|comp-tab|sn-pens|dw-split|dw-streak|sn-riskbtns|risk-chip|itc-dots|itc-pass|itc-pad|itcLock|itcPassModal|data-lt|sbg|sbr|openBotForge|notice-bar|itc-keep|itcSpin|digit-cursor|circle-ai|\.am\.|\.am$|big-digit|dw-now|li\.now::after|dock-switch|knob|-track|blockly|run-board|dbot-|qs-overlay|backdrop|yellow|rank-second-bottom|orange|flag|mode-badge|splash|loader|boot|license|aria|circle-ai|ci-|cai-fab|pro-ai-fab|logo/i;
   const hsl = (r, g, b) => { r /= 255; g /= 255; b /= 255; const M = Math.max(r, g, b), m = Math.min(r, g, b), l = (M + m) / 2, d = M - m; if (!d) return [0, 0, l]; const s = d / (1 - Math.abs(2 * l - 1)); let h = M === r ? ((g - b) / d) % 6 : M === g ? (b - r) / d + 2 : (r - g) / d + 4; return [(h * 60 + 360) % 360, s, l]; };
   function parse(t) {
     if (t[0] === '#') { let h = t.slice(1); if (h.length < 5) h = [...h].map(c => c + c).join(''); return [0, 2, 4].map(i => parseInt(h.substr(i, 2), 16)).concat(h.length === 8 ? parseInt(h.substr(6), 16) / 255 : 1); }
@@ -70,9 +70,44 @@
       if (y > 0.55 && ratio(y, lum(col)) < 3.2) { const d = deeper(col, y); e.style.setProperty('color', d, 'important'); e.style.setProperty('-webkit-text-fill-color', d, 'important'); fixed.add(e); }
     });
   }
-  let r = 0; const soon = () => { if (!r) r = setTimeout(() => { r = 0; readable(); }, 500); };
-  new MutationObserver(soon).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden'] });
+  // White theme: a button that would be white on white gets a clear colour. Green = go, red = stop, blue = choose / other, black = selected.
+  const BTN = 'button, a.button, a.overview-button, [role="button"], [role="tab"], input[type="button"], input[type="submit"]';
+  const SKIP = '#menuToggle, .pro-ask button, #clearLog, .run-board-reset.subtle-link, .sn-tfbtn, .dbot-run-tabs button, [data-run-tab], [data-board-tab], .run-board-tabs button, .dbot-whats, #dbotRunClose, .run-board-close, #runBoardClose, .risk-chip, .dots-button, .dbot-run-handle, #dbotRunOpen, #mtPlus, #mtMinus, #mtBarPlus, #mtBarMinus, .itc-pass-card, .mt-learn, .mt-ov-learn, .workspace-switch, .switcher-arrange, .nav-link, .sidebar-close, .itc-dwin, .circle-ai-launcher, #ariaLauncher, #ariaPanel, .ai-card, [role="switch"], .switch, .sb-switch, .blocklySvg, .blocklyToolboxDiv, .dbot-tool, #splash, .dock-speed, #headerModeBadge, .balance-mode-arrow, #runBoardHandle, .help-card a';
+  const GO = /\b(run|start|join|log ?in|sign ?up|load|unlock|scan|hunt|test|send|save|add|activate|trade|buy|let it run|copy|connect|build|install|deposit|apply|use|get|enable|allow|open)\b/i;
+  const STOP = /\b(stop|close all|delete|remove|reset|log ?out|cancel)\b/i;
+  function near(e) {   // is the button's own surface white or see-through on white?
+    const c = getComputedStyle(e);
+    if (c.backgroundImage.includes('url(')) return false;
+    if (c.backgroundImage.includes('gradient')) { const st = (c.backgroundImage.match(/rgba?\([^)]+\)/g) || []).map(rgb).filter(v => v[3] === undefined || v[3] > 0.5); if (st.length) return st.every(v => lum(v) > 0.72); }
+    const v = rgb(c.backgroundColor); if (v[3] === undefined || v[3] > 0.5) return lum(v) > 0.72;
+    const b = e.parentElement && behind(e.parentElement); return !!b && lum(b) > 0.72;
+  }
+  function buttons() {
+    const light = root.dataset.theme === 'light';
+    document.querySelectorAll(BTN).forEach(e => {
+      if (!light) { if (e.dataset.lt !== undefined) { delete e.dataset.lt; e.__lt = null; } return; }
+      if (e.closest(SKIP) || !e.offsetWidth) return;
+      const on = ['active', 'on', 'is-on', 'sel', 'selected'].some(c => e.classList.contains(c)) || ['aria-pressed', 'aria-selected', 'aria-checked'].some(a => e.getAttribute(a) === 'true');
+      const label = (e.textContent || e.value || '').trim(), key = [e.className, on, e.disabled, label].join('|');
+      if (e.__lt === key) return;
+      const was = e.style.transition; e.style.transition = 'none';
+      delete e.dataset.lt; e.style.removeProperty('color'); e.style.removeProperty('-webkit-text-fill-color');
+      if (on && !e.matches('[class*="circle-ai-scan"], [class*="execute"], #proScan')) e.dataset.lt = 'on';   // the selected one is always the blue one
+      else if (near(e)) {
+        const small = e.offsetWidth <= 46 && label.length <= 2;
+        e.dataset.lt = STOP.test(label) ? 'stop' : small ? 'icon' : (GO.test(label) && !e.matches('[role="tab"], [class*="tab"]')) ? 'go' : 'alt';
+      }
+      void e.offsetWidth; e.style.transition = was; e.__lt = key;
+    });
+  }
+  let r = 0; const soon = () => { if (!r) r = setTimeout(() => { r = 0; buttons(); readable(); }, 300); };
+  new MutationObserver(soon).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden', 'disabled', 'aria-pressed', 'aria-selected', 'aria-checked'] });
   new MutationObserver(soon).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+  // buttons are recoloured the instant they change, so there is no flash of another colour first
+  new MutationObserver(list => {
+    if (root.dataset.theme !== 'light') return;
+    if (list.some(m => m.type === 'attributes' ? m.target.matches(BTN) : [...m.addedNodes].some(n => n.nodeType === 1 && (n.matches(BTN) || n.querySelector(BTN))))) buttons();
+  }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden', 'disabled', 'aria-pressed', 'aria-selected'] });
   soon();
   let t = 0; const later = () => { clearTimeout(t); t = setTimeout(apply, 60); };
   new MutationObserver(apply).observe(root, { attributes: true, attributeFilter: ['data-theme'] });

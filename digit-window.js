@@ -16,6 +16,12 @@
   const save = o => { try { localStorage.setItem(KEY, JSON.stringify(Object.assign(saved(), o))); } catch (_) {} };
   const has = (sel, v) => !!sel && [...sel.options].some(o => o.value === v);
   const isMain = w => wins[0] === w;
+  const anSel = () => document.getElementById('analysisTickWindow');
+  function shareTicks(n) {   // the Analysis Tool and every window count the same number of ticks
+    const a = anSel(); if (!a) return;
+    if (![...a.options].some(o => Number(o.value) === n)) a.add(new Option('Last ' + n.toLocaleString('en-US') + ' ticks', String(n)));
+    if (Number(a.value) !== n) { a.value = String(n); a.dispatchEvent(new Event('change', { bubbles: true })); }
+  }
 
   function build() {
     const el = document.createElement('div');
@@ -24,8 +30,11 @@
       '<div class="dw-bar"><span class="dw-grip" aria-hidden="true">⠿</span><b>Digits <em class="dw-role"></em></b><span class="dw-now" aria-label="Current digit">–</span>' +
       '<button type="button" class="dw-dup"></button><button type="button" class="dw-big" aria-label="Make bigger or smaller">⤢</button><button type="button" class="dw-x" aria-label="Close this window">✕</button></div>' +
       '<div class="dw-body"><div class="dw-picks"><label class="dw-mkt"><span>Market</span><select class="dw-market" aria-label="Market"></select></label>' +
-      '<label class="dw-mkt dw-count"><span>Ticks</span><select class="dw-ticks" aria-label="Number of ticks">' + [20, 50, 100, 500, 1000, 2000, 5000].map(n => '<option value="' + n + '">' + n.toLocaleString('en-US') + ' ticks</option>').join('') + '</select></label></div>' +
+      '<label class="dw-mkt dw-count"><span>Ticks</span><select class="dw-ticks" aria-label="Number of ticks">' + [20, 50, 100, 500, 1000, 2000, 5000].map(n => '<option value="' + n + '">' + n.toLocaleString('en-US') + ' ticks</option>').join('') + '</select></label>' +
+      '<label class="dw-mkt dw-digit"><span>Digit</span><select class="dw-pick" aria-label="Digit for the percentage bars">' + [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => '<option' + (n === 2 ? ' selected' : '') + '>' + n + '</option>').join('') + '</select></label></div>' +
       '<ol class="dw-circles">' + '<li><b><span></span><small></small></b></li>'.repeat(10) + '</ol>' +
+      '<div class="dw-streak" aria-label="Last digits, newest on the right"></div>' +
+      '<div class="dw-bars">' + '<div class="dw-split"><p><span></span><span></span></p><i><b></b><u></u><s></s></i></div>'.repeat(3) + '</div>' +
       '<p class="dw-foot">Waiting for ticks…</p></div><span class="dw-size" aria-label="Drag to resize"></span>';
     document.body.appendChild(el);
     const w = { el, market: '', drag: null };
@@ -35,8 +44,9 @@
     el.querySelector('.dw-big').addEventListener('click', () => size(w, el.offsetWidth > 360 ? 318 : 460));
     el.querySelector('.dw-market').addEventListener('change', e => setMarket(w, e.target.value));
     const ticks = el.querySelector('.dw-ticks');
-    ticks.value = String(saved().ticks || 1000);
-    ticks.addEventListener('change', () => { save({ ticks: Number(ticks.value) }); paint(); });
+    ticks.value = String((anSel() && Number(anSel().value)) || saved().ticks || 1000);
+    ticks.addEventListener('change', () => { const n = Number(ticks.value); save({ ticks: n }); shareTicks(n); wins.forEach(o => { o.el.querySelector('.dw-ticks').value = String(n); }); paint(); });
+    el.querySelector('.dw-pick').addEventListener('change', () => paint());
     el.addEventListener('pointerdown', () => { wins.forEach(o => { o.el.style.zIndex = o === w ? 9001 : 9000; }); });
 
     const bar = el.querySelector('.dw-bar');
@@ -111,14 +121,27 @@
     let ticks = []; try { ticks = md.getTicks(w.market, n) || []; } catch (_) {}
     const counts = Array(10).fill(0); ticks.forEach(t => counts[t.digit]++);
     const total = ticks.length, last = total ? ticks[total - 1].digit : -1;
-    // only four digits are coloured (most = green, 2nd = blue, least = red, 2nd least = yellow); the other six stay neutral
-    const order = counts.map((c, d) => d).sort((a, b) => counts[b] - counts[a] || a - b);
-    const colour = {}; if (total) { colour[order[0]] = 'green'; colour[order[1]] = 'blue'; colour[order[9]] = 'red'; colour[order[8]] = 'yellow'; }
+    // exactly the Analysis Tool's colour rule: most = green, 2nd = blue, least = red, 2nd least = yellow; equal counts share a colour
+    const ranked = [...counts].sort((x, y) => y - x), top = ranked[0], second = ranked.find(v => v < top), bottom = ranked[9], second2 = [...ranked].reverse().find(v => v > bottom);
+    const colour = {}; if (total) counts.forEach((c, d) => { colour[d] = c === top ? 'green' : (second !== undefined && c === second) ? 'blue' : (c === bottom && bottom !== top) ? 'red' : (second2 !== undefined && c === second2) ? 'yellow' : ''; });
     lis.forEach((li, d) => {
       const cls = (colour[d] || '') + (d === last ? ' now' : '');
       if (li.className !== cls) li.className = cls;
       const s = li.querySelector('small'), t = total ? (counts[d] / total * 100).toFixed(1) + '%' : '';
       if (s.textContent !== t) s.textContent = t;
+    });
+    // digit streak (one line, newest on the right) in the circles' colours
+    const streak = w.el.querySelector('.dw-streak'), html = ticks.slice(-14).map(t => '<span class="' + (colour[t.digit] || '') + '">' + t.digit + '</span>').join('');
+    if (streak.dataset.v !== html) { streak.dataset.v = html; streak.innerHTML = html; }
+    // three bars out of 100: Over / Under the picked digit, Even / Odd, Matches / Differs
+    const pick = Number(w.el.querySelector('.dw-pick').value), pc = v => total ? v / total * 100 : 0;
+    const over = counts.reduce((a, c, d) => a + (d > pick ? c : 0), 0), under = counts.reduce((a, c, d) => a + (d < pick ? c : 0), 0), even = counts[0] + counts[2] + counts[4] + counts[6] + counts[8];
+    [['Over ' + pick, pc(over), 'Under ' + pick, pc(under)], ['Even', pc(even), 'Odd', pc(total - even)], ['Matches ' + pick, pc(counts[pick]), 'Differs ' + pick, pc(total - counts[pick])]].forEach((r, i) => {
+      const bar = w.el.querySelectorAll('.dw-split')[i], lab = bar.querySelectorAll('p span');
+      const left = r[0] + '  ' + r[1].toFixed(1) + '%', right = r[3].toFixed(1) + '%  ' + r[2];
+      if (lab[0].textContent !== left) lab[0].textContent = left;
+      if (lab[1].textContent !== right) lab[1].textContent = right;
+      bar.querySelector('b').style.width = r[1] + '%'; bar.querySelector('s').style.width = r[3] + '%';
     });
     const nt = last < 0 ? '–' : String(last), nc = 'dw-now ' + (colour[last] || '');
     if (now.textContent !== nt) now.textContent = nt;
@@ -126,11 +149,23 @@
     const msg = !total ? 'Waiting for ticks…' : (total < n ? 'Loading ' + total + ' of ' + n : 'Last ' + total + ' ticks') + (isMain(w) ? ' · the bot trades this market' : ' · view only, the bot ignores it');
     if (foot.textContent !== msg) foot.textContent = msg;
   }
-  function paint() { wins.forEach(paintOne); }
+  function paint() {
+    const a = anSel();
+    if (a) wins.forEach(w => { const t = w.el.querySelector('.dw-ticks'); if (t.value !== a.value && [...t.options].some(o => o.value === a.value)) t.value = a.value; });
+    wins.forEach(paintOne);
+  }
+  // repaint the moment a tick arrives, at the same time as the Analysis Tool
+  let hooked = false, frame = 0;
+  function hook() { const md = window.ITC_MARKET_DATA; if (hooked || !md || !md.onTick) return; hooked = true; md.onTick(() => { if (wins.length && !frame) frame = requestAnimationFrame(() => { frame = 0; paint(); }); }); }
+  // the digit you enter on the bot is picked in the Bot window
+  window.addEventListener('itc:bot-digit', e => { if (!wins.length || !Number.isInteger(e.detail)) return; wins[0].el.querySelector('.dw-pick').value = String(e.detail); paint(); });
 
   function open() {
     if (wins.length) return;
+    hook();
     const w = build(); wins = [w]; roles();
+    if (Number.isInteger(window.ITC_BOT_DIGIT)) w.el.querySelector('.dw-pick').value = String(window.ITC_BOT_DIGIT);
+    shareTicks(Number(w.el.querySelector('.dw-ticks').value));
     const s = saved();
     const x = Number.isFinite(s.x) ? s.x : Math.max(8, window.innerWidth - (w.el.offsetWidth || 300) - 12);
     place(w, x, Number.isFinite(s.y) ? s.y : 120);
@@ -140,7 +175,7 @@
   function duplicate() {
     if (wins.length >= MAX || !wins.length) return;
     const a = wins[0], b = build();
-    b.market = a.market; b.el.querySelector('.dw-ticks').value = a.el.querySelector('.dw-ticks').value;
+    b.market = a.market; b.el.querySelector('.dw-pick').value = a.el.querySelector('.dw-pick').value; b.el.querySelector('.dw-ticks').value = a.el.querySelector('.dw-ticks').value;
     wins.push(b); roles();
     size(a, Math.min(a.el.offsetWidth, 290)); size(b, a.el.offsetWidth);
     place(a, a.el.offsetLeft, 6);

@@ -35,7 +35,7 @@
   <link rel="stylesheet" href="security.css?v=1">
   <link rel="stylesheet" href="theme.css?v=248">
   <link rel="stylesheet" href="itc-design.css?v=269">
-  <link rel="stylesheet" href="itc-light-fix.css?v=277">
+  <link rel="stylesheet" href="itc-light-fix.css?v=283">
 <link rel="preload" as="image" href="imperium-logo.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Playfair+Display:ital,wght@1,500&display=swap">
 <style id="itcSplashCss">
@@ -387,10 +387,10 @@ html[data-theme="light"] body #proScan *, html[data-theme="light"] body #circleA
       <section class="page" id="page-bulktrader">
         <div class="tb">
           <div class="tb-row2"><div><label for="tbMarket">MARKET</label><select id="tbMarket" class="dark-select"></select></div><div><label for="tbType">TRADE TYPE</label><select id="tbType" class="dark-select"><option value="evenodd">Even/Odd</option><option value="overunder">Over/Under</option><option value="matchesdiffers">Matches/Differs</option><option value="risefall">Rise/Fall</option></select></div></div>
-          <div class="tb-mid"><div><label for="tbTicks">NUMBER OF TICKS</label><input id="tbTicks" class="regular-input tb-center" type="number" min="50" max="5000" value="1000" inputmode="numeric"></div><div class="tb-current"><small>CURRENT TICK</small><strong id="tbPrice">—</strong></div></div>
+          <div class="tb-mid"><div><label for="tbTicks">NUMBER OF TICKS</label><input id="tbTicks" class="regular-input tb-center" type="number" min="50" max="5000" value="1000" inputmode="numeric"></div><div id="tbPredictWrap" class="hidden"><label for="tbPredict">PREDICTION (DIGIT)</label><select id="tbPredict" class="dark-select"><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option selected>5</option><option>6</option><option>7</option><option>8</option><option>9</option></select></div><div class="tb-current"><small>CURRENT TICK</small><strong id="tbPrice">—</strong></div></div>
           <div class="tb-pies" id="tbPies"></div>
           <div class="tb-chips" id="tbChips" aria-label="Last 8 results"></div>
-          <div class="tb-row3" id="tbRow3"><div><label for="tbDur">TICKS</label><input id="tbDur" class="regular-input tb-center" type="number" min="1" max="10" value="1" inputmode="numeric"></div><div><label for="tbStake">STAKE</label><input id="tbStake" class="regular-input tb-center" type="number" min="0.35" step="0.05" value="0.5" inputmode="decimal"></div><div><label for="tbTrades">NO OF TRADES</label><input id="tbTrades" class="regular-input tb-center" type="number" min="1" max="50" value="1" inputmode="numeric"></div><div id="tbPredictWrap" class="hidden"><label for="tbPredict">PREDICTION (DIGIT)</label><select id="tbPredict" class="dark-select"><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option selected>5</option><option>6</option><option>7</option><option>8</option><option>9</option></select></div></div>
+          <div class="tb-row3" id="tbRow3"><div><label for="tbDur">TICKS</label><input id="tbDur" class="regular-input tb-center" type="number" min="1" max="10" value="1" inputmode="numeric"></div><div><label for="tbStake">STAKE</label><input id="tbStake" class="regular-input tb-center" type="number" min="0.35" step="0.05" value="0.5" inputmode="decimal"></div><div><label for="tbTrades">NO OF TRADES</label><input id="tbTrades" class="regular-input tb-center" type="number" min="1" max="50" value="1" inputmode="numeric"></div></div>
           <div class="tb-bets"><button type="button" id="tbLeft" class="tb-bet tb-teal"><b>Even</b><em id="tbLeftPct">—</em></button><button type="button" id="tbRight" class="tb-bet tb-red"><b>Odd</b><em id="tbRightPct">—</em></button></div>
           <button type="button" class="risk-chip" data-risk aria-label="Risk disclaimer" title="Risk disclaimer">⚠</button>
         </div>
@@ -764,7 +764,7 @@ html[data-theme="light"] body #proScan *, html[data-theme="light"] body #circleA
   <div class="picker-backdrop hidden" id="botPickerBackdrop"><div class="picker panel" role="dialog" aria-modal="true" aria-labelledby="botPickerTitle"><div class="picker-head"><h2 id="botPickerTitle">Choose a strategy</h2><button class="modal-close" id="botPickerClose" aria-label="Close">×</button></div><p class="muted-text">Choose a ready-made strategy to load onto the canvas, or start building with blocks.</p><div class="picker-list" id="botPickerList"></div><button type="button" class="button secondary picker-upload" id="pickerForge">🤖 Build a bot with the Forge</button></div></div>
   <div class="modal-backdrop hidden" id="modalBackdrop"><div class="modal panel" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><button class="modal-close" id="modalClose" aria-label="Close dialog">×</button><div class="eyebrow"><span class="eyebrow-line"></span> IMPERIUM TRADERS CLUB</div><h2 id="modalTitle">Workspace notice</h2><p id="modalBody">Trades placed here are real contracts on your selected Deriv account (Demo or Real).</p><button class="button primary" id="modalOk">Understood</button></div></div>
   <script src="config.js?v=9.13"></script>
-  <script src="market-live.js?v=275"></script>
+  <script src="market-live.js?v=283"></script>
   <script src="charts-live.js?v=8.9"></script>
   <script src="https://unpkg.com/blockly@12.3.1/blockly.min.js"></script>
   <script src="bots-data.js?v=125"></script>
@@ -781,12 +781,12 @@ html[data-theme="light"] body #proScan *, html[data-theme="light"] body #circleA
   <script src="scan-radar.js?v=1"></script>
   <script src="circle-ai.js?v=277"></script>
   <script src="pro-ai-strategy.js?v=6"></script>
-  <script src="pro-ai.js?v=277"></script>
+  <script src="pro-ai.js?v=283"></script>
   <script src="auto-trades.js?v=252"></script>
-  <script src="digit-window.js?v=277"></script>
-  <script src="aria-knowledge.js?v=277"></script>
+  <script src="digit-window.js?v=283"></script>
+  <script src="aria-knowledge.js?v=282"></script>
   <script src="aria-knowledge-2.js?v=3"></script>
-  <script src="aria-knowledge-3.js?v=277"></script>
+  <script src="aria-knowledge-3.js?v=281"></script>
   <script src="aria-knowledge-4.js?v=3"></script>
   <script src="aria-knowledge-5.js?v=5"></script>
   <script src="aria-learn.js?v=2"></script>
@@ -794,12 +794,13 @@ html[data-theme="light"] body #proScan *, html[data-theme="light"] body #circleA
   <script src="aria-swahili.js?v=1"></script>
   <script src="aria-skills.js?v=1"></script>
   <script src="aria-skills-2.js?v=1"></script>
+  <script src="aria-perf.js?v=282"></script>
   <script src="aria-clips.js?v=2"></script>
   <script src="aria.js?v=274"></script>
   <script src="ui-polish.js?v=277"></script>
   <script src="install-app.js?v=240"></script>
   <script src="signal-alerts.js"></script>
-  <script src="speedbot.js?v=9.10"></script>
+  <script src="speedbot.js?v=278"></script>
   <script src="quick-strategy.js?v=9.23"></script>
   <script src="trade-icons.js?v=5"></script>
   <script src="run-panel.js?v=9.37"></script>
@@ -826,13 +827,15 @@ html[data-theme="light"] body #proScan *, html[data-theme="light"] body #circleA
   <script src="trader-ui.js?v=273"></script>
   <script src="tv-params.js?v=31"></script>
   <script src="scalper-brain.js?v=3"></script>
-  <script src="sniper.js?v=273"></script>
+  <script src="sniper.js?v=282"></script>
   <script src="ea-extras.js?v=266"></script>
   <script src="dbot-template.js"></script>
   <script src="canvas-info.js?v=1"></script>
 <script>document.getElementById('siteRefresh').addEventListener('click',function(){var go=function(){location.reload()};if(window.caches)caches.keys().then(function(k){return Promise.all(k.map(function(n){return caches.delete(n)}))}).then(go,go);else go()});</script>
 
 <script src="lab.js?v=2"></script>
-  <script src="light-white.js?v=277"></script>
+  <script src="light-white.js?v=283"></script>
+  <script src="split-chart.js?v=282"></script>
+  <script src="bot-sync.js?v=283"></script>
 </body>
 </html>
