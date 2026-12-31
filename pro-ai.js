@@ -39,13 +39,13 @@
     + '</div><div class="circle-ai-inline-toggle"><div><strong>Number of trades</strong><small>Off: runs until take profit or stop loss. On: stops after the number you set</small></div><label class="switch"><input id="proCnt" type="checkbox"><span></span></label></div>'
     + '<div id="proCntRow" hidden><label for="proCntN">Trades to place</label><input id="proCntN" class="regular-input" type="number" min="1" max="100" step="1" inputmode="numeric"></div>'
     + '<div hidden><input id="proMult" type="number"></div>'
-        + '<div class="circle-ai-inline-toggle"><div><strong>Martingale</strong><small>The first loss goes straight to recovery: Even / Odd patterns (EOO, OEE, OOO, EEE, OEOE) from the last 15 ticks. The stake doubles once (1 → 2) and stays there until a recovery win</small></div><label class="switch"><input id="proMart" type="checkbox"><span></span></label></div>'
-        + '<div class="circle-ai-inline-toggle" style="display:none"><div><strong>Recover on the same trade</strong><small>On: after a loss it stays on Over 2 / Under 7 and doubles the stake (×2). One win may not recover all earlier losses. Off: the Even / Odd patterns above.</small></div><label class="switch"><input id="proRecSame" type="checkbox"><span></span></label></div>'
+        + '<div class="circle-ai-inline-toggle"><div><strong>Martingale</strong><small>The first loss goes straight to recovery: Even / Odd patterns (EOO, OEE, OOO, EEE, OEOE) from the last 15 ticks. The stake is set automatically (×1.0 to ×2.0) to win back the loss without overshooting your take profit</small></div><label class="switch"><input id="proMart" type="checkbox"><span></span></label></div>'
+        + '<div class="circle-ai-inline-toggle" style="display:none"><div><strong>Recover on the same trade</strong><small>On: after a loss it stays on Over 2 / Under 7 and sets the stake automatically (×1.0 to ×2.0). One win may not recover all earlier losses. Off: the Even / Odd patterns above.</small></div><label class="switch"><input id="proRecSame" type="checkbox"><span></span></label></div>'
     + '<div class="circle-ai-section-label">02 / SCAN & RUN</div>'
     + '<div class="pro-runs" style="grid-template-columns:1fr"><button type="button" id="proScan">Scan &amp; Run</button></div>'
     + '<button type="button" id="proAIStop" style="display:none">■ Stop</button>'
     + '<div class="pro-stats"><div><span>Net</span><b id="proNet">0.00</b></div><div><span>Wins</span><b id="proW">0</b></div><div><span>Losses</span><b id="proL">0</b></div></div>'
-    + '<div id="proAIStatus" class="circle-ai-status" aria-live="polite">Press Scan & Run. It checks Over 2 and Under 7 on every market and trades the one with the highest percentage (71% or more) straight away. After the first loss it recovers on Even / Odd on the same market with the stake doubled once, then goes back to its main trade. It only changes market as a last resort.</div>'
+    + '<div id="proAIStatus" class="circle-ai-status" aria-live="polite">Press Scan & Run. It checks Over 2 and Under 7 on every market and trades the one with the highest percentage (71% or more) straight away. After the first loss it recovers on Even / Odd on the same market with an automatic stake (×1.0 to ×2.0) until the loss is won back, then goes back to its main trade. It only changes market as a last resort.</div>'
     + '<p class="circle-ai-footnote">It reads past digits and cannot predict the next tick. Profit is not guaranteed and a run can lose. Trades go on the account selected in the top bar.</p>';
   drawer.appendChild(panel);
   const g = id => $('#' + id);
@@ -142,7 +142,40 @@
     { const lk = window.ITC_LOCK && window.ITC_LOCK.acquire('Pro AI'); if (lk && !lk.ok) { status(lk.by + ' is running. Stop it first: only one bot can trade at a time.', 'err'); return; } }
     store.set('itc_pro_stake', base); store.set('itc_pro_tp', tp); store.set('itc_pro_sl', sl); store.set('itc_pro_mart', mart); store.set('itc_pro_recsame', recSame); store.set('itc_pro_cnt_on', cntOn); store.set('itc_pro_cnt', limit);
     const r = { stop: false }; S.run = r; Object.assign(S, { net: 0, wins: 0, losses: 0 }); paint(); lockUi(true);
-    let stake = base, inRec = false, recPat = null, recStep = 0, mk = null, seen = 0, errors = 0, count = 0, lossRun = 0, recNote = '', recLoss = 0;
+    let stake = base, inRec = false, recPat = null, recStep = 0, mk = null, seen = 0, errors = 0, count = 0, lossRun = 0, recNote = '', recLoss = 0, winRate = 0, mainRate = 0, dipped = false, checked = Date.now();
+    // After a losing spell is won back and you are in profit again, you decide whether to carry on.
+    const askContinue = () => new Promise(done => {
+      const box = document.createElement('div'); box.className = 'pro-ask'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true');
+      box.innerHTML = '<div><h3>You are back in profit</h3><p>Net <b>+' + S.net.toFixed(2) + '</b> after being in a loss. Carry on to your take profit of ' + tp.toFixed(2) + ', or stop here?</p><button type="button" class="pro-ask-go">Continue to take profit</button><button type="button" class="pro-ask-stop">Stop and keep it</button></div>';
+      document.body.appendChild(box);
+      const end = v => { clearInterval(watch); box.remove(); done(v); };
+      const watch = setInterval(() => { if (r.stop) end(false); }, 200);   // the Stop button still works
+      box.querySelector('.pro-ask-go').addEventListener('click', () => end(true));
+      box.querySelector('.pro-ask-stop').addEventListener('click', () => end(false));
+      try { window.ITC_SOUND && window.ITC_SOUND.win && window.ITC_SOUND.win(); } catch (_) {}
+    });
+    // While trading normally it keeps watching every market and moves when another one is clearly better.
+    const lookForBetter = () => {
+      let cur = 0, best = null;
+      for (const e of marketsWithDigits()) for (const o of evalMarket(e)) {
+        if (e.mk.symbol === mk.symbol && o.key === mk.key) cur = o.share;
+        else if ((S.cool.get(o.market) || 0) < Date.now() && (!best || (o.balanced && !best.balanced) || (o.balanced === best.balanced && o.share > best.share))) best = o;
+      }
+      if (!best || best.share < cur + 3) return false;   // at least 3 points better, so it does not jump about
+      status('Better market found: ' + best.market + ' · ' + labelOf(best.key) + ' ' + best.share.toFixed(0) + '% (was ' + cur.toFixed(0) + '%). Moving.', 'ok');
+      mk = best; seen = 0; return true;
+    };
+    // Automatic martingale. It works out the stake that wins back what was lost plus one normal profit, but never more than is
+    // left to the take profit, and it can only grow by 1.0x to 2.0x per trade.
+    const autoStake = (prev, evenOdd) => {
+      const rate = evenOdd && !recSame ? winRate || 0.95 : mainRate || 0.38;
+      const left = Math.max(0, tp - S.net), peak = Math.min(1, Math.max(0, (S.net + recLoss) / tp));   // how close you had got to the target
+      const extra = base * rate * (1 - peak) * 0.6;   // the nearer the target, the less it reaches for
+      const want = Math.min(recLoss + extra, left);
+      const cap = 2 - peak * 0.7;   // far from the target up to 2.0x, close to it about 1.4x
+      const m = Math.min(cap, Math.max(1, want / rate / prev));
+      return Math.max(base, R2(prev * m));
+    };
     // Changing market in recovery is the LAST option: only when recovery here looks hard (low confidence, or a long losing run) and another market is 75%+ sure to recover.
     const trySwitch = force => {
       const remaining = R2(sl + S.net), cur = PS.recoveryConfidence(digitsOf(mk.symbol), stake, remaining, mult, lossRun);
@@ -164,6 +197,7 @@
       const t = latest(mk.symbol); if (!t || t.epoch <= seen) { await sleep(25); continue; }
       seen = t.epoch; const d = t.digit;
       const rec = inRec && mart, recSameNow = false;   // the FIRST loss goes straight to the Even / Odd recovery, until a recovery win
+      if (!rec && Date.now() - checked > 4000) { checked = Date.now(); if (lookForBetter()) continue; }
       const params = { duration: 1, symbol: mk.symbol, symbolName: mk.market }; let label;
       if (!rec && !recSameNow && !stillOk(mk)) { status(mk.market + ' no longer meets the rules · scanning all markets again', ''); mk = null; continue; }   // never trade a market that has stopped qualifying
       const eo = side => { params.contract_type = side === 'even' ? 'DIGITEVEN' : 'DIGITODD'; return side === 'even' ? 'Even' : 'Odd'; };
@@ -204,11 +238,23 @@
       if (r.stop) return;
       const profit = R2(res.reduce((a, x) => a + (Number(x.profit) || 0), 0)); S.net = R2(S.net + profit);
       count++;
-      if (profit > 0) { S.wins++; stake = base; inRec = false; recPat = null; recStep = 0; lossRun = 0; recLoss = 0; } else if (profit < 0) { S.losses++; lossRun++; recLoss = R2(recLoss + Math.abs(profit)); if (mart) { if (lossRun <= 1) stake = R2(stake * mult); if (rec) recStep++; inRec = true; } }   // only the first recovery multiplies the stake (2 to 4); after that it stays fixed at that stake (fewer losses)
+      if (profit > 0) {
+        S.wins++; lossRun = 0; if (rec && !recSame) winRate = profit / s; else mainRate = profit / s;
+        recLoss = R2(Math.max(0, recLoss - profit));
+        if (mart && inRec && recLoss > 0.01) stake = autoStake(stake, true);   // not all won back yet: stay in recovery
+        else { stake = base; inRec = false; recPat = null; recStep = 0; recLoss = 0; }
+      } else if (profit < 0) { S.losses++; lossRun++; recLoss = R2(recLoss + Math.abs(profit)); if (mart) { if (rec) recStep++; inRec = true; stake = autoStake(stake, true); } }
       paint(); seen = 0;   // next trade straight away
       try { window.ITC_APP && window.ITC_APP.addLog && window.ITC_APP.addLog('Pro AI ' + (rec ? 'STRATEGY RECOVERY · ' : recSameNow ? 'recovery, same trade · ' : '') + label + ' · ' + (profit >= 0 ? '+' : '') + profit.toFixed(2), 'LIVE'); } catch (_) {}
       if (S.net >= tp) { finish('Take profit reached. Net +' + S.net.toFixed(2), 'win'); return; }
       if (S.net <= -sl) { finish('Stop loss reached. Net ' + S.net.toFixed(2), 'loss'); return; }
+      if (S.net <= -0.01) dipped = true;
+      if (dipped && !inRec && S.net > 0.009 && !(cntOn && count >= limit)) {
+        dipped = false; status('Back in profit (+' + S.net.toFixed(2) + '). Waiting for your choice.', 'ok');
+        const go = await askContinue(); if (r.stop) return;
+        if (!go) { finish('Stopped by your choice. Net +' + S.net.toFixed(2), 'win'); return; }
+        mk = null;   // look at all the markets afresh before carrying on
+      }
       if (cntOn && count >= limit) { finish(count + ' trades done. Net ' + (S.net >= 0 ? '+' : '') + S.net.toFixed(2), S.net > 0 ? 'win' : S.net < 0 ? 'loss' : ''); return; }
       await sleep(20);
     }

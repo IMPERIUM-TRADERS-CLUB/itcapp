@@ -86,15 +86,21 @@
     el.textContent = rec ? 'RECOVERY · step ' + state.steps : 'MAIN'; el.className = 'sb-mode ' + (rec ? 'rec' : '');
   }
   function paintPL() { const el = $('speedBotPL'); el.textContent = (state.profit >= 0 ? '+' : '') + state.profit.toFixed(2); el.className = 'sb-pl ' + (state.profit > 0 ? 'g' : state.profit < 0 ? 'r' : ''); }
+  // green = a digit on your winning side, red = the other side (Even / Odd: even is always green, odd always red)
+  function tone(x, r) {
+    if (r.type === 'DIGITEVEN' || r.type === 'DIGITODD') return x % 2 === 0 ? 'sbg' : 'sbr';
+    if (r.type === 'CALL' || r.type === 'PUT') return '';
+    return qualifies(r, x, 0) ? 'sbg' : 'sbr';
+  }
   function paintDigit() {
     const big = $('sbBig'), d = state.last, r = rule();
     const ok = d !== null && qualifies(r, d, state.delta), changed = big.textContent !== String(d === null ? '–' : d);
-    big.textContent = d === null ? '–' : d; big.dataset.tone = '';   // the digit never gates a trade, so it is not coloured as a signal
+    big.textContent = d === null ? '–' : d; big.dataset.tone = d === null ? '' : (tone(d, r) || (state.delta === 0 ? '' : ok ? 'sbg' : 'sbr'));   // colour only, it never gates a trade
     if (changed) { big.classList.remove('pop'); void big.offsetWidth; big.classList.add('pop'); }
     const even = d !== null && d % 2 === 0;
     $('sbChips').innerHTML = d === null ? '' : `<span>${even ? 'EVEN' : 'ODD'}</span><span>${label(r).toUpperCase()} · EVERY TICK</span>`;
-    $('speedBotDigitStrip').innerHTML = state.digits.slice(-14).map(x => `<span>${x}</span>`).join('');
-    $('speedBotLastDigit').textContent = d === null ? '—' : d; $('speedBotPreviousDigit').textContent = state.previous === null ? '—' : state.previous; $('speedBotTickCount').textContent = state.count.toLocaleString();
+    $('speedBotDigitStrip').innerHTML = state.digits.slice(-14).map(x => `<span class="${tone(x, r)}">${x}</span>`).join('');
+    $('speedBotLastDigit').textContent = d === null ? '—' : d; $('speedBotLastDigit').dataset.tone = d === null ? '' : tone(d, r); $('speedBotPreviousDigit').textContent = state.previous === null ? '—' : state.previous; $('speedBotTickCount').textContent = state.count.toLocaleString();
   }
   function setState(text, cls) { const el = $('speedBotRunState'); el.textContent = text; el.className = 'demo-pill ' + (cls || ''); }
 
@@ -189,7 +195,7 @@
     paintTick(latest.price, latest.digit); paintDigit();
   }
   function paintTick(price, digit) {
-    const ps = String(price), dg = String(digit); $('sbTickPrice').innerHTML = (ps.endsWith(dg) ? ps.slice(0, -1) : ps) + '<b>' + dg + '</b>';
+    const ps = String(price), dg = String(digit); $('sbTickPrice').innerHTML = (ps.endsWith(dg) ? ps.slice(0, -1) : ps) + '<b class="' + tone(Number(digit), rule()) + '">' + dg + '</b>';
     $('speedBotQuote').innerHTML = `${fmt(price)} <small class="${state.delta >= 0 ? 'up' : 'down'}">${state.delta >= 0 ? '▲' : '▼'} ${Math.abs(state.delta).toFixed(Math.max(2, (String(price).split('.')[1] || '').length))}</small>`;
   }
   function processMarketData() {   // light status refresh only
@@ -224,4 +230,7 @@
   });
   { const mg = document.getElementById('speedBotMartingale'); if (mg) { let on = true; try { const v = localStorage.getItem('itc_sb_martingale'); if (v !== null) on = v === '1'; } catch (_) {} mg.checked = on; mg.addEventListener('change', () => { try { localStorage.setItem('itc_sb_martingale', mg.checked ? '1' : '0'); } catch (_) {} paintRuleUi(); }); } }   // martingale stays on until you switch it off
   paintRuleUi(); paintDigit(); paintPL(); setInterval(processMarketData, 1000);
+  // changing the contract or the digit recolours straight away
+  ['speedBotContract', 'speedBotBarrier', 'speedBotRecContract', 'speedBotRecBarrier'].forEach(id => { const el = $(id); if (el) ['change', 'input', 'click'].forEach(ev => el.addEventListener(ev, () => { if (state.last !== null) { paintDigit(); if (state.lastPrice !== null) paintTick(state.lastPrice, state.last); } })); });
+  document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#page-speedbot') && state.last !== null) setTimeout(paintDigit, 0); });
 })();

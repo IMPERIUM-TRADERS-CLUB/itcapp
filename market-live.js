@@ -549,7 +549,7 @@
     if (o.mode && SIDES[o.mode]) state.analysisMode = o.mode;
     if (o.side) state.analysisSide[state.analysisMode] = o.side;
     if (o.threshold !== undefined && o.threshold !== null && o.threshold !== '' && Number.isFinite(Number(o.threshold))) { state.analysisThreshold = Number(o.threshold); const th = $("#analysisThreshold"); if (th) th.value = String(o.threshold); }
-    renderSide(); updateDigitStats(); announceChoice();
+    renderSide(); updateDigitStats(); if (!o.silent) announceChoice();
   }
   renderSide();
   window.addEventListener("itc:market-change", e=>{const name=e.detail?.name;if(name&&markets[name]){state.selected=name;state.counts.fill(0);state.totalTicks=0;state.recentDigits=[];updateDigitStats();updateSignalSummary();}});
