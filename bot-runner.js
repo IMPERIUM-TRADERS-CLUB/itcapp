@@ -232,7 +232,17 @@
     st.haltFn = e => finish('Stopped: ' + ((e.detail && e.detail.message) || 'trading halted.'));   // low balance or wrong account: stop and stay stopped
     window.addEventListener('itc:trade-halt', st.haltFn);
     { const chk = T.accountCheck && T.accountCheck(); if (chk && !chk.ok) { window.removeEventListener('itc:trade-halt', st.haltFn); if (window.ITC_LOCK) window.ITC_LOCK.release('Bot Runner'); return { error: chk.message }; } }
-    run = { stop: () => finish('Stopped by you'), paused: () => Boolean(st.paused), togglePause: () => { st.paused = !st.paused; log(st.paused ? 'Paused \u00B7 no new trades until you resume' : 'Resumed \u00B7 trading again', 'LIVE'); return st.paused; } };
+    // why no trade has gone in, in plain words (read by run-watch.js)
+    const why = () => {
+      if (!T.ready()) return { code: 'offline', text: 'the Deriv connection is not signed in. Reconnecting; if it stays, log out and log in again.' };
+      if (!st.ticks || Date.now() - st.lastTick > 6000) return { code: 'noprice', text: 'no live prices are arriving for ' + mname(sym) + '. Check your internet or pick another market.' };
+      if (st.busy) return { code: 'buying', text: 'waiting for Deriv to confirm the last buy or its result.' };
+      if (Date.now() < (st.holdUntil || 0)) return { code: 'limit', text: 'Deriv asked us to slow down (rate limit). It will continue by itself.' };
+      const e = st.recovering ? st.spec.recoveryEntry : st.spec.entry;
+      if (e && !st.entered) return { code: 'entry', text: 'this bot is waiting for its entry signal' + (e.kind === 'digit' ? ' (digit ' + e.digit + ')' : '') + '.' };
+      return { code: 'other', text: 'the bot is waiting for the next price.' };
+    };
+    run = { why, stop: () => finish('Stopped by you'), paused: () => Boolean(st.paused), togglePause: () => { st.paused = !st.paused; log(st.paused ? 'Paused \u00B7 no new trades until you resume' : 'Resumed \u00B7 trading again', 'LIVE'); return st.paused; } };
     // The price feed is tied to one Deriv connection. If that connection drops or goes silent, ask for the feed again (it used to stay "Bot running" with no trades).
     const listen = () => {
       const gen = st.gen = (st.gen || 0) + 1; st.subId = null;
@@ -265,7 +275,7 @@
     log('Running ' + (o.name || o.botId) + ' on ' + sym + ' · ' + desc + ' with ' + (A.getStatus().account.account_type === 'real' ? 'REAL account' : 'DEMO account') + ' · stake ' + st.base + ' · take profit ' + (st.tp || 'off') + ' · stop loss ' + (st.sl || 'off'), 'LIVE');
     return { ok: true };
   }
-  window.ITC_RUNNER = { start, stop: () => run && run.stop(), running: () => Boolean(run), togglePause: () => (run ? run.togglePause() : false), paused: () => Boolean(run && run.paused()), specs: SPECS, custom };
+  window.ITC_RUNNER = { start, stop: () => run && run.stop(), running: () => Boolean(run), why: () => (run ? run.why() : null), togglePause: () => (run ? run.togglePause() : false), paused: () => Boolean(run && run.paused()), specs: SPECS, custom };
 })();
 
 // ---- Win / loss messages shown by every bot ----
