@@ -602,3 +602,6 @@ html body a.guest-signup-button.guest-signup-button:not(#_a):not(#_b){background
 #page-sniper .sn-bar button{white-space:nowrap}
 @media(max-width:600px){#page-sniper .sn-bar{gap:5px!important;padding-left:8px!important;padding-right:8px!important}html body #page-sniper .sn-bar button{font-size:10.5px!important;padding:0 8px!important;min-width:32px!important}}
 @media(max-width:600px){#page-sniper .sn-bar{flex-wrap:wrap!important}html body #page-sniper .sn-bar button{flex:0 0 auto!important;width:auto!important;overflow:visible!important}}
+
+/* v286: the run board's down arrow has no box */
+html body .run-board .run-board-x.run-board-x,html[data-theme="light"] body .run-board .run-board-x.run-board-x{border:0!important;box-shadow:none!important;outline:0!important;background-color:transparent!important}

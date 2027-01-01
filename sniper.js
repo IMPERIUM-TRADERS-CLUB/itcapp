@@ -272,7 +272,7 @@ html[data-theme="dark"] #page-sniper .sn-logbox .k-OPEN{color:#38bdf8}html[data-
   let zoom = 90, off = 0, A = null, started = false, hover = null, mktClosed = false;   // mktClosed: the feed says the market is closed, so the chart shows its last session
   let tool = 'cursor', dg = null, pend = null, selId = null;   // drawing tools
   const PENS = [['#2962ff', 'Blue'], ['#ef4444', 'Red'], ['#16a34a', 'Green'], ['#f59e0b', 'Orange']]; let penColor = '#2962ff';
-  const STYLES = [['candles', 'Candles'], ['hollow', 'Hollow candles'], ['ha', 'Heikin Ashi'], ['line', 'Line'], ['area', 'Area']];
+  const STYLES = [['candles', 'Candles'], ['ha', 'Heikin Ashi'], ['line', 'Line'], ['area', 'Area']];
   let cstyle = (() => { try { const v = localStorage.getItem(LS + '.style'); return STYLES.some(x => x[0] === v) ? v : 'candles'; } catch (_) { return 'candles'; } })();
   const ov = (() => { try { return Object.assign({ ema20: false, ema50: false }, JSON.parse(localStorage.getItem(LS + '.ov2') || '{}')); } catch (_) { return { ema20: false, ema50: false }; } })();   // only the Swing indicator is on by default; EMAs are the person's choice
   const base = () => (cur.tf === 60 ? candles5 : candles);   // the 1m chart trades the 5m indicator
@@ -553,7 +553,7 @@ html[data-theme="dark"] #page-sniper .sn-logbox .k-OPEN{color:#38bdf8}html[data-
     if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
     const darkTheme = chartDark(); ctx.fillStyle = darkTheme ? '#131722' : '#ffffff'; ctx.fillRect(0, 0, W, H);
-    const TXT = '#787b86', GRID = darkTheme ? '#1e222d' : '#f0f3fa', UP = '#26a69a', DN = '#ef5350', BGC = darkTheme ? '#131722' : '#ffffff';
+    const TXT = '#787b86', GRID = darkTheme ? '#1e222d' : '#f0f3fa', UP = '#16a34a', DN = '#ef5350', BGC = darkTheme ? '#131722' : '#ffffff';
     const g = geo(), { axis, padT, padB, cw, N, bw, n, end, start } = g; ctx.textBaseline = 'middle';
     // watermark
     ctx.fillStyle = darkTheme ? 'rgba(120,123,134,.14)' : 'rgba(120,123,134,.12)'; ctx.font = '800 40px system-ui'; ctx.textAlign = 'center'; ctx.fillText(PAIRS[cur.pair].name, cw / 2, H / 2); ctx.textAlign = 'left';
@@ -586,7 +586,7 @@ html[data-theme="dark"] #page-sniper .sn-logbox .k-OPEN{color:#38bdf8}html[data-
         for (let i = from; i <= end; i++) {
           const c = ser[i], x = X(i), up = c.c >= c.o, col = up ? UP : DN, w = Math.max(1, Math.round(bw * 0.7)), y1 = Y(Math.max(c.o, c.c)), y2 = Y(Math.min(c.o, c.c)), bh = Math.max(1, y2 - y1), xl = Math.round(x - w / 2) + (w % 2 ? .5 : 0);
           ctx.strokeStyle = col; ctx.lineWidth = Math.max(1, Math.min(1.5, bw * 0.1)); ctx.beginPath(); ctx.moveTo(x, Y(c.h)); ctx.lineTo(x, Y(c.l)); ctx.stroke();
-          if (cstyle === 'hollow' && up && w > 3) { ctx.fillStyle = BGC; ctx.fillRect(xl, y1, w, bh); ctx.lineWidth = 1; ctx.strokeRect(xl, y1 + .5, w, Math.max(1, bh - 1)); } else { ctx.fillStyle = col; ctx.fillRect(xl, y1, w, bh); }
+          ctx.fillStyle = col; ctx.fillRect(xl, y1, w, bh);   // bullish candles are always solid green
         }
       } }
     // EMA 50 (blue) and EMA 20 (green) trend lines

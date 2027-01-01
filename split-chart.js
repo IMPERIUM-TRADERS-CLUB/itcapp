@@ -116,9 +116,9 @@
     geo = { start: candles.length - n, bw, lo, hi, H };
     c.font = '11px system-ui'; c.textBaseline = 'middle';
     for (let i = 0; i <= 5; i++) { const p = lo + (hi - lo) * i / 5, y = Y(p); c.strokeStyle = dark ? '#ffffff12' : '#0000000f'; c.beginPath(); c.moveTo(0, y); c.lineTo(pw, y); c.stroke(); c.fillStyle = dark ? '#9aa4b2' : '#5b6472'; c.fillText(p.toFixed(dec), pw + 6, y); }
-    list.forEach((k, i) => { const x = i * bw + bw / 2, up = k.c >= k.o; c.strokeStyle = c.fillStyle = up ? '#26a69a' : '#ef5350'; c.beginPath(); c.moveTo(x, Y(k.h)); c.lineTo(x, Y(k.l)); c.stroke(); c.fillRect(x - bw * .35, Math.min(Y(k.o), Y(k.c)), bw * .7, Math.max(1, Math.abs(Y(k.o) - Y(k.c)))); });
+    list.forEach((k, i) => { const x = i * bw + bw / 2, up = k.c >= k.o; c.strokeStyle = c.fillStyle = up ? '#16a34a' : '#ef5350'; c.beginPath(); c.moveTo(x, Y(k.h)); c.lineTo(x, Y(k.l)); c.stroke(); c.fillRect(x - bw * .35, Math.min(Y(k.o), Y(k.c)), bw * .7, Math.max(1, Math.abs(Y(k.o) - Y(k.c)))); });
     overlay(c, pw, geo.start, bw, dec);
-    const last = list[list.length - 1], y = Y(last.c), col = last.c >= last.o ? '#26a69a' : '#ef5350';
+    const last = list[list.length - 1], y = Y(last.c), col = last.c >= last.o ? '#16a34a' : '#ef5350';
     c.setLineDash([4, 4]); c.strokeStyle = col; c.beginPath(); c.moveTo(0, y); c.lineTo(pw, y); c.stroke(); c.setLineDash([]);
     c.fillStyle = col; c.fillRect(pw, y - 10, axis, 20); c.fillStyle = '#fff'; c.fillText(last.c.toFixed(dec), pw + 6, y);
   }

@@ -62,6 +62,7 @@
   function readable() {
     if (root.dataset.theme !== 'light') { fixed.forEach(e => (e.style.removeProperty('color'), e.style.removeProperty('-webkit-text-fill-color'))); fixed.clear(); return; }
     document.querySelectorAll('body *').forEach(e => {
+      if (e.ownerSVGElement || e.nodeName === 'svg') return;   // bot blocks and icons: thousands of parts, never needed
       if (e.closest('svg, script, style, .blocklySvg, .itc-dwin, #splash, .big-digit') || ![...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) return;
       if (!e.offsetParent && getComputedStyle(e).position !== 'fixed') return;
       if (fixed.has(e)) { (e.style.removeProperty('color'), e.style.removeProperty('-webkit-text-fill-color')); fixed.delete(e); }
@@ -72,7 +73,7 @@
   }
   // White theme: a button that would be white on white gets a clear colour. Green = go, red = stop, blue = choose / other, black = selected.
   const BTN = 'button, a.button, a.overview-button, [role="button"], [role="tab"], input[type="button"], input[type="submit"]';
-  const SKIP = '#menuToggle, #headerLoginButton, .guest-signup-button, .sp-tools button, #page-dashboard .dash-cell, .dash-kebab, .dash-tile, .dash-bots button, .pro-ask button, #clearLog, .run-board-reset.subtle-link, .sn-tfbtn, .dbot-run-tabs button, [data-run-tab], [data-board-tab], .run-board-tabs button, .dbot-whats, #dbotRunClose, .run-board-close, #runBoardClose, .risk-chip, .dots-button, .dbot-run-handle, #dbotRunOpen, #mtPlus, #mtMinus, #mtBarPlus, #mtBarMinus, .itc-pass-card, .mt-learn, .mt-ov-learn, .workspace-switch, .switcher-arrange, .nav-link, .sidebar-close, .itc-dwin, .circle-ai-launcher, #ariaLauncher, #ariaPanel, .ai-card, [role="switch"], .switch, .sb-switch, .blocklySvg, .blocklyToolboxDiv, .dbot-tool, #splash, .dock-speed, #headerModeBadge, .balance-mode-arrow, #runBoardHandle, .help-card a';
+  const SKIP = '#menuToggle, .run-board-x, #headerLoginButton, .guest-signup-button, .sp-tools button, #page-dashboard .dash-cell, .dash-kebab, .dash-tile, .dash-bots button, .pro-ask button, #clearLog, .run-board-reset.subtle-link, .sn-tfbtn, .dbot-run-tabs button, [data-run-tab], [data-board-tab], .run-board-tabs button, .dbot-whats, #dbotRunClose, .run-board-close, #runBoardClose, .risk-chip, .dots-button, .dbot-run-handle, #dbotRunOpen, #mtPlus, #mtMinus, #mtBarPlus, #mtBarMinus, .itc-pass-card, .mt-learn, .mt-ov-learn, .workspace-switch, .switcher-arrange, .nav-link, .sidebar-close, .itc-dwin, .circle-ai-launcher, #ariaLauncher, #ariaPanel, .ai-card, [role="switch"], .switch, .sb-switch, .blocklySvg, .blocklyToolboxDiv, .dbot-tool, #splash, .dock-speed, #headerModeBadge, .balance-mode-arrow, #runBoardHandle, .help-card a';
   const GO = /\b(run|start|join|log ?in|sign ?up|load|unlock|scan|hunt|test|send|save|add|activate|trade|buy|let it run|copy|connect|build|install|deposit|apply|use|get|enable|allow|open)\b/i;
   const STOP = /\b(stop|close all|delete|remove|reset|log ?out|cancel)\b/i;
   function near(e) {   // is the button's own surface white or see-through on white?
