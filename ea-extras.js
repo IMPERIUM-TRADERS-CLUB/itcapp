@@ -45,18 +45,31 @@
   function describe(e) {
     const side = e.side || '', where = pairName(e.pair), tf = e.tf ? ' · ' + tfLab(e.tf) : '';
     if (e.type === 'open') return { title: 'Trade opened', body: side + ' ' + where + tf + (e.why ? ' · ' + e.why : '') };
-    const why = String(e.why || '').toUpperCase(), kind = why === 'TP' ? 'Take profit hit' : why === 'SL' ? 'Stop loss hit' : e.pnl >= 0 ? 'Trade closed in profit' : 'Trade closed in loss';
+    const why = String(e.why || '').toUpperCase(), kind = why === 'TP' ? 'Take profit hit' : why === 'SL' ? (e.pnl >= 0 ? 'Trailing stop hit (profit locked)' : 'Stop loss hit') : e.pnl >= 0 ? 'Trade closed in profit' : 'Trade closed in loss';
     return { title: kind, body: side + ' ' + where + tf + ' · ' + cash(e.pnl) };
   }
 
   // ---------------- event bus from sniper.js ----------------
+  // A running total of EVERY closed bot trade. The journal keeps the latest 600 only; this never drops any.
+  const TK = 'itc.ea.tally.v1';
+  const tally = (() => {
+    try { const t = JSON.parse(localStorage.getItem(TK) || 'null'); if (t && t.all && t.pair) return t; } catch (_) {}
+    const t = { all: { n: 0, w: 0, net: 0 }, pair: {} };   // first time: start from what the journal already has
+    journal.forEach(j => { [t.all, t.pair[j.pair] = t.pair[j.pair] || { n: 0, w: 0, net: 0 }].forEach(r => { r.n++; if (j.pnl >= 0) r.w++; r.net += j.pnl; }); });
+    return t;
+  })();
+  function count(pair, pnl) {
+    [tally.all, tally.pair[pair] = tally.pair[pair] || { n: 0, w: 0, net: 0 }].forEach(r => { r.n++; if (pnl >= 0) r.w++; r.net = Math.round((r.net + pnl) * 100) / 100; });
+    try { localStorage.setItem(TK, JSON.stringify(tally)); } catch (_) {}
+  }
+
   window.ITC_EA_BUS = function (e) {
     if (!e || (e.type !== 'open' && e.type !== 'close')) return;
     const key = [e.mode || 'x', e.id == null ? e.t : e.id, e.type].join(':');
     if (e.type === 'close') {
       if (seen.has(key)) return; seen.add(key);
       journal.push({ key, t: Number(e.t) || Date.now(), pair: e.pair, side: e.side, tf: e.tf || 0, lot: Number(e.lot) || 0, pnl: Number(e.pnl) || 0, why: String(e.why || ''), mode: e.mode || 'practice', est: !!e.est, note: '' });
-      persistJ();
+      count(e.pair, Number(e.pnl) || 0); persistJ();
     } else { if (seen.has(key)) return; seen.add(key); }
     if (modal && !modal.hidden && tab === 'journal') render();
     if (Date.now() - (Number(e.t) || Date.now()) > 10 * 60 * 1000) return;   // an old server event is journaled, not announced again
@@ -283,7 +296,11 @@
   // ---------------- wire the Tools button ----------------
   document.addEventListener('click', e => { if (e.target.closest('#eaToolsBtn')) open(); });
   window.ITC_EA_RESULTS = function (pair) {   // the bot's own closed trades: wins and losses out of 100, for all pairs or one pair
-    const list = pair ? journal.filter(j => j.pair === pair) : journal, r = sum(list); return { n: r.n, w: r.w, l: r.l, win: r.win, loss: r.n ? 100 - r.win : 0, net: r.net, last20: sum(list.slice(-20)) };
+    const list = pair ? journal.filter(j => j.pair === pair) : journal;
+    let t = pair ? tally.pair[pair] || { n: 0, w: 0, net: 0 } : tally.all, n = t.n, w = t.w;
+    // the practice account counts its own wins and losses: if it has seen more than the tally, use those
+    const bot = !pair && window.ITC_EA_API && window.ITC_EA_API.bot; if (bot && bot.mode !== 'live' && (bot.w || 0) + (bot.l || 0) > n) { n = bot.w + bot.l; w = bot.w; }
+    const win = n ? Math.round(w / n * 100) : 0; return { n, w, l: n - w, win, loss: n ? 100 - win : 0, net: t.net, last20: sum(list.slice(-20)) };
   };
   window.ITC_EA_TOOLS = { open, journal: () => journal.slice() };
 })();

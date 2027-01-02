@@ -19,6 +19,22 @@
    "duration": 2
   },
   {
+   "id": "itc_automax",
+   "name": "ITC Automax V2",
+   "icon": "🛰️",
+   "description": "Scans the Volatility markets itself and trades Over 2 where at least 72% of the last 100 digits are above 2. It moves on when the market drops below 72%. After a loss it recovers with Over 3.",
+   "contract": "Over / Under",
+   "martingale": true,
+   "multiplier": 2,
+   "market": "Volatility 100 (1s) Index",
+   "symbol": "1HZ100V",
+   "stake": 1,
+   "tp": 5,
+   "sl": 20,
+   "losses": 0,
+   "file": "ITC Automax V2.xml"
+  },
+  {
    "id": "itc_diff",
    "name": "ITC Differs Smart Cycle",
    "description": "Trades Differs. Each contract picks a new random digit 0–9 and wins if the last digit is anything else.",

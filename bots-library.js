@@ -201,7 +201,7 @@
   const compact = (bot, id) => '<button type="button" class="picker-item itc-pick" data-pick="' + esc(id) + '"><span class="itc-bot-icon" aria-hidden="true">' + esc(bot.icon || '🤖') + '</span><span><strong>' + esc(bot.name) + '</strong><small>' + esc(bot.market) + ' · ' + esc(bot.contract) + '</small></span></button>';
 
   function render() {
-    const FIRST = ['my_phoenix', 'my_evenodd', 'itc_under', 'itc_over'], rank = b => { const i = FIRST.indexOf(b.id); return i < 0 ? 99 : i; };
+    const FIRST = ['my_phoenix', 'itc_automax', 'my_evenodd', 'itc_under', 'itc_over'], rank = b => { const i = FIRST.indexOf(b.id); return i < 0 ? 99 : i; };
     const mine = library.filter(b => b.section !== 'ai').sort((a, b) => rank(a) - rank(b)).concat(custom), ai = library.filter(b => b.section === 'ai');
     grid.innerHTML = mine.map((b, i) => card(b, i)).join('');
     const aiGrid = document.getElementById('aiBotGrid'); if (aiGrid) aiGrid.innerHTML = ai.map((b, i) => card(b, i)).join('');

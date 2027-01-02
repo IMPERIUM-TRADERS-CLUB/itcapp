@@ -17,6 +17,7 @@
     // ITC Apex Strike: no entry condition. Press Run and it trades at once. Every trade is a 2-tick contract: the entry is one tick and the NEXT tick is the exit that decides the win (on Deriv a 1-tick contract has the same entry and exit spot, so 2 ticks is what gives a different exit);
     // the next trade only starts on a fresh tick AFTER the last exit, so a trade's entry is never the previous trade's exit tick.
     itc_echo: O('OVER', 2, { echo: true, duration: 2, ui: ['side', 'digit'] }),
+    itc_automax: O('OVER', 2, { locked: true, recovery: { barrier: 3 }, scan: { digit: 2, min: 72, window: 100 } }),
     my_phoenix: O('OVER', 1, {}),
     my_over1: O('OVER', 1, { recovery: { barrier: 3 } }),
     my_under8: O('UNDER', 8, { recovery: { barrier: 7 } }),
@@ -135,7 +136,7 @@
     if (Number.isFinite(o.duration)) { if (spec.contract === 'risefall') spec.duration = Math.max(1, Math.min(10, Math.floor(o.duration))); else if (spec.contract === 'runs') spec.duration = Math.max(2, Math.min(5, Math.floor(o.duration))); }
     const bulkN = o.bulk ? Math.max(2, Math.min(10, Math.floor(o.bulkN) || 3)) : 1;
     const rb = spec.randomBarrier; if (rb && !Array.isArray(rb)) spec.randomBarrier = [rb.from, rb.to];
-    const sym = o.symbol || spec.symbol || '1HZ100V';
+    let sym = o.symbol || spec.symbol || '1HZ100V';
     const st = { spec, base: Math.max(0.35, Number(o.stake) || 1), mult: (o.martingale === false || spec.contract === 'runs') ? 1 : (Number(o.multiplier) || spec.martingale || 2), entered: false, maxLosses: o.maxLosses == null ? 0 : Math.max(0, Math.floor(Number(o.maxLosses)) || 0), lossRun: 0, tp: Number(o.tp) || 0, sl: Number(o.sl) || 0, stake: 0, profit: 0, n: 0, recovering: false, busy: false, stopped: false, digits: [] };
     st.stake = st.base;
     const log = (m, s) => o.log && o.log(m, s || 'LIVE');
@@ -177,8 +178,32 @@
       if (st.stopped) return true;
       const t = msg.tick; if (!t) return false;
       st.subId = st.subId || (msg.subscription && msg.subscription.id); st.ticks = (st.ticks || 0) + 1; st.lastTick = Date.now(); st.retries = 0;
-      st.digits.push(Number(Number(t.quote).toFixed(t.pip_size).slice(-1))); st.digits = st.digits.slice(-20);
+      if (t.symbol && t.symbol !== sym) return false;
+      const dg = Number(Number(t.quote).toFixed(t.pip_size).slice(-1));
+      st.digits.push(dg); st.digits = st.digits.slice(-20);
+      if (st.spec.scan && st.win) { st.win.push(dg); st.win = st.win.slice(-st.spec.scan.window); }
       return attempt();
+    }
+    const share = list => 100 * list.filter(d => d > st.spec.scan.digit).length / (list.length || 1);
+    // Automax: look through the markets, starting with the current one, and move to the first that meets the condition
+    async function hunt() {
+      if (st.hunting || st.stopped || Date.now() < (st.nextHunt || 0)) return;
+      st.hunting = true;
+      const all = ['R_10', 'R_25', 'R_50', 'R_75', 'R_100', '1HZ10V', '1HZ25V', '1HZ50V', '1HZ75V', '1HZ100V'], k = Math.max(0, all.indexOf(sym)), cfg = st.spec.scan;
+      try {
+        for (const s of all.slice(k).concat(all.slice(0, k))) {
+          const r = await A.request({ ticks_history: s, count: cfg.window, end: 'latest', style: 'ticks' });
+          if (st.stopped) return;
+          const h = r && r.history; if (!h || !h.prices) continue;
+          const pip = Number.isFinite(r.pip_size) ? r.pip_size : 2, list = h.prices.map(p => Number(Number(p).toFixed(pip).slice(-1))), pct = share(list);
+          if (pct < cfg.min) continue;
+          st.win = list; st.digits = list.slice(-20); log(mname(s) + ': ' + pct.toFixed(0) + '% over ' + cfg.digit + '. Trading here.', 'LIVE');
+          if (s !== sym) { const old = st.subId; if (old) A.request({ forget: old }).catch(() => {}); sym = s; st.lastTick = Date.now(); if (window.ITC_SHOW) window.ITC_SHOW(mname(sym)); listen(); }
+          return;
+        }
+        st.win = null; log('No market is at ' + cfg.min + '% over ' + cfg.digit + ' yet. Scanning again shortly.', 'LIVE');
+      } catch (err) { log('Market scan failed: ' + (err.message || err) + '. Trying again.', 'ERROR'); }
+      finally { st.hunting = false; st.nextHunt = Date.now() + 3000; }
     }
     async function attempt() {
       if (st.stopped) return true;
@@ -191,6 +216,7 @@
       if (st.lastBuyTick === st.ticks || Date.now() < (st.holdUntil || 0) || !T.ready()) return false;
       if (st.slowSkip > 0 && (st.spec.echo || (window.ITC_SPEED && window.ITC_SPEED() === 'slow'))) { st.slowSkip--; return false; }
       const sp = st.spec, e = st.recovering ? (sp.recoveryEntry || null) : (sp.entry || null);
+      if (sp.scan && (!st.win || share(st.win) < sp.scan.min)) { hunt(); return false; }
       if (e && e.kind === 'digit' && !st.recovering && !e.each) {
         // Entry digit is a one-time trigger: the moment it appears the bot starts trading and keeps trading.
         if (!st.entered) { if (st.digits[st.digits.length - 1] !== e.digit) return false; st.entered = true; log('Entry digit ' + e.digit + ' appeared. Trading now.', 'LIVE'); }
