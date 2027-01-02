@@ -605,3 +605,60 @@ html body a.guest-signup-button.guest-signup-button:not(#_a):not(#_b){background
 
 /* v286: the run board's down arrow has no box */
 html body .run-board .run-board-x.run-board-x,html[data-theme="light"] body .run-board .run-board-x.run-board-x{border:0!important;box-shadow:none!important;outline:0!important;background-color:transparent!important}
+
+/* v287: one clean toolbar: market, price line, then timeframe and tools on one row */
+#page-sniper .sn-quote{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;padding:2px 14px 8px;font:700 12px system-ui;font-variant-numeric:tabular-nums}
+#page-sniper .sn-quote b{font-size:19px}
+#page-sniper .sn-quote .sn-left{position:static!important;margin-left:auto;font-size:11px}
+#page-sniper .sn-row2{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;padding:6px 8px;border-top:1px solid #8b93a233;border-bottom:1px solid #8b93a233}
+#page-sniper .sn-row2 .sn-tfs{padding:0!important;border:0!important;flex:0 0 auto;width:auto!important}
+#page-sniper .sn-row2 .sn-tools{background:transparent;padding:0;margin-left:auto;flex-wrap:wrap;justify-content:flex-end}
+html body #page-sniper .sn-row2 .sn-tfbtn{height:32px;min-height:32px;padding:0 10px;font-size:0}
+html body #page-sniper .sn-row2 .sn-tfbtn b{font-size:13px;margin-right:4px}
+html body #page-sniper .sn-row2 .sn-tfbtn::before{content:"⏱";font-size:13px}
+html body #page-sniper .sn-row2 .sn-tfbtn::after{content:"▾";font-size:11px}
+html body #page-sniper .sn-row2 .sn-tfmenu{left:0;top:38px}
+html body #page-sniper .sn-row2 .sn-tools button:not(#_a){width:31px!important;min-width:31px!important;height:32px!important;min-height:0!important;padding:0!important;border-radius:8px!important;font-size:13px}
+/* the tool buttons follow the chart's own dark / light setting */
+html body #page-sniper .sn-wrap.clight .sn-row2 button:not(.on):not(#_a),html body #page-sniper .sn-wrap.clight .sn-bar button:not(.on):not(#_a),html body #page-sniper .sn-wrap.clight .sn-mkt{background:#fff!important;color:#111418!important;-webkit-text-fill-color:#111418!important;border:1px solid #d5dbe3!important;box-shadow:none!important}
+html body #page-sniper .sn-wrap.cdark .sn-row2 button:not(.on):not(#_a),html body #page-sniper .sn-wrap.cdark .sn-bar button:not(.on):not(#_a){background:#1e222d!important;color:#e5e7eb!important;-webkit-text-fill-color:#e5e7eb!important;border:1px solid #2a2e39!important;box-shadow:none!important}
+body.sn-fulling #toast,body.sn-fulling .toast{top:calc(8px + env(safe-area-inset-top,0px))!important;bottom:auto!important}
+#page-sniper .sn-row2{flex-wrap:nowrap}
+html body #page-sniper .sn-row2 #snTfs{flex:0 0 auto!important;width:auto!important;max-width:none!important;margin:0!important;display:block!important}
+html body #page-sniper .sn-row2 .sn-tools{flex:1 1 auto;min-width:0;flex-wrap:nowrap;gap:3px;overflow-x:auto;justify-content:flex-end}
+@media(max-width:600px){html body #page-sniper .sn-row2 .sn-tools button:not(#_a){width:29px!important;min-width:29px!important}}
+
+/* v288: chart layout: market and timeframe on one line, tools as an even grid, controls in one row */
+html body #page-sniper .sn-top{display:flex!important;flex-wrap:nowrap!important;align-items:center;gap:8px;padding:10px!important}
+html body #page-sniper .sn-top .sn-mkt{flex:1 1 auto!important;min-width:0}
+html body #page-sniper .sn-top #snTfs{position:relative;flex:0 0 auto!important}
+html body #page-sniper .sn-top .sn-tfbtn{height:44px!important;display:inline-flex;align-items:center;gap:5px;border-radius:10px;font-size:0;padding:0 12px}
+html body #page-sniper .sn-top .sn-tfbtn b{font-size:14px}
+html body #page-sniper .sn-top .sn-tfbtn::after{content:"▾";font-size:11px}
+html body #page-sniper .sn-top .sn-tfmenu{left:auto!important;right:0;top:50px!important;grid-template-columns:repeat(3,62px)}
+#page-sniper .sn-quote .sn-day{flex-basis:100%;order:3;font-size:11px;font-weight:600;color:#7b8494}
+html body #page-sniper .sn-row2{display:block!important;padding:8px!important}
+html body #page-sniper .sn-row2 .sn-tools#snSide{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;width:100%;margin:0;padding:0;overflow:visible!important}
+@media(min-width:900px){html body #page-sniper .sn-row2 .sn-tools#snSide{grid-template-columns:repeat(auto-fit,minmax(74px,1fr))}}
+html body #page-sniper .sn-row2 .sn-tools#snSide button:not(#_a){display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:100%!important;min-width:0!important;height:46px!important;padding:0 2px!important;border-radius:10px!important;font-size:15px;line-height:1.1}
+@media(max-width:899px){html body #page-sniper .sn-row2 .sn-tools#snSide button#snBtnSplit{display:none!important}}
+#snSide button::after{font:700 9.5px system-ui;white-space:nowrap;opacity:.85}
+#snBtnDraw::after{content:"Draw"}#snBtnStyle::after{content:"Style"}#snBtnFx::after{content:"Indicators"}#snBtnLv::after{content:"Levels"}#snBtnAlert::after{content:"Alert"}#snBtnLot::after{content:"Lot size"}#snBtnMag::after{content:"Magnet"}#snBtnHide::after{content:"Hide"}#snBtnShot::after{content:"Save"}#snBtnFull::after{content:"Full"}#snBtnSplit::after{content:"Split"}
+#snBtnLv{order:4}#snBtnAlert{order:5}#snBtnLot{order:6}#snBtnMag{order:7}#snBtnHide{order:8}#snBtnShot{order:9}#snBtnFull{order:10}#snBtnSplit{order:11}#snBtnDraw{order:1}#snBtnStyle{order:2}#snBtnFx{order:3}
+html body #page-sniper .sn-bar{display:grid!important;grid-template-columns:1.5fr 1.5fr 1fr 1fr 1fr 1.2fr;gap:5px!important;padding:8px!important}
+html body #page-sniper .sn-bar .sn-bar-sp{display:none!important}
+html body #page-sniper .sn-bar button:not(#_a){width:100%!important;min-width:0!important;height:40px!important;min-height:0!important;padding:0 2px!important;font-size:10.5px!important;line-height:1.15;white-space:normal!important;border-radius:10px!important;display:flex!important;align-items:center;justify-content:center;gap:4px}
+#page-sniper .sn-lot{margin:8px;padding:12px;border:1px solid #8b93a255;border-radius:12px;display:grid;grid-template-columns:1fr 1fr;gap:8px;font:600 12px system-ui}
+#page-sniper .sn-lot[hidden]{display:none}
+#page-sniper .sn-lot>b,#page-sniper .sn-lot p,#page-sniper .sn-lot .lx{grid-column:1/-1;margin:0}
+#page-sniper .sn-lot label{display:flex;flex-direction:column;gap:3px;font-size:10.5px}
+#page-sniper .sn-lot input{width:100%;min-width:0;height:36px;border-radius:8px;border:1px solid #c3c9d0;padding:0 8px;background:#fff;color:#111418;font:700 13px system-ui}
+#page-sniper .sn-lot .lx{height:34px;border-radius:8px;border:1px solid #c3c9d0;background:#fff;color:#111418;cursor:pointer}
+html body #page-sniper .sn-top #snTfs{border:0!important;padding:0!important;background:transparent!important}
+
+/* v289: on a PC or laptop the run board chevron is a side tab, placed like the Bot Builder's */
+@media(min-width:761px){
+  html body .run-board-handle.run-board-handle{left:auto!important;right:0!important;top:50%!important;bottom:auto!important;transform:translateY(-50%);width:22px;height:54px;border:0!important;box-shadow:none!important;border-radius:6px 0 0 6px}
+  html body .run-board-handle.run-board-handle::before{content:""!important;width:8px!important;height:8px!important;background:none!important;border:0!important;border-left:2px solid #5d6b79!important;border-top:2px solid #5d6b79!important;transform:rotate(-45deg)!important}
+  body.has-board-handle main{padding-bottom:0}
+}
